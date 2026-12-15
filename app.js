@@ -3731,3 +3731,597 @@ document.addEventListener("click", (e) => {
 });
 
 syncTerminalUI();
+
+/* =========================================================
+   تشغيل أزرار شاشتي تنفيذ المهمة وتفاصيل المهمة (الخطوات + الإيقاف + المعاينة والفروقات)
+   ========================================================= */
+const DEMO_TASK_STORAGE_KEY = "mooni_demo_task_state";
+const VALID_STEP_STATUSES = ["done", "skipped", "active", "pending"];
+
+const DEMO_TASK_STEPS_META = [
+  {
+    num: 1,
+    titleAr: "1. قراءة بنية المجلد وفحص الملفات",
+    titleEn: "1. Scan workspace folder & inspect files",
+    descAr: "تمت قراءة 3 ملفات والتحقق من عدم وجود تعارضات.",
+    descEn: "Read 3 workspace files and verified zero conflicts.",
+    doneTimeAr: "00:06 ث",
+    doneTimeEn: "00:06s",
+  },
+  {
+    num: 2,
+    titleAr: "2. استخراج الملخص وتنسيق العناصر",
+    titleEn: "2. Extract summary & format items",
+    descAr: "تم تجهيز مسودة التقرير باللغة العربية وترتيب الأولويات.",
+    descEn: "Prepared the draft summary report and organized priorities.",
+    doneTimeAr: "00:18 ث",
+    doneTimeEn: "00:18s",
+  },
+  {
+    num: 3,
+    titleAr: "3. التحقق قبل حفظ التعديلات النهائية",
+    titleEn: "3. Verify before saving final changes",
+    descAr: "بانتظار مراجعة التغييرات وفق سياسة التأكيد النشطة.",
+    descEn: "Awaiting review of pending edits under the active confirmation policy.",
+    doneTimeAr: "00:34 ث",
+    doneTimeEn: "00:34s",
+  },
+  {
+    num: 4,
+    titleAr: "4. كتابة الملخص النهائي وإغلاق المهمة",
+    titleEn: "4. Write final summary & close task",
+    descAr: "حفظ النتيجة وإشعارك فور اكتمال التنفيذ.",
+    descEn: "Save the final report and notify you once finished.",
+    doneTimeAr: "00:42 ث",
+    doneTimeEn: "00:42s",
+  },
+];
+
+const DEMO_TASK_FILES = {
+  "daily-plan.md": {
+    type: "preview",
+    sizeAr: "قراءة • 4.2 كيلوبايت",
+    sizeEn: "Read • 4.2 KB",
+    contentAr:
+      "# خطة اليوم — نسخة تجريبية\n\n" +
+      "## الأولويات الأساسية\n" +
+      "- [x] مراجعة ملفات المشروع وتنظيم المساحة\n" +
+      "- [x] توليد ملخص التقدم اليومي\n" +
+      "- [ ] تأكيد تحديث إعدادات المهام قبل الحفظ\n\n" +
+      "## ملاحظات سريعة\n" +
+      "• الالتزام بالقراءة قبل الكتابة في جميع الخطوات.\n" +
+      "• عرض طلب موافقة واضح قبل أي تعديل.",
+    contentEn:
+      "# Daily Plan — Demo Preview\n\n" +
+      "## Core Priorities\n" +
+      "- [x] Review project files and organize workspace\n" +
+      "- [x] Generate daily progress summary\n" +
+      "- [ ] Confirm task config update before saving\n\n" +
+      "## Quick Notes\n" +
+      "- Enforce read-before-write on every step.\n" +
+      "- Request explicit confirmation before edits.",
+  },
+  "summary-report.md": {
+    type: "preview",
+    sizeAr: "إنشاء جديد • 2.8 كيلوبايت",
+    sizeEn: "New file • 2.8 KB",
+    contentAr:
+      "# تقرير الملخص السريع — تجريبي\n\n" +
+      "• إجمالي الملفات المفحوصة: 3 ملفات\n" +
+      "• التعارضات المكتشفة: 0\n" +
+      "• سياسة الأمان المطبّقة: القراءة قبل الكتابة\n\n" +
+      "## الخطوة التالية المقترحة\n" +
+      "مراجعة الفروقات المقترحة في tasks-config.json ثم اعتماد الحفظ أو تخطي الخطوة.",
+    contentEn:
+      "# Quick Summary Report — Demo Preview\n\n" +
+      "- Total inspected files: 3\n" +
+      "- Conflicts detected: 0\n" +
+      "- Safety policy applied: Read-before-write\n\n" +
+      "## Recommended Next Step\n" +
+      "Review proposed changes in tasks-config.json, then approve or skip the step.",
+  },
+  "tasks-config.json": {
+    type: "diff",
+    sizeAr: "فروقات قبل / بعد • 614 بايت",
+    sizeEn: "Before / After Diff • 614 B",
+    diffLines: [
+      { kind: "meta", text: "--- before/tasks-config.json" },
+      { kind: "meta", text: "+++ after/tasks-config.json" },
+      { kind: "ctx", text: " {" },
+      { kind: "ctx", text: '   "workspace": "~/workspace",' },
+      { kind: "del", text: '-  "confirmPolicy": "skip",' },
+      { kind: "add", text: '+  "confirmPolicy": "always_ask",' },
+      { kind: "del", text: '-  "autoReport": false,' },
+      { kind: "add", text: '+  "autoReport": true,' },
+      { kind: "add", text: '+  "summaryFile": "summary-report.md",' },
+      { kind: "ctx", text: '   "readBeforeWrite": true' },
+      { kind: "ctx", text: " }" },
+    ],
+  },
+};
+
+function getDefaultDemoTaskState() {
+  return {
+    steps: ["done", "done", "active", "pending"],
+    paused: false,
+  };
+}
+
+function readSavedDemoTaskState() {
+  const fallback = getDefaultDemoTaskState();
+  try {
+    const raw = localStorage.getItem(DEMO_TASK_STORAGE_KEY);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw);
+    if (!parsed || !Array.isArray(parsed.steps) || parsed.steps.length !== 4) {
+      return fallback;
+    }
+    const valid = parsed.steps.every((s) => VALID_STEP_STATUSES.includes(s));
+    if (!valid) return fallback;
+
+    const finished = parsed.steps.every((s) => s === "done" || s === "skipped");
+    return {
+      steps: parsed.steps.slice(),
+      paused: finished ? false : Boolean(parsed.paused),
+    };
+  } catch (_) {
+    return fallback;
+  }
+}
+
+function saveDemoTaskState(state) {
+  try {
+    localStorage.setItem(DEMO_TASK_STORAGE_KEY, JSON.stringify(state));
+  } catch (_) {
+    // تجاهل الخطأ إذا كان التخزين المحلي غير متاح
+  }
+}
+
+appState.demoTask = readSavedDemoTaskState();
+let activeTaskFileModal = null;
+
+function isTaskFinished() {
+  return appState.demoTask.steps.every((s) => s === "done" || s === "skipped");
+}
+
+function renderTaskStepsList() {
+  const listEl = document.getElementById("task-steps-list");
+  if (!listEl) return;
+
+  const isEn = appState.lang === "en";
+  const isPaused = Boolean(appState.demoTask.paused);
+  listEl.innerHTML = "";
+
+  DEMO_TASK_STEPS_META.forEach((meta, idx) => {
+    const status = appState.demoTask.steps[idx] || "pending";
+    const isActive = status === "active";
+
+    const li = document.createElement("li");
+    let stateClass = "step-card--pending";
+    if (status === "done") stateClass = "step-card--done";
+    else if (status === "skipped") stateClass = "step-card--skipped";
+    else if (isActive) stateClass = isPaused ? "step-card--paused" : "step-card--active";
+    li.className = `step-card glass-surface ${stateClass}`;
+
+    const badge = document.createElement("span");
+    badge.className = "step-card__badge";
+    badge.setAttribute("aria-hidden", "true");
+    if (status === "done") badge.textContent = "✓";
+    else if (status === "skipped") badge.textContent = "↷";
+    else if (isActive && isPaused) badge.textContent = "⏸";
+    else badge.textContent = String(meta.num);
+
+    const body = document.createElement("div");
+    body.className = "step-card__body";
+
+    const head = document.createElement("div");
+    head.className = "step-card__head";
+
+    const title = document.createElement("strong");
+    title.className = "step-card__title";
+    title.textContent = isEn ? meta.titleEn : meta.titleAr;
+
+    const time = document.createElement("span");
+    time.className = "step-card__time";
+    if (status === "done") {
+      time.textContent = isEn ? meta.doneTimeEn : meta.doneTimeAr;
+    } else if (status === "skipped") {
+      time.textContent = isEn ? "Skipped" : "متخطاة";
+    } else if (isActive) {
+      time.textContent = isPaused
+        ? isEn ? "Paused" : "متوقفة مؤقتًا"
+        : isEn ? "In progress" : "جارٍ الآن";
+    } else {
+      time.textContent = isEn ? "Pending" : "في الانتظار";
+    }
+
+    head.append(title, time);
+
+    const desc = document.createElement("p");
+    desc.className = "step-card__desc";
+    if (status === "skipped") {
+      desc.textContent = isEn
+        ? "This step was skipped manually in the demo flow."
+        : "تم تخطي هذه الخطوة يدويًا في العرض التجريبي.";
+    } else if (isActive && isPaused) {
+      desc.textContent = isEn
+        ? "Task is paused. Tap “Resume” below to continue."
+        : "المهمة متوقفة مؤقتًا. اضغط «استئناف» بالأسفل للمتابعة.";
+    } else {
+      desc.textContent = isEn ? meta.descEn : meta.descAr;
+    }
+
+    body.append(head, desc);
+
+    if (isActive) {
+      const actions = document.createElement("div");
+      actions.className = "inline-approval";
+
+      const approveBtn = document.createElement("button");
+      approveBtn.type = "button";
+      approveBtn.className = "primary-btn primary-btn--xs";
+      approveBtn.dataset.action = "task-approve-step";
+      approveBtn.disabled = isPaused;
+      approveBtn.textContent = isEn ? "Approve & Continue" : "موافقة ومتابعة";
+
+      const skipBtn = document.createElement("button");
+      skipBtn.type = "button";
+      skipBtn.className = "soft-btn";
+      skipBtn.dataset.action = "task-skip-step";
+      skipBtn.disabled = isPaused;
+      skipBtn.textContent = isEn ? "Skip Step" : "تخطي الخطوة";
+
+      actions.append(approveBtn, skipBtn);
+      body.appendChild(actions);
+    }
+
+    li.append(badge, body);
+    listEl.appendChild(li);
+  });
+}
+
+function renderTaskFileModal() {
+  if (!activeTaskFileModal || !DEMO_TASK_FILES[activeTaskFileModal]) return;
+
+  const isEn = appState.lang === "en";
+  const fileName = activeTaskFileModal;
+  const meta = DEMO_TASK_FILES[fileName];
+  const isDiff = meta.type === "diff";
+
+  const iconEl = document.getElementById("task-file-modal-icon");
+  const titleEl = document.getElementById("task-file-modal-title");
+  const subEl = document.getElementById("task-file-modal-subtitle");
+  const badgeEl = document.getElementById("task-file-modal-badge");
+  const infoEl = document.getElementById("task-file-modal-info");
+  const viewerEl = document.getElementById("task-file-viewer");
+  const noteEl = document.getElementById("task-file-modal-note");
+  const closeBtn = document.getElementById("btn-close-task-file");
+
+  if (iconEl) {
+    iconEl.className = isDiff
+      ? "task-file-modal__icon task-file-modal__icon--diff"
+      : "task-file-modal__icon";
+  }
+  if (titleEl) titleEl.textContent = fileName;
+  if (subEl) {
+    subEl.textContent = isDiff
+      ? isEn ? "Demo before/after diff preview" : "فروقات تجريبية قبل وبعد التعديل"
+      : isEn ? "Demo file content preview" : "معاينة محتوى تجريبي للملف";
+  }
+  if (badgeEl) {
+    badgeEl.className = isDiff
+      ? "pill-tag pill-tag--amber"
+      : "pill-tag pill-tag--blue";
+    badgeEl.textContent = isDiff
+      ? isEn ? "Before / After Diff" : "فروقات قبل / بعد"
+      : isEn ? "Demo Preview" : "معاينة تجريبية";
+  }
+  if (infoEl) infoEl.textContent = isEn ? meta.sizeEn : meta.sizeAr;
+
+  if (viewerEl) {
+    viewerEl.innerHTML = "";
+    if (isDiff) {
+      viewerEl.setAttribute("dir", "ltr");
+      const diffWrap = document.createElement("div");
+      diffWrap.className = "task-file-diff";
+      meta.diffLines.forEach((line) => {
+        const row = document.createElement("div");
+        row.className = `diff-line diff-line--${line.kind}`;
+        row.textContent = line.text;
+        diffWrap.appendChild(row);
+      });
+      viewerEl.appendChild(diffWrap);
+    } else {
+      viewerEl.setAttribute("dir", isEn ? "ltr" : "rtl");
+      const pre = document.createElement("pre");
+      pre.className = "task-file-pre";
+      pre.textContent = isEn ? meta.contentEn : meta.contentAr;
+      viewerEl.appendChild(pre);
+    }
+  }
+
+  if (noteEl) {
+    noteEl.textContent = isEn
+      ? "Note: This is demo file content for preview only; no real files are read or modified on your phone."
+      : "ملحوظة: هذا محتوى تجريبي للعرض فقط؛ لا يتم قراءة أو تعديل أي ملفات حقيقية على هاتفك.";
+  }
+  if (closeBtn) closeBtn.textContent = isEn ? "Close" : "إغلاق";
+}
+
+function syncTaskWorkflowUI() {
+  const isEn = appState.lang === "en";
+  const steps = appState.demoTask.steps;
+  const total = steps.length;
+  const doneCount = steps.filter((s) => s === "done").length;
+  const skippedCount = steps.filter((s) => s === "skipped").length;
+  const finishedCount = doneCount + skippedCount;
+  const remainingCount = total - finishedCount;
+  const activeIdx = steps.indexOf("active");
+  const completed = isTaskFinished();
+  const paused = !completed && Boolean(appState.demoTask.paused);
+  const pct = Math.round((finishedCount / total) * 100);
+
+  // تحديث بطاقة التقدم في #screen-task-run
+  const statusBadge = document.getElementById("task-status-badge");
+  const heroTitle = document.getElementById("task-hero-title");
+  const heroDesc = document.getElementById("task-hero-desc");
+  const progressBar = document.getElementById("task-progress-bar");
+  const progressFill = document.getElementById("task-progress-fill");
+  const topDetailsBtn = document.getElementById("btn-task-details-top");
+  const stepsSectionLabel = document.getElementById("task-steps-section-label");
+  const openDetailsBtn = document.getElementById("btn-task-open-details");
+  const openTerminalBtn = document.getElementById("btn-task-open-terminal");
+  const pauseBtn = document.getElementById("btn-task-pause");
+  const runDemoNote = document.getElementById("task-run-demo-note");
+
+  if (topDetailsBtn) topDetailsBtn.textContent = isEn ? "Details" : "التفاصيل";
+  if (stepsSectionLabel) {
+    stepsSectionLabel.textContent = isEn ? "Execution Steps" : "خطوات التنفيذ";
+  }
+  if (openDetailsBtn) {
+    openDetailsBtn.textContent = isEn ? "Task Details" : "تفاصيل المهمة";
+  }
+  if (openTerminalBtn) {
+    openTerminalBtn.textContent = isEn ? "Open Terminal" : "فتح الطرفية";
+  }
+  if (heroTitle) {
+    heroTitle.textContent = isEn
+      ? "Organize project files & generate quick report"
+      : "تنظيم ملفات المشروع وتوليد تقرير سريع";
+  }
+
+  if (statusBadge) {
+    if (completed) {
+      statusBadge.className = "pill-tag pill-tag--green";
+      statusBadge.textContent = isEn ? "Completed • 100%" : "مكتملة • 100%";
+    } else if (paused) {
+      statusBadge.className = "pill-tag pill-tag--amber";
+      statusBadge.textContent = isEn ? `Paused • ${pct}%` : `متوقفة مؤقتًا • ${pct}%`;
+    } else {
+      statusBadge.className = "pill-tag pill-tag--blue";
+      statusBadge.textContent = isEn ? `Running • ${pct}%` : `قيد التنفيذ • ${pct}%`;
+    }
+  }
+
+  if (heroDesc) {
+    if (completed) {
+      heroDesc.textContent = isEn
+        ? `All ${total} steps finished (${doneCount} completed, ${skippedCount} skipped)`
+        : `انتهت جميع الخطوات (${doneCount} مكتملة، ${skippedCount} متخطاة)`;
+    } else if (paused) {
+      heroDesc.textContent = isEn
+        ? `Paused at step ${activeIdx + 1} of ${total} • Tap Resume to continue`
+        : `متوقفة مؤقتًا عند الخطوة ${activeIdx + 1} من ${total} • اضغط استئناف للمتابعة`;
+    } else {
+      heroDesc.textContent = isEn
+        ? `Step ${activeIdx + 1} of ${total} • Elapsed 00:42s`
+        : `الخطوة ${activeIdx + 1} من ${total} • الوقت المنقضي 00:42 ثانية`;
+    }
+  }
+
+  if (progressBar) progressBar.setAttribute("aria-valuenow", String(pct));
+  if (progressFill) progressFill.style.width = `${pct}%`;
+
+  // رسالة اكتمال المهمة التجريبية
+  const completeBanner = document.getElementById("task-complete-banner");
+  const completeTitle = document.getElementById("task-complete-title");
+  const completeDesc = document.getElementById("task-complete-desc");
+  const resetBtn = document.getElementById("btn-task-reset");
+
+  if (completeBanner) completeBanner.hidden = !completed;
+  if (completeTitle) {
+    completeTitle.textContent = isEn
+      ? "Demo task completed!"
+      : "اكتملت المهمة التجريبية بنجاح";
+  }
+  if (completeDesc) {
+    completeDesc.textContent = isEn
+      ? `${doneCount} step(s) approved and ${skippedCount} skipped. No real actions ran on your phone.`
+      : `تم اعتماد ${doneCount} خطوات وتخطي ${skippedCount} خطوات. هذا عرض تجريبي بدون تنفيذ فعلي على الهاتف.`;
+  }
+  if (resetBtn) resetBtn.textContent = isEn ? "Restart Demo" : "إعادة التجربة";
+
+  // زر إيقاف مؤقت / استئناف
+  if (pauseBtn) {
+    pauseBtn.disabled = completed;
+    pauseBtn.setAttribute("aria-pressed", String(paused));
+    if (paused) {
+      pauseBtn.className = "primary-btn";
+      pauseBtn.textContent = isEn ? "Resume" : "استئناف";
+    } else {
+      pauseBtn.className = "soft-btn soft-btn--danger";
+      pauseBtn.textContent = isEn ? "Pause" : "إيقاف مؤقت";
+    }
+  }
+
+  if (runDemoNote) {
+    runDemoNote.textContent = isEn
+      ? "Note: This is a demo task for preview only; no real commands run or files change on your phone. Progress is saved locally in this browser."
+      : "ملحوظة: هذه مهمة تجريبية للعرض فقط؛ لا يتم تنفيذ أي أوامر أو تعديل ملفات حقيقية على هاتفك، وتُحفظ حالة المهمة محليًا في هذا المتصفح فقط.";
+  }
+
+  renderTaskStepsList();
+
+  // تحديث شاشة تفاصيل المهمة (#screen-task-details)
+  const stepsMetricLabel = document.getElementById("task-metric-steps-label");
+  const stepsMetricVal = document.getElementById("task-details-steps-value");
+  const stepsMetricSub = document.getElementById("task-details-steps-sub");
+  const filesLabel = document.getElementById("task-files-section-label");
+  const subDaily = document.getElementById("task-file-sub-daily");
+  const subSummary = document.getElementById("task-file-sub-summary");
+  const subConfig = document.getElementById("task-file-sub-config");
+  const detailsDemoNote = document.getElementById("task-details-demo-note");
+
+  if (stepsMetricLabel) stepsMetricLabel.textContent = isEn ? "Steps" : "الخطوات";
+  if (stepsMetricVal) stepsMetricVal.textContent = `${finishedCount} / ${total}`;
+  if (stepsMetricSub) {
+    if (completed) {
+      stepsMetricSub.textContent = isEn ? "All steps finished" : "اكتملت جميع الخطوات";
+    } else if (paused) {
+      stepsMetricSub.textContent = isEn ? "Paused" : "متوقفة مؤقتًا";
+    } else {
+      stepsMetricSub.textContent = isEn
+        ? `${remainingCount} remaining`
+        : `${remainingCount} متبقية`;
+    }
+  }
+
+  if (filesLabel) {
+    filesLabel.textContent = isEn ? "Affected Files (3)" : "الملفات المتأثرة (3)";
+  }
+  if (subDaily) {
+    subDaily.textContent = isEn ? "Read • 4.2 KB" : "قراءة • 4.2 كيلوبايت";
+  }
+  if (subSummary) {
+    subSummary.textContent = isEn ? "New file • 2.8 KB" : "إنشاء جديد • 2.8 كيلوبايت";
+  }
+  if (subConfig) {
+    const step3Status = steps[2];
+    if (step3Status === "done") {
+      subConfig.textContent = isEn
+        ? "Approved in demo • Simulated edit"
+        : "تم الاعتماد تجريبيًا • تعديل محاكى";
+    } else if (step3Status === "skipped") {
+      subConfig.textContent = isEn
+        ? "Skipped in demo • Unchanged"
+        : "تم التخطي تجريبيًا • دون تعديل";
+    } else {
+      subConfig.textContent = isEn
+        ? "Pending edit • Awaiting confirmation"
+        : "تعديل معلق • بانتظار التأكيد";
+    }
+  }
+
+  document.querySelectorAll("[data-task-file-action]").forEach((btn) => {
+    const act = btn.dataset.taskFileAction;
+    btn.textContent =
+      act === "diff"
+        ? isEn ? "Diff" : "الفروقات"
+        : isEn ? "Preview" : "معاينة";
+  });
+
+  if (detailsDemoNote) {
+    detailsDemoNote.textContent = isEn
+      ? "Note: These are demo files and details for preview only; no real files or changes exist on your phone."
+      : "ملحوظة: هذه ملفات وتفاصيل تجريبية للعرض فقط؛ لا توجد ملفات أو تعديلات حقيقية على الهاتف.";
+  }
+
+  if (activeTaskFileModal) renderTaskFileModal();
+}
+
+function advanceDemoTaskStep(outcome) {
+  if (appState.demoTask.paused || isTaskFinished()) return;
+
+  const activeIdx = appState.demoTask.steps.indexOf("active");
+  if (activeIdx === -1) return;
+
+  appState.demoTask.steps[activeIdx] = outcome;
+  const nextIdx = activeIdx + 1;
+  if (nextIdx < appState.demoTask.steps.length) {
+    appState.demoTask.steps[nextIdx] = "active";
+  } else {
+    appState.demoTask.paused = false;
+  }
+
+  saveDemoTaskState(appState.demoTask);
+  syncTaskWorkflowUI();
+
+  const isEn = appState.lang === "en";
+  if (isTaskFinished()) {
+    showUiOnlyToast(
+      isEn ? "Demo task completed!" : "اكتملت المهمة التجريبية بنجاح"
+    );
+  } else if (outcome === "skipped") {
+    showUiOnlyToast(
+      isEn ? "Step skipped — moved to next step" : "تم تخطي الخطوة والانتقال للتالية"
+    );
+  } else {
+    showUiOnlyToast(
+      isEn ? "Step approved — moved to next step" : "تمت الموافقة والانتقال للخطوة التالية"
+    );
+  }
+}
+
+document.addEventListener("click", (e) => {
+  const approveBtn = e.target.closest('[data-action="task-approve-step"]');
+  if (approveBtn) {
+    advanceDemoTaskStep("done");
+    return;
+  }
+
+  const skipBtn = e.target.closest('[data-action="task-skip-step"]');
+  if (skipBtn) {
+    advanceDemoTaskStep("skipped");
+    return;
+  }
+
+  const pauseBtn = e.target.closest(
+    '#btn-task-pause, [data-action="task-toggle-pause"]'
+  );
+  if (pauseBtn) {
+    if (isTaskFinished()) return;
+    appState.demoTask.paused = !appState.demoTask.paused;
+    saveDemoTaskState(appState.demoTask);
+    syncTaskWorkflowUI();
+    showUiOnlyToast(
+      appState.demoTask.paused
+        ? appState.lang === "en" ? "Task paused (demo)" : "تم إيقاف المهمة مؤقتًا"
+        : appState.lang === "en" ? "Task resumed (demo)" : "تم استئناف المهمة"
+    );
+    return;
+  }
+
+  const resetBtn = e.target.closest('#btn-task-reset, [data-action="task-reset"]');
+  if (resetBtn) {
+    appState.demoTask = getDefaultDemoTaskState();
+    saveDemoTaskState(appState.demoTask);
+    syncTaskWorkflowUI();
+    showUiOnlyToast(
+      appState.lang === "en" ? "Demo task reset" : "تمت إعادة المهمة التجريبية"
+    );
+    return;
+  }
+
+  const fileBtn = e.target.closest("[data-task-file]");
+  if (fileBtn) {
+    const fileName = fileBtn.dataset.taskFile;
+    if (!DEMO_TASK_FILES[fileName]) return;
+    activeTaskFileModal = fileName;
+    renderTaskFileModal();
+    openOverlay("modal-task-file");
+    return;
+  }
+
+  const langBtn = e.target.closest('#btn-toggle-lang, [data-action="toggle-lang"]');
+  if (langBtn) {
+    syncTaskWorkflowUI();
+  }
+});
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    closeOverlay("modal-task-file");
+  }
+});
+
+syncTaskWorkflowUI();

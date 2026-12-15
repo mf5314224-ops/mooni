@@ -298,11 +298,25 @@
         <!-- شريط البحث (شكلي فقط) وزر المحادثة الجديدة (يعمل) -->
         <div class="drawer-actions">
           <div class="search-field">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="11" cy="11" r="8"></circle>
               <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
             </svg>
-            <input type="text" class="search-field__input" placeholder="بحث في المحادثات..." data-ui-only="true" readonly />
+            <input
+              type="text"
+              id="sidebar-chat-search"
+              class="search-field__input"
+              placeholder="بحث في المحادثات..."
+              autocomplete="off"
+              aria-label="بحث في المحادثات"
+            />
+            <button
+              type="button"
+              class="search-field__clear"
+              id="btn-clear-chat-search"
+              aria-label="مسح البحث"
+              hidden
+            >✕</button>
           </div>
 
           <button type="button" class="primary-btn primary-btn--full" data-action="new-chat" data-close-overlay="drawer-sidebar">
@@ -334,6 +348,9 @@
               <span class="history-item__title">ملخص مكالمة صوتية قصيرة</span>
               <span class="history-item__meta">الأسبوع الماضي</span>
             </button>
+          </div>
+            <div class="history-empty" id="chat-history-empty" role="status" aria-live="polite" hidden>
+            لا توجد محادثات مطابقة لبحثك.
           </div>
         </div>
 
@@ -1662,7 +1679,7 @@
           <h1 class="top-bar__title">النص المكتوب</h1>
           <span class="top-bar__sub">مكالمة نشطة • 00:18</span>
         </div>
-        <button type="button" class="icon-btn" data-ui-only="true" aria-label="نسخ النص">
+        <button type="button" class="icon-btn" id="btn-copy-transcript" data-action="copy-transcript" aria-label="نسخ النص">
           <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
             <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
             <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>

@@ -3469,3 +3469,62 @@ input:focus-visible {
   background: rgba(15, 23, 42, 0.07);
   color: var(--text-muted);
 }
+
+/* =========================================================
+   بحث المحادثات في الشريط الجانبي + نسخ النص المكتوب (داكن/فاتح)
+   ========================================================= */
+.search-field {
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.search-field:focus-within {
+  border-color: var(--accent-blue);
+  background: rgba(91, 155, 255, 0.08);
+}
+
+.search-field__clear {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: 11px;
+  color: var(--text-secondary);
+  background: rgba(255, 255, 255, 0.09);
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.search-field__clear:active {
+  background: var(--accent-danger-soft);
+  color: var(--accent-danger);
+}
+
+.history-empty {
+  padding: 12px 10px;
+  border-radius: var(--radius-sm);
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--text-muted);
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px dashed var(--glass-border);
+}
+
+.transcript-item__text {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+[data-theme="light"] .search-field:focus-within {
+  background: rgba(37, 99, 235, 0.06);
+  border-color: var(--accent-blue);
+}
+
+[data-theme="light"] .search-field__clear {
+  background: rgba(15, 23, 42, 0.08);
+}
+
+[data-theme="light"] .history-empty {
+  background: rgba(15, 23, 42, 0.03);
+}

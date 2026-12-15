@@ -4625,3 +4625,188 @@ document.addEventListener("click", (e) => {
 });
 
 syncToggleSettingsUI();
+
+/* =========================================================
+   تشغيل خانة «بحث في المحادثات» + زر «نسخ النص» أثناء المكالمة
+   ========================================================= */
+const chatSearchInput = document.getElementById("sidebar-chat-search");
+const clearChatSearchBtn = document.getElementById("btn-clear-chat-search");
+const chatHistoryEmptyEl = document.getElementById("chat-history-empty");
+const copyTranscriptBtn = document.getElementById("btn-copy-transcript");
+let copyFeedbackTimerId = null;
+
+function normalizeSearchText(str) {
+  return (str || "")
+    .toLowerCase()
+    .replace(/[\u064B-\u065F\u0670]/g, "")
+    .replace(/[أإآ]/g, "ا")
+    .replace(/ة/g, "ه")
+    .replace(/ى/g, "ي")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function filterSidebarHistory() {
+  const rawQuery = chatSearchInput ? chatSearchInput.value : "";
+  const query = normalizeSearchText(rawQuery);
+  const items = document.querySelectorAll("#chat-history-list .history-item");
+
+  if (clearChatSearchBtn) {
+    clearChatSearchBtn.hidden = !rawQuery.length;
+  }
+
+  let visibleCount = 0;
+  items.forEach((item) => {
+    const titleEl = item.querySelector(".history-item__title");
+    const metaEl = item.querySelector(".history-item__meta");
+    const searchable = normalizeSearchText(
+      `${titleEl ? titleEl.textContent : ""} ${metaEl ? metaEl.textContent : ""}`
+    );
+    const matches = !query || searchable.includes(query);
+    item.hidden = !matches;
+    if (matches) visibleCount += 1;
+  });
+
+  if (chatHistoryEmptyEl) {
+    chatHistoryEmptyEl.hidden = !query || visibleCount > 0;
+  }
+}
+
+function buildTranscriptPlainText() {
+  const items = document.querySelectorAll(
+    "#screen-call-transcript .transcript-feed .transcript-item"
+  );
+  const blocks = [];
+
+  items.forEach((item) => {
+    const speaker = (
+      item.querySelector(".transcript-item__meta strong")?.textContent || ""
+    ).trim();
+    const timeOrLive = (
+      item.querySelector(".transcript-item__meta span")?.textContent || ""
+    ).trim();
+    const body = (
+      item.querySelector(".transcript-item__text")?.textContent || ""
+    )
+      .replace(/\s+/g, " ")
+      .trim();
+
+    if (!body) return;
+    const header = speaker
+      ? timeOrLive ? `${speaker} (${timeOrLive}):` : `${speaker}:`
+      : "";
+    blocks.push(header ? `${header}\n${body}` : body);
+  });
+
+  return blocks.join("\n\n");
+}
+
+async function copyTextToClipboard(text) {
+  if (!text) return false;
+
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch (_) {
+      // المتابعة للمحاولة البديلة إذا لم تتوفر واجهة الحافظة الحديثة
+    }
+  }
+
+  try {
+    const tempArea = document.createElement("textarea");
+    tempArea.value = text;
+    tempArea.setAttribute("readonly", "");
+    tempArea.style.position = "fixed";
+    tempArea.style.top = "-9999px";
+    tempArea.style.opacity = "0";
+    document.body.appendChild(tempArea);
+    tempArea.focus();
+    tempArea.select();
+    const copied = Boolean(document.execCommand && document.execCommand("copy"));
+    document.body.removeChild(tempArea);
+    return copied;
+  } catch (_) {
+    return false;
+  }
+}
+
+function syncSearchAndCopyUI() {
+  const isEn = appState.lang === "en";
+
+  if (chatSearchInput) {
+    chatSearchInput.setAttribute(
+      "aria-label",
+      isEn ? "Search chats" : "بحث في المحادثات"
+    );
+  }
+  if (clearChatSearchBtn) {
+    clearChatSearchBtn.setAttribute(
+      "aria-label",
+      isEn ? "Clear search" : "مسح البحث"
+    );
+  }
+  if (chatHistoryEmptyEl) {
+    chatHistoryEmptyEl.textContent = isEn
+      ? "No matching chats found."
+      : "لا توجد محادثات مطابقة لبحثك.";
+  }
+  if (copyTranscriptBtn) {
+    copyTranscriptBtn.setAttribute(
+      "aria-label",
+      isEn ? "Copy transcript" : "نسخ النص"
+    );
+  }
+
+  filterSidebarHistory();
+}
+
+if (chatSearchInput) {
+  chatSearchInput.addEventListener("input", filterSidebarHistory);
+}
+
+if (clearChatSearchBtn) {
+  clearChatSearchBtn.addEventListener("click", () => {
+    if (chatSearchInput) {
+      chatSearchInput.value = "";
+      chatSearchInput.focus();
+    }
+    filterSidebarHistory();
+  });
+}
+
+document.addEventListener("click", async (e) => {
+  const copyBtn = e.target.closest(
+    '#btn-copy-transcript, [data-action="copy-transcript"]'
+  );
+  if (copyBtn) {
+    const isEn = appState.lang === "en";
+    const transcriptText = buildTranscriptPlainText();
+    const ok = await copyTextToClipboard(transcriptText);
+
+    if (ok) {
+      copyBtn.classList.add("is-active");
+      clearTimeout(copyFeedbackTimerId);
+      copyFeedbackTimerId = setTimeout(() => {
+        copyBtn.classList.remove("is-active");
+      }, 1200);
+      showUiOnlyToast(
+        isEn ? "Call transcript copied to clipboard" : "تم نسخ نص المكالمة إلى الحافظة"
+      );
+    } else {
+      showUiOnlyToast(
+        isEn
+          ? "Automatic copy failed in this browser; please select and copy the text manually"
+          : "تعذّر النسخ التلقائي في هذا المتصفح؛ يمكنك تحديد النص ونسخه يدويًا"
+      );
+    }
+    return;
+  }
+
+  const langBtn = e.target.closest('#btn-toggle-lang, [data-action="toggle-lang"]');
+  if (langBtn) {
+    syncSearchAndCopyUI();
+  }
+});
+
+syncSearchAndCopyUI();

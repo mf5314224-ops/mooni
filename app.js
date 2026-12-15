@@ -66,13 +66,25 @@ function getNowTime() {
   });
 }
 
-function appendMessage(role, text, metaText) {
+function appendMessage(role, text, metaText, attachmentName = "") {
   const wrapper = document.createElement("div");
   wrapper.className = `msg msg--${role}`;
 
   const bubble = document.createElement("div");
   bubble.className = "msg__bubble";
-  bubble.textContent = text;
+
+  if (attachmentName) {
+    const tag = document.createElement("div");
+    tag.className = "msg__attachment";
+    tag.textContent = `🖼️ ${attachmentName}`;
+    bubble.appendChild(tag);
+  }
+
+  if (text) {
+    const textEl = document.createElement("div");
+    textEl.textContent = text;
+    bubble.appendChild(textEl);
+  }
 
   const meta = document.createElement("div");
   meta.className = "msg__meta";
@@ -83,7 +95,14 @@ function appendMessage(role, text, metaText) {
   chatViewport.scrollTop = chatViewport.scrollHeight;
 }
 
-function buildDemoReply(userText) {
+function buildDemoReply(userText, attachmentName = "") {
+  if (attachmentName && !userText) {
+    return (
+      `تم استلام الصورة المرفقة: «${attachmentName}».\n` +
+      `هذا رد تجريبي من الواجهة باستخدام (${appState.model} • ${appState.thinking}).`
+    );
+  }
+
   if (userText.includes("مهمة") || userText.includes("خطوات")) {
     return (
       `تم استلام طلبك. سأجهّز خطة تنفيذ مرتبة خطوة بخطوة مع الالتزام بسياسة التأكيد الحالية («${appState.policy}»).\n` +
@@ -100,30 +119,34 @@ function buildDemoReply(userText) {
     );
   }
 
+  const imagePart = attachmentName ? ` (مع الصورة المرفقة: «${attachmentName}»)` : "";
   return (
-    `وصلت رسالتك: «${userText}».\n` +
+    `وصلت رسالتك: «${userText}»${imagePart}.\n` +
     `هذا رد تجريبي من الواجهة باستخدام (${appState.model} • ${appState.thinking}).`
   );
 }
 
 function sendChatMessage(rawText) {
   const text = rawText.trim();
-  if (!text) return;
+  const attachedName = appState.attachedImage ? appState.attachedImage.name : "";
+  if (!text && !attachedName) return;
 
   if (welcomeState) welcomeState.hidden = true;
-  appendMessage("user", text, `أنت • ${getNowTime()}`);
+  appendMessage("user", text, `أنت • ${getNowTime()}`, attachedName);
 
+  clearAttachedImage();
   chatInput.value = "";
   chatInput.style.height = "auto";
 
   setTimeout(() => {
-    const reply = buildDemoReply(text);
+    const reply = buildDemoReply(text, attachedName);
     appendMessage("ai", reply, `${appState.model} • ${getNowTime()}`);
   }, 420);
 }
 
 function startNewChat() {
   chatMessages.innerHTML = "";
+  clearAttachedImage();
   if (welcomeState) welcomeState.hidden = false;
   chatInput.value = "";
   chatInput.style.height = "auto";
@@ -484,4 +507,51 @@ if (document.readyState === "loading") {
   document.addEventListener("DOMContentLoaded", initApp);
 } else {
   initApp();
+}
+
+/* =========================================================
+   تشغيل زر «صور» في قائمة الزائد (+) وإدارة إرفاق الصورة
+   ========================================================= */
+appState.attachedImage = null;
+
+const imageFileInput = document.getElementById("image-file-input");
+const attachmentBar = document.getElementById("attachment-bar");
+const attachmentNameEl = document.getElementById("attachment-name");
+const removeAttachmentBtn = document.getElementById("btn-remove-attachment");
+
+function clearAttachedImage() {
+  appState.attachedImage = null;
+  if (attachmentNameEl) attachmentNameEl.textContent = "";
+  if (attachmentBar) attachmentBar.hidden = true;
+  if (imageFileInput) imageFileInput.value = "";
+}
+
+document.addEventListener("click", (e) => {
+  const pickImageBtn = e.target.closest('[data-action="pick-image"]');
+  if (!pickImageBtn) return;
+
+  if (imageFileInput) imageFileInput.click();
+  closeOverlay("sheet-plus-menu");
+});
+
+if (imageFileInput) {
+  imageFileInput.addEventListener("change", () => {
+    const file = imageFileInput.files && imageFileInput.files[0];
+    if (!file) return;
+
+    if (file.type && !file.type.startsWith("image/")) {
+      imageFileInput.value = "";
+      showUiOnlyToast("يرجى اختيار ملف صورة فقط");
+      return;
+    }
+
+    appState.attachedImage = { name: file.name };
+    if (attachmentNameEl) attachmentNameEl.textContent = file.name;
+    if (attachmentBar) attachmentBar.hidden = false;
+    imageFileInput.value = "";
+  });
+}
+
+if (removeAttachmentBtn) {
+  removeAttachmentBtn.addEventListener("click", clearAttachedImage);
 }

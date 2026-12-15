@@ -2131,3 +2131,88 @@ input:focus-visible {
 .ui-toast {
   animation: toastFadeIn 0.18s var(--ease-smooth);
 }
+
+/* =========================================================
+   شريحة الصورة المرفقة فوق خانة الكتابة وداخل المحادثة
+   ========================================================= */
+.visually-hidden-input {
+  position: absolute;
+  width: 0;
+  height: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.attachment-bar {
+  display: flex;
+  align-items: center;
+  margin-bottom: 8px;
+  padding: 0 4px;
+}
+
+.attachment-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  padding: 6px 10px;
+  border-radius: var(--radius-pill);
+  border-color: rgba(91, 155, 255, 0.35);
+  background: rgba(91, 155, 255, 0.12);
+  animation: screenFadeIn 0.18s var(--ease-smooth);
+}
+
+.attachment-chip__icon {
+  display: inline-flex;
+  color: var(--accent-blue);
+  flex-shrink: 0;
+}
+
+.attachment-chip__name {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.attachment-chip__remove {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: 12px;
+  color: var(--text-secondary);
+  background: rgba(255, 255, 255, 0.08);
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.attachment-chip__remove:active {
+  background: var(--accent-danger-soft);
+  color: var(--accent-danger);
+}
+
+.msg__attachment {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  padding: 4px 9px;
+  margin-bottom: 6px;
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.msg__bubble > .msg__attachment:last-child {
+  margin-bottom: 0;
+}

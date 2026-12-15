@@ -1945,9 +1945,9 @@
         </button>
         <div class="top-bar__center-stack">
           <h1 class="top-bar__title">الطرفية</h1>
-          <span class="top-bar__sub">جلسة محلية • وضع القراءة الآمنة</span>
+          <span class="top-bar__sub" id="terminal-top-sub">جلسة محلية • وضع القراءة الآمنة</span>
         </div>
-        <button type="button" class="icon-btn" data-ui-only="true" aria-label="مسح الشاشة">
+        <button type="button" class="icon-btn" id="btn-terminal-clear" data-action="terminal-clear" aria-label="مسح الشاشة">
           <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="3 6 5 6 21 6"></polyline>
             <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
@@ -1958,16 +1958,22 @@
       </header>
 
       <!-- شريط معلومات الجلسة -->
+      <!-- شريط معلومات الجلسة -->
       <div class="terminal-meta-bar">
-        <span class="status-dot-label status-dot-label--green">متصل</span>
+        <span class="status-dot-label status-dot-label--green" id="terminal-status-label">متصل</span>
         <span class="terminal-meta-bar__sep">•</span>
         <span class="mono-inline" dir="ltr">~/workspace</span>
         <span class="terminal-meta-bar__sep">•</span>
-        <span>مهلة الأمر: 15ث</span>
+        <span id="terminal-timeout-label">مهلة الأمر: 15ث</span>
+      </div>
+
+      <!-- ملحوظة الطرفية التجريبية -->
+      <div class="terminal-demo-note" id="terminal-demo-note">
+        ملحوظة: هذه طرفية تجريبية للعرض فقط؛ لا يتم تنفيذ أي أوامر حقيقية على هذا الجهاز أو أي جهاز آخر.
       </div>
 
       <!-- نافذة مخرجات الطرفية -->
-      <main class="terminal-viewport" dir="ltr" aria-label="سجل أوامر الطرفية">
+      <main class="terminal-viewport" id="terminal-viewport" dir="ltr" aria-label="سجل أوامر الطرفية">
         <div class="term-line term-line--muted"># Local Agent Shell • Safe Read-Before-Write Mode</div>
 
         <div class="term-block">
@@ -1991,26 +1997,29 @@
       </main>
 
       <!-- شريط أوامر سريعة وحقل إدخال شكلي فقط -->
+      <!-- شريط الأوامر السريعة وحقل الإدخال -->
       <footer class="terminal-footer glass-surface">
         <div class="terminal-chips" aria-label="أوامر سريعة">
-          <button type="button" class="term-chip" data-ui-only="true" dir="ltr">ls -la</button>
-          <button type="button" class="term-chip" data-ui-only="true" dir="ltr">git status</button>
-          <button type="button" class="term-chip" data-ui-only="true" dir="ltr">uptime</button>
-          <button type="button" class="term-chip" data-ui-only="true" dir="ltr">clear</button>
+          <button type="button" class="term-chip" data-term-cmd="ls -la" dir="ltr">ls -la</button>
+          <button type="button" class="term-chip" data-term-cmd="git status" dir="ltr">git status</button>
+          <button type="button" class="term-chip" data-term-cmd="uptime" dir="ltr">uptime</button>
+          <button type="button" class="term-chip" data-term-cmd="clear" dir="ltr">clear</button>
         </div>
 
-        <div class="terminal-input-row">
+        <form class="terminal-input-row" id="terminal-form" autocomplete="off">
           <span class="term-input-prefix" dir="ltr">$</span>
           <input
             type="text"
+            id="terminal-input"
             class="terminal-input"
             dir="ltr"
-            placeholder="اكتب أمرًا هنا (للعرض فقط)..."
-            data-ui-only="true"
-            readonly
+            spellcheck="false"
+            autocapitalize="off"
+            autocomplete="off"
+            placeholder="اكتب أمرًا تجريبيًا (مثل: ls -la أو help)..."
           />
-          <button type="button" class="primary-btn primary-btn--xs" data-ui-only="true">تشغيل</button>
-        </div>
+          <button type="submit" class="primary-btn primary-btn--xs" id="btn-terminal-run">تشغيل</button>
+        </form>
       </footer>
     </section>
 

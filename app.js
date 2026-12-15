@@ -3455,3 +3455,279 @@ document.addEventListener("keydown", (e) => {
 });
 
 syncCallSettingsUI();
+
+/* =========================================================
+   تشغيل أزرار شاشة الطرفية التجريبية (الأوامر الجاهزة + الإدخال + المسح)
+   ========================================================= */
+const terminalViewportEl = document.getElementById("terminal-viewport");
+const terminalFormEl = document.getElementById("terminal-form");
+const terminalInputEl = document.getElementById("terminal-input");
+const terminalRunBtn = document.getElementById("btn-terminal-run");
+const terminalClearBtn = document.getElementById("btn-terminal-clear");
+const terminalTopSubEl = document.getElementById("terminal-top-sub");
+const terminalStatusEl = document.getElementById("terminal-status-label");
+const terminalTimeoutEl = document.getElementById("terminal-timeout-label");
+const terminalDemoNoteEl = document.getElementById("terminal-demo-note");
+
+const TERMINAL_PROMPT_TEXT = "agent@phone:~/workspace$";
+
+function createTerminalCursorBlock() {
+  const block = document.createElement("div");
+  block.className = "term-block";
+  block.dataset.termActivePrompt = "true";
+
+  const cmdLine = document.createElement("div");
+  cmdLine.className = "term-cmd";
+
+  const promptSpan = document.createElement("span");
+  promptSpan.className = "term-prompt";
+  promptSpan.textContent = TERMINAL_PROMPT_TEXT;
+
+  const cursorSpan = document.createElement("span");
+  cursorSpan.className = "term-cursor";
+  cursorSpan.setAttribute("aria-hidden", "true");
+
+  cmdLine.append(promptSpan, " ", cursorSpan);
+  block.appendChild(cmdLine);
+  return block;
+}
+
+function getOrCreateActivePromptBlock() {
+  if (!terminalViewportEl) return null;
+
+  let activeBlock = terminalViewportEl.querySelector('[data-term-active-prompt="true"]');
+  if (activeBlock) return activeBlock;
+
+  const existingCursor = terminalViewportEl.querySelector(".term-cursor");
+  if (existingCursor) {
+    const parentBlock = existingCursor.closest(".term-block");
+    if (parentBlock) {
+      parentBlock.dataset.termActivePrompt = "true";
+      return parentBlock;
+    }
+  }
+
+  activeBlock = createTerminalCursorBlock();
+  terminalViewportEl.appendChild(activeBlock);
+  return activeBlock;
+}
+
+function getDemoCommandLines(rawCommand) {
+  const normalized = rawCommand.trim().replace(/\s+/g, " ").toLowerCase();
+  const isEn = appState.lang === "en";
+
+  if (normalized === "ls -la" || normalized === "ls") {
+    return [
+      { text: "total 24", cls: "term-line--muted" },
+      { text: "drwxr-xr-x  4 user staff   128 Dec 15 10:40 .", cls: "" },
+      { text: "drwxr-xr-x  8 user staff   256 Dec 15 09:12 ..", cls: "" },
+      { text: "-rw-r--r--  1 user staff  4312 Dec 15 10:41 daily-plan.md", cls: "" },
+      { text: "-rw-r--r--  1 user staff  2840 Dec 15 10:41 summary-report.md", cls: "" },
+      { text: "-rw-r--r--  1 user staff   614 Dec 15 10:41 tasks-config.json", cls: "" },
+      {
+        text: isEn
+          ? "[DEMO] Simulated directory listing (no real filesystem read)."
+          : "[تجريبي] عرض محاكى للملفات (دون قراءة فعلية للجهاز).",
+        cls: "term-line--info",
+      },
+    ];
+  }
+
+  if (normalized === "git status") {
+    return [
+      { text: "On branch main", cls: "" },
+      { text: "Your branch is up to date with 'origin/main'.", cls: "term-line--ok" },
+      { text: "Changes not staged for commit:", cls: "" },
+      { text: "  modified:   tasks-config.json", cls: "term-line--warn" },
+      { text: "Untracked files:", cls: "" },
+      { text: "  summary-report.md", cls: "term-line--warn" },
+      {
+        text: isEn
+          ? "[DEMO] Simulated Git status output."
+          : "[تجريبي] مخرجات محاكاة لحالة Git فقط.",
+        cls: "term-line--info",
+      },
+    ];
+  }
+
+  if (normalized === "uptime") {
+    const nowTime = new Date().toLocaleTimeString("en-GB", {
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+    });
+    return [
+      {
+        text: ` ${nowTime} up 2 days,  4:18,  1 user,  load average: 0.24, 0.19, 0.15`,
+        cls: "term-line--ok",
+      },
+      {
+        text: isEn
+          ? "[DEMO] Simulated uptime output (no real device query)."
+          : "[تجريبي] وقت تشغيل محاكى (دون استعلام حقيقي من الجهاز).",
+        cls: "term-line--info",
+      },
+    ];
+  }
+
+  if (normalized === "help") {
+    return [
+      {
+        text: isEn
+          ? "Available demo commands: ls -la, git status, uptime, clear, help"
+          : "الأوامر التجريبية المتاحة: ls -la ، git status ، uptime ، clear ، help",
+        cls: "term-line--info",
+      },
+    ];
+  }
+
+  return [
+    {
+      text: isEn
+        ? `Command not recognized in this demo interface: "${rawCommand.trim()}"`
+        : `أمر غير معروف في الواجهة التجريبية: "${rawCommand.trim()}"`,
+      cls: "term-line--err",
+    },
+    {
+      text: isEn
+        ? "Try one of the supported demo commands: ls -la, git status, uptime, clear, help"
+        : "جرّب أحد الأوامر التجريبية المتاحة: ls -la ، git status ، uptime ، clear ، help",
+      cls: "term-line--muted",
+    },
+  ];
+}
+
+function clearTerminalOutput(showToast = false) {
+  if (!terminalViewportEl) return;
+  const isEn = appState.lang === "en";
+
+  terminalViewportEl.innerHTML = "";
+
+  const headerLine = document.createElement("div");
+  headerLine.className = "term-line term-line--muted";
+  headerLine.textContent = "# Local Agent Shell • Safe Demo Mode (No real commands executed)";
+
+  const welcomeLine = document.createElement("div");
+  welcomeLine.className = "term-line term-line--info";
+  welcomeLine.textContent = isEn
+    ? "# Terminal ready. Try: ls -la, git status, uptime, clear, or help"
+    : "# الطرفية التجريبية جاهزة. جرّب: ls -la أو git status أو uptime أو clear أو help";
+
+  terminalViewportEl.append(headerLine, welcomeLine, createTerminalCursorBlock());
+  terminalViewportEl.scrollTop = terminalViewportEl.scrollHeight;
+
+  if (showToast) {
+    showUiOnlyToast(isEn ? "Terminal screen cleared" : "تم مسح شاشة الطرفية");
+  }
+}
+
+function runTerminalCommand(rawText) {
+  const cmd = (typeof rawText === "string" ? rawText : "").trim();
+  if (!cmd || !terminalViewportEl) return;
+
+  if (cmd.toLowerCase() === "clear") {
+    clearTerminalOutput(false);
+    if (terminalInputEl) terminalInputEl.value = "";
+    return;
+  }
+
+  const activePrompt = getOrCreateActivePromptBlock();
+  const block = document.createElement("div");
+  block.className = "term-block";
+
+  const cmdLine = document.createElement("div");
+  cmdLine.className = "term-cmd";
+
+  const promptSpan = document.createElement("span");
+  promptSpan.className = "term-prompt";
+  promptSpan.textContent = TERMINAL_PROMPT_TEXT;
+
+  cmdLine.append(promptSpan, " ", cmd);
+  block.appendChild(cmdLine);
+
+  const outputLines = getDemoCommandLines(cmd);
+  outputLines.forEach(({ text, cls }) => {
+    const outEl = document.createElement("div");
+    outEl.className = cls ? `term-out ${cls}` : "term-out";
+    outEl.textContent = text;
+    block.appendChild(outEl);
+  });
+
+  if (activePrompt) {
+    terminalViewportEl.insertBefore(block, activePrompt);
+  } else {
+    terminalViewportEl.appendChild(block);
+  }
+
+  terminalViewportEl.scrollTop = terminalViewportEl.scrollHeight;
+
+  if (terminalInputEl) {
+    terminalInputEl.value = "";
+  }
+}
+
+function syncTerminalUI() {
+  const isEn = appState.lang === "en";
+
+  if (terminalTopSubEl) {
+    terminalTopSubEl.textContent = isEn
+      ? "Local session • Safe demo mode"
+      : "جلسة محلية • وضع القراءة الآمنة";
+  }
+  if (terminalStatusEl) {
+    terminalStatusEl.textContent = isEn ? "Connected" : "متصل";
+  }
+  if (terminalTimeoutEl) {
+    terminalTimeoutEl.textContent = isEn ? "Timeout: 15s" : "مهلة الأمر: 15ث";
+  }
+  if (terminalDemoNoteEl) {
+    terminalDemoNoteEl.textContent = isEn
+      ? "Note: This is a demo terminal for preview only; no real commands are executed on this or any device."
+      : "ملحوظة: هذه طرفية تجريبية للعرض فقط؛ لا يتم تنفيذ أي أوامر حقيقية على هذا الجهاز أو أي جهاز آخر.";
+  }
+  if (terminalInputEl) {
+    terminalInputEl.placeholder = isEn
+      ? "Type a demo command (e.g. ls -la or help)..."
+      : "اكتب أمرًا تجريبيًا (مثل: ls -la أو help)...";
+  }
+  if (terminalRunBtn) {
+    terminalRunBtn.textContent = isEn ? "Run" : "تشغيل";
+  }
+  if (terminalClearBtn) {
+    terminalClearBtn.setAttribute(
+      "aria-label",
+      isEn ? "Clear screen" : "مسح الشاشة"
+    );
+  }
+}
+
+if (terminalFormEl) {
+  terminalFormEl.addEventListener("submit", (e) => {
+    e.preventDefault();
+    runTerminalCommand(terminalInputEl ? terminalInputEl.value : "");
+    if (terminalInputEl) terminalInputEl.focus();
+  });
+}
+
+document.addEventListener("click", (e) => {
+  const chipBtn = e.target.closest("[data-term-cmd]");
+  if (chipBtn) {
+    runTerminalCommand(chipBtn.dataset.termCmd);
+    return;
+  }
+
+  const clearBtn = e.target.closest(
+    '#btn-terminal-clear, [data-action="terminal-clear"]'
+  );
+  if (clearBtn) {
+    clearTerminalOutput(true);
+    return;
+  }
+
+  const langBtn = e.target.closest('#btn-toggle-lang, [data-action="toggle-lang"]');
+  if (langBtn) {
+    syncTerminalUI();
+  }
+});
+
+syncTerminalUI();

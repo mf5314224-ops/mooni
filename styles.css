@@ -2106,3 +2106,13 @@ input:focus-visible {
     transition-duration: 0.01ms !important;
   }
 }
+
+.icon-btn.is-active {
+  background: var(--accent-blue-soft);
+  border-color: var(--accent-blue);
+  color: var(--accent-blue);
+}
+
+.transcript-item--ai.transcript-item--live {
+  border-right-color: var(--accent-cyan);
+}

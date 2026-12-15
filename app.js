@@ -793,3 +793,88 @@ document.addEventListener("keydown", (e) => {
     closeOverlay("modal-about-app");
   }
 });
+
+/* =========================================================
+   تشغيل عناصر سجل المحادثات الأربعة في الشريط الجانبي
+   ========================================================= */
+appState.activeHistoryId = null;
+
+const HISTORY_CONVERSATIONS = {
+  "daily-plan": {
+    userText: "رتّب لي مهام اليوم حسب الأولوية بشكل واضح ومختصر.",
+    userMeta: "أنت • 10:30 ص",
+    aiText:
+      "إليك ترتيب مقترح لمهام اليوم:\n" +
+      "1. إنهاء المهمة الأساسية ذات الأولوية القصوى خلال أول 90 دقيقة.\n" +
+      "2. مراجعة الرسائل والملاحظات العاجلة في وقت محدد دون تشتيت.\n" +
+      "3. تنفيذ المهام المتوسطة بعد استراحة قصيرة.\n" +
+      "4. تخصيص 15 دقيقة آخر اليوم لمراجعة ما أُنجز وتجهيز خطة الغد.",
+    aiMeta: "نموذج برو 2.5 • 10:30 ص",
+  },
+  "phone-control": {
+    userText: "عايز أراجع إعدادات التحكم بالهاتف وأتأكد إن الأمان والتأكيد شغالين صح.",
+    userMeta: "أنت • منذ ساعتين",
+    aiText:
+      "إعدادات الأمان مضبوطة بشكل سليم:\n" +
+      "• خدمة إمكانية الوصول متصلة وجاهزة.\n" +
+      "• سياسة التأكيد مضبوطة لطلب موافقتك قبل التنفيذ.\n" +
+      "• التأكيد الإلزامي مفعّل للإجراءات الحساسة مثل إرسال الرسائل أو الحذف أو تعديل الإعدادات.",
+    aiMeta: "نموذج برو 2.5 • منذ ساعتين",
+  },
+  "models-compare": {
+    userText: "إيه الفرق العملي بين النماذج المحلية على الجهاز والنماذج السحابية؟",
+    userMeta: "أنت • أمس",
+    aiText:
+      "الفرق العملي باختصار:\n" +
+      "• النماذج السحابية (برو 2.5 وفلاش 2.5): أقوى في التحليل العميق والسياق الطويل والمهام المعقدة، وتحتاج اتصالًا بالإنترنت.\n" +
+      "• النماذج المحلية (1.7B و0.6B): تعمل بدون إنترنت بخصوصية كاملة وتوفير للبيانات، ومناسبة للمهام اليومية السريعة.",
+    aiMeta: "نموذج برو 2.5 • أمس",
+  },
+  "voice-summary": {
+    userText: "لخّص لي أهم النقاط اللي اتفقنا عليها في المكالمة الصوتية الأخيرة.",
+    userMeta: "أنت • الأسبوع الماضي",
+    aiText:
+      "ملخص المكالمة الصوتية:\n" +
+      "• مراجعة خطوات المهمة قبل البدء والالتزام بالتأكيد قبل أي تعديل.\n" +
+      "• إنجاز 3 خطوات من أصل 4 وفحص الملفات الأساسية.\n" +
+      "• مراجعة الوقت والملفات المتأثرة من شاشة تفاصيل المهمة قبل الحفظ النهائي.",
+    aiMeta: "نموذج فلاش 2.5 • الأسبوع الماضي",
+  },
+};
+
+function setActiveHistoryItem(historyId) {
+  appState.activeHistoryId = historyId || null;
+  document.querySelectorAll(".history-item[data-history-id]").forEach((btn) => {
+    const isActive = Boolean(historyId) && btn.dataset.historyId === historyId;
+    btn.classList.toggle("history-item--active", isActive);
+    btn.setAttribute("aria-current", isActive ? "true" : "false");
+  });
+}
+
+function openHistoryConversation(historyId) {
+  const thread = HISTORY_CONVERSATIONS[historyId];
+  if (!thread) return;
+
+  setActiveHistoryItem(historyId);
+  closeOverlay("drawer-sidebar");
+  navigateTo("home");
+
+  if (welcomeState) welcomeState.hidden = true;
+  if (chatMessages) chatMessages.innerHTML = "";
+
+  appendMessage("user", thread.userText, thread.userMeta);
+  appendMessage("ai", thread.aiText, thread.aiMeta);
+}
+
+document.addEventListener("click", (e) => {
+  const historyBtn = e.target.closest(".history-item[data-history-id]");
+  if (historyBtn) {
+    openHistoryConversation(historyBtn.dataset.historyId);
+    return;
+  }
+
+  const newChatBtn = e.target.closest('[data-action="new-chat"]');
+  if (newChatBtn) {
+    setActiveHistoryItem(null);
+  }
+});

@@ -555,3 +555,41 @@ if (imageFileInput) {
 if (removeAttachmentBtn) {
   removeAttachmentBtn.addEventListener("click", clearAttachedImage);
 }
+
+/* =========================================================
+   تشغيل زر «كاميرا» في قائمة الزائد (+)
+   ========================================================= */
+const cameraFileInput = document.getElementById("camera-file-input");
+
+document.addEventListener("click", (e) => {
+  const cameraBtn = e.target.closest('[data-action="capture-camera"]');
+  if (!cameraBtn) return;
+
+  if (cameraFileInput) cameraFileInput.click();
+  closeOverlay("sheet-plus-menu");
+});
+
+if (cameraFileInput) {
+  cameraFileInput.addEventListener("change", () => {
+    const file = cameraFileInput.files && cameraFileInput.files[0];
+    if (!file) return;
+
+    if (file.type && !file.type.startsWith("image/")) {
+      cameraFileInput.value = "";
+      showUiOnlyToast("يرجى التقاط أو اختيار صورة فقط");
+      return;
+    }
+
+    const fileName = file.name || `camera-${Date.now()}.jpg`;
+    appState.attachedImage = { name: fileName };
+    if (attachmentNameEl) attachmentNameEl.textContent = fileName;
+    if (attachmentBar) attachmentBar.hidden = false;
+    cameraFileInput.value = "";
+  });
+}
+
+if (removeAttachmentBtn && cameraFileInput) {
+  removeAttachmentBtn.addEventListener("click", () => {
+    cameraFileInput.value = "";
+  });
+}

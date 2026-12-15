@@ -1490,3 +1490,269 @@ document.addEventListener("keydown", (e) => {
 });
 
 syncProviderUI();
+
+/* =========================================================
+   تشغيل زر «ربط» لبوابة نماذج إضافية في شاشة النماذج
+   ========================================================= */
+const EXTRA_GATEWAY_STORAGE_KEY = "mooni_extra_gateway";
+
+function readSavedGateway() {
+  try {
+    const raw = localStorage.getItem(EXTRA_GATEWAY_STORAGE_KEY);
+    if (!raw) return { name: "", url: "", apiKey: "", connected: false };
+    const parsed = JSON.parse(raw);
+    const name = typeof parsed.name === "string" ? parsed.name.trim() : "";
+    const url = typeof parsed.url === "string" ? parsed.url.trim() : "";
+    const apiKey = typeof parsed.apiKey === "string" ? parsed.apiKey.trim() : "";
+    const connected = Boolean(parsed.connected && name && url && apiKey);
+    return { name, url, apiKey, connected };
+  } catch (_) {
+    return { name: "", url: "", apiKey: "", connected: false };
+  }
+}
+
+function saveGateway(data) {
+  try {
+    localStorage.setItem(EXTRA_GATEWAY_STORAGE_KEY, JSON.stringify(data));
+  } catch (_) {
+    // تجاهل الخطأ إذا كان التخزين المحلي غير متاح
+  }
+}
+
+function clearSavedGateway() {
+  try {
+    localStorage.removeItem(EXTRA_GATEWAY_STORAGE_KEY);
+  } catch (_) {
+    // تجاهل الخطأ إذا كان التخزين المحلي غير متاح
+  }
+}
+
+function isValidGatewayUrl(rawUrl) {
+  try {
+    const parsed = new URL(rawUrl);
+    const validProtocol = parsed.protocol === "http:" || parsed.protocol === "https:";
+    const host = parsed.hostname || "";
+    const validHost = host === "localhost" || host.includes(".");
+    return validProtocol && validHost;
+  } catch (_) {
+    return false;
+  }
+}
+
+appState.extraGateway = readSavedGateway();
+let gatewayKeyVisible = false;
+let gatewayErrorCode = null; // null | "missing" | "invalid-url"
+
+const gatewayTitleEl = document.getElementById("gateway-provider-title");
+const gatewaySubtitleEl = document.getElementById("gateway-provider-subtitle");
+const gatewayConnectBtn = document.getElementById("btn-connect-gateway");
+const gatewayForm = document.getElementById("gateway-form");
+const gatewayNameInput = document.getElementById("gateway-name-input");
+const gatewayUrlInput = document.getElementById("gateway-url-input");
+const gatewayKeyInput = document.getElementById("gateway-key-input");
+const gatewayKeyToggleBtn = document.getElementById("btn-toggle-gateway-key");
+const gatewaySaveBtn = document.getElementById("btn-save-gateway");
+const gatewayDisconnectBtn = document.getElementById("btn-disconnect-gateway");
+const gatewayCloseBtn = document.getElementById("btn-close-gateway");
+const gatewayFeedbackEl = document.getElementById("gateway-feedback");
+
+function renderGatewayFeedback() {
+  if (!gatewayFeedbackEl) return;
+  if (!gatewayErrorCode) {
+    gatewayFeedbackEl.hidden = true;
+    gatewayFeedbackEl.textContent = "";
+    gatewayFeedbackEl.className = "provider-test-result";
+    return;
+  }
+
+  const isEn = appState.lang === "en";
+  const messages = {
+    missing: {
+      ar: "يرجى تعبئة اسم البوابة ورابط البوابة ومفتاح API قبل الربط والحفظ.",
+      en: "Please fill in the gateway name, URL, and API key before connecting.",
+    },
+    "invalid-url": {
+      ar: "صيغة رابط البوابة غير صحيحة؛ يجب أن يبدأ بـ https:// أو http:// مع نطاق صالح.",
+      en: "Invalid gateway URL; it must start with https:// or http:// and a valid host.",
+    },
+  };
+
+  const entry = messages[gatewayErrorCode];
+  if (!entry) return;
+  gatewayFeedbackEl.textContent = isEn ? entry.en : entry.ar;
+  gatewayFeedbackEl.className = "provider-test-result provider-test-result--error";
+  gatewayFeedbackEl.hidden = false;
+}
+
+function syncGatewayKeyVisibilityUI() {
+  const isEn = appState.lang === "en";
+  if (gatewayKeyInput) {
+    gatewayKeyInput.type = gatewayKeyVisible ? "text" : "password";
+  }
+  if (gatewayKeyToggleBtn) {
+    gatewayKeyToggleBtn.setAttribute("aria-pressed", String(gatewayKeyVisible));
+    gatewayKeyToggleBtn.textContent = gatewayKeyVisible
+      ? isEn ? "Hide" : "إخفاء"
+      : isEn ? "Show" : "إظهار";
+  }
+}
+
+function syncGatewayUI() {
+  const isEn = appState.lang === "en";
+  const { name, connected } = appState.extraGateway;
+
+  if (gatewayTitleEl) {
+    gatewayTitleEl.textContent = isEn
+      ? "Additional Models Gateway"
+      : "بوابة نماذج إضافية";
+  }
+
+  if (gatewaySubtitleEl) {
+    if (connected) {
+      gatewaySubtitleEl.textContent = isEn
+        ? `Connected • ${name}`
+        : `متصل • ${name}`;
+    } else {
+      gatewaySubtitleEl.textContent = isEn
+        ? "Inactive • Supports multiple models"
+        : "غير مفعّل • يدعم نماذج متعددة";
+    }
+  }
+
+  if (gatewayConnectBtn) {
+    gatewayConnectBtn.textContent = connected
+      ? isEn ? "Setup" : "إعداد"
+      : isEn ? "Connect" : "ربط";
+  }
+
+  const modalTitle = document.getElementById("gateway-modal-title");
+  const modalSub = document.getElementById("gateway-modal-subtitle");
+  const nameLabel = document.getElementById("gateway-name-label");
+  const urlLabel = document.getElementById("gateway-url-label");
+  const keyLabel = document.getElementById("gateway-key-label");
+  const demoNote = document.getElementById("gateway-demo-note");
+
+  if (modalTitle) {
+    modalTitle.textContent = connected
+      ? isEn ? "Additional Gateway Setup" : "إعداد بوابة النماذج الإضافية"
+      : isEn ? "Connect Additional Gateway" : "ربط بوابة نماذج إضافية";
+  }
+  if (modalSub) {
+    modalSub.textContent = isEn
+      ? "Enter gateway details to store locally in this browser"
+      : "أدخل بيانات البوابة لحفظها محليًا في هذا المتصفح";
+  }
+  if (nameLabel) nameLabel.textContent = isEn ? "Gateway Name" : "اسم البوابة";
+  if (urlLabel) urlLabel.textContent = isEn ? "Gateway URL" : "رابط البوابة (URL)";
+  if (keyLabel) keyLabel.textContent = isEn ? "API Key" : "مفتاح API";
+  if (gatewayNameInput) {
+    gatewayNameInput.placeholder = isEn ? "e.g. OpenRouter Gateway" : "مثال: بوابة OpenRouter";
+  }
+  if (demoNote) {
+    demoNote.textContent = isEn
+      ? "Note: This is a demo UI only. Gateway details and API key are saved locally in this browser with no real connection."
+      : "ملحوظة: هذه واجهة تجريبية فقط؛ تُحفظ بيانات البوابة والمفتاح في هذا المتصفح محليًا ولا يتم إجراء أي اتصال حقيقي بالإنترنت.";
+  }
+  if (gatewaySaveBtn) gatewaySaveBtn.textContent = isEn ? "Connect & Save" : "ربط وحفظ";
+  if (gatewayDisconnectBtn) {
+    gatewayDisconnectBtn.textContent = isEn ? "Disconnect" : "قطع الربط";
+    gatewayDisconnectBtn.hidden = !connected;
+  }
+  if (gatewayCloseBtn) gatewayCloseBtn.textContent = isEn ? "Close" : "إغلاق";
+
+  syncGatewayKeyVisibilityUI();
+  renderGatewayFeedback();
+}
+
+function openGatewayModal() {
+  gatewayKeyVisible = false;
+  gatewayErrorCode = null;
+
+  if (gatewayNameInput) gatewayNameInput.value = appState.extraGateway.name || "";
+  if (gatewayUrlInput) gatewayUrlInput.value = appState.extraGateway.url || "";
+  if (gatewayKeyInput) gatewayKeyInput.value = appState.extraGateway.apiKey || "";
+
+  syncGatewayUI();
+  openOverlay("modal-extra-gateway");
+  if (gatewayNameInput) gatewayNameInput.focus();
+}
+
+if (gatewayKeyToggleBtn) {
+  gatewayKeyToggleBtn.addEventListener("click", () => {
+    gatewayKeyVisible = !gatewayKeyVisible;
+    syncGatewayKeyVisibilityUI();
+  });
+}
+
+if (gatewayForm) {
+  gatewayForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const nameVal = (gatewayNameInput ? gatewayNameInput.value : "").trim();
+    const urlVal = (gatewayUrlInput ? gatewayUrlInput.value : "").trim();
+    const keyVal = (gatewayKeyInput ? gatewayKeyInput.value : "").trim();
+
+    if (!nameVal || !urlVal || !keyVal) {
+      gatewayErrorCode = "missing";
+      renderGatewayFeedback();
+      return;
+    }
+
+    if (!isValidGatewayUrl(urlVal)) {
+      gatewayErrorCode = "invalid-url";
+      renderGatewayFeedback();
+      return;
+    }
+
+    appState.extraGateway = {
+      name: nameVal,
+      url: urlVal,
+      apiKey: keyVal,
+      connected: true,
+    };
+    saveGateway(appState.extraGateway);
+    gatewayErrorCode = null;
+    gatewayKeyVisible = false;
+    syncGatewayUI();
+    closeOverlay("modal-extra-gateway");
+    showUiOnlyToast(
+      appState.lang === "en" ? "Gateway connected locally" : "تم ربط البوابة وحفظها محليًا"
+    );
+  });
+}
+
+if (gatewayDisconnectBtn) {
+  gatewayDisconnectBtn.addEventListener("click", () => {
+    appState.extraGateway = { name: "", url: "", apiKey: "", connected: false };
+    clearSavedGateway();
+    gatewayErrorCode = null;
+    gatewayKeyVisible = false;
+    syncGatewayUI();
+    closeOverlay("modal-extra-gateway");
+    showUiOnlyToast(
+      appState.lang === "en" ? "Gateway disconnected" : "تم قطع ربط البوابة"
+    );
+  });
+}
+
+document.addEventListener("click", (e) => {
+  const connectBtn = e.target.closest(
+    '#btn-connect-gateway, [data-action="connect-gateway"]'
+  );
+  if (connectBtn) {
+    openGatewayModal();
+    return;
+  }
+
+  const langBtn = e.target.closest('#btn-toggle-lang, [data-action="toggle-lang"]');
+  if (langBtn) {
+    syncGatewayUI();
+  }
+});
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    closeOverlay("modal-extra-gateway");
+  }
+});
+
+syncGatewayUI();

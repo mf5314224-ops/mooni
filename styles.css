@@ -2867,3 +2867,38 @@ input:focus-visible {
 [data-theme="light"] .provider-test-result--error {
   border-color: rgba(220, 38, 38, 0.25);
 }
+
+/* =========================================================
+   نافذة ربط «بوابة نماذج إضافية» (داكن/فاتح + RTL/LTR)
+   ========================================================= */
+.gateway-modal__icon {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-md);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--accent-purple-soft);
+  color: var(--accent-purple);
+  flex-shrink: 0;
+}
+
+.gateway-input--url {
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+
+.gateway-modal__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.gateway-modal__actions .primary-btn {
+  flex: 1.35 1 120px;
+}
+
+.gateway-modal__actions .soft-btn {
+  flex: 1 1 88px;
+}

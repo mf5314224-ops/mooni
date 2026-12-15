@@ -668,10 +668,10 @@
 
             <div class="list-row list-row--static">
               <span class="list-row__content">
-                <span class="list-row__title">بوابة نماذج إضافية</span>
-                <span class="list-row__subtitle">غير مفعّل • يدعم نماذج متعددة</span>
+                <span class="list-row__title" id="gateway-provider-title">بوابة نماذج إضافية</span>
+                <span class="list-row__subtitle" id="gateway-provider-subtitle">غير مفعّل • يدعم نماذج متعددة</span>
               </span>
-              <button type="button" class="soft-btn" data-ui-only="true">ربط</button>
+              <button type="button" class="soft-btn" id="btn-connect-gateway" data-action="connect-gateway">ربط</button>
             </div>
           </div>
         </div>
@@ -2130,6 +2130,89 @@
             <button type="button" class="soft-btn" id="btn-test-provider">اختبار الاتصال</button>
             <button type="submit" class="primary-btn" id="btn-save-provider">حفظ</button>
             <button type="button" class="soft-btn" id="btn-close-provider" data-close-overlay="modal-primary-provider">إغلاق</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- نافذة ربط بوابة نماذج إضافية -->
+    <div class="sheet-backdrop sheet-backdrop--center" id="modal-extra-gateway" role="dialog" aria-modal="true" aria-labelledby="gateway-modal-title" hidden>
+      <div class="confirm-modal provider-modal glass-surface--elevated">
+        <div class="confirm-modal__header">
+          <span class="gateway-modal__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+              <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+            </svg>
+          </span>
+          <div class="confirm-modal__titles">
+            <h2 class="sheet-title" id="gateway-modal-title">ربط بوابة نماذج إضافية</h2>
+            <p class="confirm-modal__subtitle" id="gateway-modal-subtitle">أدخل بيانات البوابة لحفظها محليًا في هذا المتصفح</p>
+          </div>
+          <button type="button" class="icon-btn icon-btn--sm" data-close-overlay="modal-extra-gateway" aria-label="إغلاق">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <form class="provider-form" id="gateway-form" autocomplete="off" novalidate>
+          <div class="provider-field">
+            <label class="provider-label" id="gateway-name-label" for="gateway-name-input">اسم البوابة</label>
+            <input
+              type="text"
+              id="gateway-name-input"
+              class="provider-input"
+              maxlength="48"
+              placeholder="مثال: بوابة OpenRouter"
+            />
+          </div>
+
+          <div class="provider-field">
+            <label class="provider-label" id="gateway-url-label" for="gateway-url-input">رابط البوابة (URL)</label>
+            <input
+              type="text"
+              id="gateway-url-input"
+              class="provider-input gateway-input--url"
+              dir="ltr"
+              inputmode="url"
+              spellcheck="false"
+              placeholder="https://api.example.com/v1"
+            />
+          </div>
+
+          <div class="provider-field">
+            <label class="provider-label" id="gateway-key-label" for="gateway-key-input">مفتاح API</label>
+            <div class="provider-key-wrap">
+              <input
+                type="password"
+                id="gateway-key-input"
+                class="provider-input provider-input--key"
+                dir="ltr"
+                autocomplete="new-password"
+                spellcheck="false"
+                placeholder="sk-••••••••••••••••"
+              />
+              <button
+                type="button"
+                class="provider-key-toggle"
+                id="btn-toggle-gateway-key"
+                aria-pressed="false"
+              >إظهار</button>
+            </div>
+          </div>
+
+          <div class="provider-note" id="gateway-demo-note">
+            ملحوظة: هذه واجهة تجريبية فقط؛ تُحفظ بيانات البوابة والمفتاح في هذا المتصفح محليًا ولا يتم إجراء أي اتصال حقيقي بالإنترنت.
+          </div>
+
+          <div class="provider-test-result" id="gateway-feedback" role="status" aria-live="polite" hidden></div>
+
+          <div class="gateway-modal__actions">
+            <button type="submit" class="primary-btn" id="btn-save-gateway">ربط وحفظ</button>
+            <button type="button" class="soft-btn soft-btn--danger" id="btn-disconnect-gateway" hidden>قطع الربط</button>
+            <button type="button" class="soft-btn" id="btn-close-gateway" data-close-overlay="modal-extra-gateway">إغلاق</button>
           </div>
         </form>
       </div>

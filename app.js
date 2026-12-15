@@ -510,11 +510,12 @@ if (document.readyState === "loading") {
 }
 
 /* =========================================================
-   تشغيل زر «صور» في قائمة الزائد (+) وإدارة إرفاق الصورة
+   تشغيل زري «صور» و«كاميرا» في قائمة الزائد (+) وإدارة الإرفاق
    ========================================================= */
 appState.attachedImage = null;
 
 const imageFileInput = document.getElementById("image-file-input");
+const cameraFileInput = document.getElementById("camera-file-input");
 const attachmentBar = document.getElementById("attachment-bar");
 const attachmentNameEl = document.getElementById("attachment-name");
 const removeAttachmentBtn = document.getElementById("btn-remove-attachment");
@@ -524,72 +525,58 @@ function clearAttachedImage() {
   if (attachmentNameEl) attachmentNameEl.textContent = "";
   if (attachmentBar) attachmentBar.hidden = true;
   if (imageFileInput) imageFileInput.value = "";
+  if (cameraFileInput) cameraFileInput.value = "";
+}
+
+function handleSelectedImage(inputEl, isCamera = false) {
+  closeOverlay("sheet-plus-menu");
+
+  const file = inputEl && inputEl.files && inputEl.files[0];
+  if (!file) return;
+
+  if (file.type && !file.type.startsWith("image/")) {
+    inputEl.value = "";
+    showUiOnlyToast(
+      isCamera ? "يرجى التقاط أو اختيار صورة فقط" : "يرجى اختيار ملف صورة فقط"
+    );
+    return;
+  }
+
+  const fileName =
+    file.name || (isCamera ? `camera-${Date.now()}.jpg` : `image-${Date.now()}.jpg`);
+  appState.attachedImage = { name: fileName };
+  if (attachmentNameEl) attachmentNameEl.textContent = fileName;
+  if (attachmentBar) attachmentBar.hidden = false;
+  inputEl.value = "";
 }
 
 document.addEventListener("click", (e) => {
-  const pickImageBtn = e.target.closest('[data-action="pick-image"]');
-  if (!pickImageBtn) return;
+  const actionBtn = e.target.closest(
+    '[data-action="pick-image"], [data-action="capture-camera"]'
+  );
+  if (!actionBtn) return;
 
-  if (imageFileInput) imageFileInput.click();
   closeOverlay("sheet-plus-menu");
+
+  const targetInput =
+    actionBtn.dataset.action === "capture-camera" ? cameraFileInput : imageFileInput;
+  if (targetInput) targetInput.click();
 });
 
 if (imageFileInput) {
-  imageFileInput.addEventListener("change", () => {
-    const file = imageFileInput.files && imageFileInput.files[0];
-    if (!file) return;
+  imageFileInput.addEventListener("change", () =>
+    handleSelectedImage(imageFileInput, false)
+  );
+  imageFileInput.addEventListener("cancel", () => closeOverlay("sheet-plus-menu"));
+}
 
-    if (file.type && !file.type.startsWith("image/")) {
-      imageFileInput.value = "";
-      showUiOnlyToast("يرجى اختيار ملف صورة فقط");
-      return;
-    }
-
-    appState.attachedImage = { name: file.name };
-    if (attachmentNameEl) attachmentNameEl.textContent = file.name;
-    if (attachmentBar) attachmentBar.hidden = false;
-    imageFileInput.value = "";
-  });
+if (cameraFileInput) {
+  cameraFileInput.addEventListener("change", () =>
+    handleSelectedImage(cameraFileInput, true)
+  );
+  cameraFileInput.addEventListener("cancel", () => closeOverlay("sheet-plus-menu"));
 }
 
 if (removeAttachmentBtn) {
   removeAttachmentBtn.addEventListener("click", clearAttachedImage);
-}
-
-/* =========================================================
-   تشغيل زر «كاميرا» في قائمة الزائد (+)
-   ========================================================= */
-const cameraFileInput = document.getElementById("camera-file-input");
-
-document.addEventListener("click", (e) => {
-  const cameraBtn = e.target.closest('[data-action="capture-camera"]');
-  if (!cameraBtn) return;
-
-  if (cameraFileInput) cameraFileInput.click();
-  closeOverlay("sheet-plus-menu");
-});
-
-if (cameraFileInput) {
-  cameraFileInput.addEventListener("change", () => {
-    const file = cameraFileInput.files && cameraFileInput.files[0];
-    if (!file) return;
-
-    if (file.type && !file.type.startsWith("image/")) {
-      cameraFileInput.value = "";
-      showUiOnlyToast("يرجى التقاط أو اختيار صورة فقط");
-      return;
-    }
-
-    const fileName = file.name || `camera-${Date.now()}.jpg`;
-    appState.attachedImage = { name: fileName };
-    if (attachmentNameEl) attachmentNameEl.textContent = fileName;
-    if (attachmentBar) attachmentBar.hidden = false;
-    cameraFileInput.value = "";
-  });
-}
-
-if (removeAttachmentBtn && cameraFileInput) {
-  removeAttachmentBtn.addEventListener("click", () => {
-    cameraFileInput.value = "";
-  });
 }

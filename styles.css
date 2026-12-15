@@ -2116,3 +2116,18 @@ input:focus-visible {
 .transcript-item--ai.transcript-item--live {
   border-right-color: var(--accent-cyan);
 }
+
+@keyframes toastFadeIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 6px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+.ui-toast {
+  animation: toastFadeIn 0.18s var(--ease-smooth);
+}

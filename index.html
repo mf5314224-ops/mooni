@@ -599,7 +599,7 @@
               </label>
             </div>
 
-            <button type="button" class="list-row" data-ui-only="true">
+            <button type="button" class="list-row" id="btn-open-about" data-action="open-about">
               <span class="list-row__content">
                 <span class="list-row__title">حول التطبيق</span>
                 <span class="list-row__subtitle">الإصدار 4.1 • واجهة عربية منظمة</span>
@@ -1969,6 +1969,47 @@
         </div>
       </footer>
     </section>
+
+    <!-- نافذة حول التطبيق -->
+    <div class="sheet-backdrop sheet-backdrop--center" id="modal-about-app" role="dialog" aria-modal="true" aria-labelledby="about-app-title" hidden>
+      <div class="confirm-modal about-modal glass-surface--elevated">
+        <div class="about-modal__header">
+          <div class="about-modal__brand">
+            <span class="about-modal__logo" aria-hidden="true">m</span>
+            <div class="about-modal__identity">
+              <h2 class="sheet-title" id="about-app-title">mooni</h2>
+              <span class="pill-tag pill-tag--blue">الإصدار 4.1</span>
+            </div>
+          </div>
+          <button type="button" class="icon-btn icon-btn--sm" data-close-overlay="modal-about-app" aria-label="إغلاق">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <p class="about-modal__desc">
+          واجهة مساعد ذكي عربية نظيفة وسريعة بتصميم زجاجي مريح، تجمع المحادثة والمرفقات وتنظيم المهام اليومية في مكان واحد.
+        </p>
+
+        <div class="about-modal__section">
+          <div class="section-label">المميزات الشغالة حاليًا</div>
+          <ul class="about-features-list">
+            <li>محادثة سريعة وتفاعلية مع ردود فورية</li>
+            <li>إرفاق صور وكاميرا وملفات داخل المحادثة</li>
+            <li>قائمة «إنشاء» لبدايات جاهزة (صورة، نص، خطة، كود)</li>
+            <li>مظهر داكن وفاتح مع حفظ اختيارك تلقائيًا</li>
+          </ul>
+        </div>
+
+        <div class="sheet-footer about-modal__footer">
+          <button type="button" class="primary-btn primary-btn--full" data-close-overlay="modal-about-app">
+            إغلاق
+          </button>
+        </div>
+      </div>
+    </div>
 
     <!-- إشعار خفيف يظهر عند الضغط على الأزرار الشكلية فقط -->
     <div class="ui-toast" id="ui-toast" role="status" aria-live="polite" hidden></div>

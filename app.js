@@ -777,3 +777,19 @@ document.addEventListener("click", (e) => {
 });
 
 applyTheme(readSavedTheme(), false);
+
+/* =========================================================
+   تشغيل زر «حول التطبيق» في الإعدادات
+   ========================================================= */
+document.addEventListener("click", (e) => {
+  const aboutBtn = e.target.closest('#btn-open-about, [data-action="open-about"]');
+  if (!aboutBtn) return;
+
+  openOverlay("modal-about-app");
+});
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    closeOverlay("modal-about-app");
+  }
+});

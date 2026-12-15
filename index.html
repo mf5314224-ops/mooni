@@ -352,6 +352,15 @@
               <span class="drawer-nav__text">النماذج</span>
               <span class="drawer-nav__badge">4</span>
             </button>
+            <button type="button" class="drawer-nav__item" id="sidebar-nav-extensions" data-nav="extensions" data-close-overlay="drawer-sidebar">
+              <span class="drawer-nav__icon">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path>
+                </svg>
+              </span>
+              <span class="drawer-nav__text" id="sidebar-extensions-label">الإضافات</span>
+              <span class="drawer-nav__badge" id="sidebar-extensions-badge">4</span>
+            </button>
 
             <button type="button" class="drawer-nav__item" data-nav="phone-control" data-close-overlay="drawer-sidebar">
               <span class="drawer-nav__icon">
@@ -1298,7 +1307,7 @@
           </svg>
         </button>
         <h1 class="top-bar__title">الإضافات</h1>
-        <button type="button" class="icon-btn" data-ui-only="true" aria-label="إضافة أداة جديدة">
+        <button type="button" class="icon-btn" id="btn-open-add-extension" data-action="open-add-extension" aria-label="إضافة أداة جديدة">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
             <line x1="12" y1="5" x2="12" y2="19"></line>
             <line x1="5" y1="12" x2="19" y2="12"></line>
@@ -1309,8 +1318,8 @@
       <main class="screen-body">
         <!-- الإضافات المثبتة (مفاتيح شكلية فقط) -->
         <div class="settings-group">
-          <div class="section-label">الإضافات المثبّتة</div>
-          <div class="list-card glass-surface">
+          <div class="section-label" id="installed-extensions-label">الإضافات المثبّتة (4)</div>
+          <div class="list-card glass-surface" id="installed-extensions-card">
             <div class="list-row list-row--static">
               <span class="list-row__icon list-row__icon--blue">
                 <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
@@ -1383,10 +1392,11 @@
         </div>
 
         <!-- إضافات متاحة للتثبيت (أزرار شكلية فقط) -->
+        <!-- إضافات متاحة للتثبيت -->
         <div class="settings-group">
-          <div class="section-label">إضافات متاحة</div>
-          <div class="list-card glass-surface">
-            <div class="list-row list-row--static">
+          <div class="section-label" id="available-extensions-label">إضافات متاحة</div>
+          <div class="list-card glass-surface" id="available-extensions-card">
+            <div class="list-row list-row--static" data-installable-ext="mcp">
               <span class="list-row__icon list-row__icon--purple">
                 <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
                   <polyline points="16 18 22 12 16 6"></polyline>
@@ -1397,10 +1407,10 @@
                 <span class="list-row__title">جسر الأدوات المحلي (MCP)</span>
                 <span class="list-row__subtitle">ربط أوامر وخدمات محلية مخصصة بأمان</span>
               </span>
-              <button type="button" class="soft-btn" data-ui-only="true">تثبيت</button>
+              <button type="button" class="soft-btn" data-ext-toggle="mcp">تثبيت</button>
             </div>
 
-            <div class="list-row list-row--static">
+            <div class="list-row list-row--static" data-installable-ext="quick-notes">
               <span class="list-row__icon list-row__icon--neutral">
                 <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
@@ -1411,10 +1421,10 @@
                 <span class="list-row__title">الملاحظات السريعة</span>
                 <span class="list-row__subtitle">حفظ الأفكار والملخصات في دفتر مرتب</span>
               </span>
-              <button type="button" class="soft-btn" data-ui-only="true">تثبيت</button>
+              <button type="button" class="soft-btn" data-ext-toggle="quick-notes">تثبيت</button>
             </div>
 
-            <div class="list-row list-row--static">
+            <div class="list-row list-row--static" data-installable-ext="voice-transcribe">
               <span class="list-row__icon list-row__icon--blue">
                 <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
                   <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
@@ -1426,9 +1436,17 @@
                 <span class="list-row__title">تفريغ التسجيلات الصوتية</span>
                 <span class="list-row__subtitle">تحويل المقاطع الصوتية إلى نص عربي منسّق</span>
               </span>
-              <button type="button" class="soft-btn" data-ui-only="true">تثبيت</button>
+              <button type="button" class="soft-btn" data-ext-toggle="voice-transcribe">تثبيت</button>
             </div>
           </div>
+
+          <div class="ext-empty-card glass-surface" id="available-extensions-empty" hidden>
+            كل الإضافات المتاحة مثبّتة حاليًا.
+          </div>
+        </div>
+
+        <div class="provider-note" id="extensions-demo-note">
+          ملحوظة: هذه واجهة تجريبية فقط؛ لا يتم تثبيت أو تشغيل أدوات حقيقية على الجهاز، وتُحفظ قائمة الإضافات محليًا في هذا المتصفح فقط.
         </div>
       </main>
     </section>
@@ -2399,6 +2417,64 @@
         <div class="sheet-footer web-results-modal__footer">
           <button type="button" class="soft-btn primary-btn--full" id="btn-close-web-results" data-close-overlay="modal-web-max-results">إغلاق</button>
         </div>
+      </div>
+    </div>
+
+    <!-- نافذة إضافة أداة جديدة -->
+    <div class="sheet-backdrop sheet-backdrop--center" id="modal-add-extension" role="dialog" aria-modal="true" aria-labelledby="add-ext-modal-title" hidden>
+      <div class="confirm-modal add-ext-modal glass-surface--elevated">
+        <div class="confirm-modal__header">
+          <span class="add-ext-modal__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path>
+            </svg>
+          </span>
+          <div class="confirm-modal__titles">
+            <h2 class="sheet-title" id="add-ext-modal-title">إضافة أداة جديدة</h2>
+            <p class="confirm-modal__subtitle" id="add-ext-modal-subtitle">أضف أداة مخصصة إلى قائمة الإضافات المثبّتة</p>
+          </div>
+          <button type="button" class="icon-btn icon-btn--sm" data-close-overlay="modal-add-extension" aria-label="إغلاق">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <form class="provider-form" id="add-extension-form" autocomplete="off" novalidate>
+          <div class="provider-field">
+            <label class="provider-label" id="ext-name-label" for="ext-name-input">اسم الأداة</label>
+            <input
+              type="text"
+              id="ext-name-input"
+              class="provider-input"
+              maxlength="48"
+              placeholder="مثال: مترجم المستندات"
+            />
+          </div>
+
+          <div class="provider-field">
+            <label class="provider-label" id="ext-desc-label" for="ext-desc-input">وصف الأداة</label>
+            <input
+              type="text"
+              id="ext-desc-input"
+              class="provider-input"
+              maxlength="90"
+              placeholder="وصف مختصر لما تفعله الأداة (اختياري)"
+            />
+          </div>
+
+          <div class="provider-note" id="add-ext-demo-note">
+            ملحوظة: هذه واجهة تجريبية فقط؛ لا يتم تثبيت أو تشغيل أي أداة فعلية، ويُحفظ اسم الأداة ووصفها محليًا في هذا المتصفح فقط.
+          </div>
+
+          <div class="provider-test-result" id="add-ext-feedback" role="status" aria-live="polite" hidden></div>
+
+          <div class="add-ext-modal__actions">
+            <button type="submit" class="primary-btn" id="btn-save-extension">إضافة وحفظ</button>
+            <button type="button" class="soft-btn" id="btn-close-add-extension" data-close-overlay="modal-add-extension">إغلاق</button>
+          </div>
+        </form>
       </div>
     </div>
 

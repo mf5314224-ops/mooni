@@ -2736,3 +2736,369 @@ document.addEventListener("keydown", (e) => {
 });
 
 syncWebSearchUI();
+
+/* =========================================================
+   تشغيل أزرار شاشة الإضافات (تثبيت / إلغاء تثبيت + إضافة أداة جديدة)
+   ========================================================= */
+const EXTENSIONS_STORAGE_KEY = "mooni_extensions_state";
+const INSTALLABLE_EXT_IDS = ["mcp", "quick-notes", "voice-transcribe"];
+
+const INSTALLABLE_EXT_META = {
+  mcp: {
+    titleAr: "جسر الأدوات المحلي (MCP)",
+    titleEn: "Local Tools Bridge (MCP)",
+    subAr: "ربط أوامر وخدمات محلية مخصصة بأمان",
+    subEn: "Securely connect custom local commands & services",
+  },
+  "quick-notes": {
+    titleAr: "الملاحظات السريعة",
+    titleEn: "Quick Notes",
+    subAr: "حفظ الأفكار والملخصات في دفتر مرتب",
+    subEn: "Save ideas and summaries in an organized notebook",
+  },
+  "voice-transcribe": {
+    titleAr: "تفريغ التسجيلات الصوتية",
+    titleEn: "Audio Transcription",
+    subAr: "تحويل المقاطع الصوتية إلى نص عربي منسّق",
+    subEn: "Convert audio clips into clean formatted text",
+  },
+};
+
+function readSavedExtensionsState() {
+  try {
+    const raw = localStorage.getItem(EXTENSIONS_STORAGE_KEY);
+    if (!raw) return { installedIds: [], customTools: [] };
+    const parsed = JSON.parse(raw);
+
+    const installedIds = Array.isArray(parsed.installedIds)
+      ? parsed.installedIds.filter(
+          (id, idx, arr) =>
+            INSTALLABLE_EXT_IDS.includes(id) && arr.indexOf(id) === idx
+        )
+      : [];
+
+    const customTools = Array.isArray(parsed.customTools)
+      ? parsed.customTools
+          .filter(
+            (t) =>
+              t &&
+              typeof t.id === "string" &&
+              typeof t.name === "string" &&
+              t.name.trim()
+          )
+          .map((t) => ({
+            id: t.id,
+            name: t.name.trim(),
+            desc: typeof t.desc === "string" ? t.desc.trim() : "",
+          }))
+      : [];
+
+    return { installedIds, customTools };
+  } catch (_) {
+    return { installedIds: [], customTools: [] };
+  }
+}
+
+function saveExtensionsState(state) {
+  try {
+    localStorage.setItem(EXTENSIONS_STORAGE_KEY, JSON.stringify(state));
+  } catch (_) {
+    // تجاهل الخطأ إذا كان التخزين المحلي غير متاح
+  }
+}
+
+appState.extensions = readSavedExtensionsState();
+let addExtHasError = false;
+
+const installedExtensionsCard = document.getElementById("installed-extensions-card");
+const availableExtensionsCard = document.getElementById("available-extensions-card");
+const availableExtensionsEmpty = document.getElementById("available-extensions-empty");
+const installedExtensionsLabel = document.getElementById("installed-extensions-label");
+const availableExtensionsLabel = document.getElementById("available-extensions-label");
+const extensionsDemoNote = document.getElementById("extensions-demo-note");
+const sidebarExtLabel = document.getElementById("sidebar-extensions-label");
+const sidebarExtBadge = document.getElementById("sidebar-extensions-badge");
+
+const builtInInstalledCount = installedExtensionsCard
+  ? installedExtensionsCard.querySelectorAll(
+      ":scope > .list-row:not([data-installable-ext]):not([data-custom-ext-row])"
+    ).length
+  : 4;
+
+const addExtForm = document.getElementById("add-extension-form");
+const extNameInput = document.getElementById("ext-name-input");
+const extDescInput = document.getElementById("ext-desc-input");
+const addExtFeedback = document.getElementById("add-ext-feedback");
+const saveExtBtn = document.getElementById("btn-save-extension");
+const closeAddExtBtn = document.getElementById("btn-close-add-extension");
+
+function renderAddExtFeedback() {
+  if (!addExtFeedback) return;
+  if (!addExtHasError) {
+    addExtFeedback.hidden = true;
+    addExtFeedback.textContent = "";
+    addExtFeedback.className = "provider-test-result";
+    return;
+  }
+
+  const isEn = appState.lang === "en";
+  addExtFeedback.textContent = isEn
+    ? "Please enter a tool name before saving."
+    : "يرجى إدخال اسم الأداة قبل الإضافة والحفظ.";
+  addExtFeedback.className = "provider-test-result provider-test-result--error";
+  addExtFeedback.hidden = false;
+}
+
+function createCustomExtRow(tool, isEn) {
+  const row = document.createElement("div");
+  row.className = "list-row list-row--static";
+  row.dataset.customExtRow = "true";
+
+  const icon = document.createElement("span");
+  icon.className = "list-row__icon list-row__icon--purple";
+  icon.innerHTML =
+    '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' +
+    '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>' +
+    "</svg>";
+
+  const content = document.createElement("span");
+  content.className = "list-row__content";
+
+  const title = document.createElement("span");
+  title.className = "list-row__title ext-custom-title";
+  title.textContent = tool.name;
+  title.title = tool.name;
+
+  const sub = document.createElement("span");
+  sub.className = "list-row__subtitle";
+  sub.textContent =
+    tool.desc ||
+    (isEn ? "Custom tool saved locally" : "أداة مخصصة محفوظة محليًا");
+
+  content.append(title, sub);
+
+  const delBtn = document.createElement("button");
+  delBtn.type = "button";
+  delBtn.className = "soft-btn soft-btn--danger";
+  delBtn.dataset.deleteCustomExt = tool.id;
+  delBtn.textContent = isEn ? "Delete" : "حذف";
+
+  row.append(icon, content, delBtn);
+  return row;
+}
+
+function syncExtensionsUI() {
+  const isEn = appState.lang === "en";
+  let availableCount = 0;
+
+  // نقل صفوف الإضافات الثلاث بين «المثبّتة» و«المتاحة»
+  INSTALLABLE_EXT_IDS.forEach((extId) => {
+    const row = document.querySelector(`[data-installable-ext="${extId}"]`);
+    if (!row) return;
+
+    const isInstalled = appState.extensions.installedIds.includes(extId);
+    const meta = INSTALLABLE_EXT_META[extId];
+
+    if (meta) {
+      const titleEl = row.querySelector(".list-row__title");
+      const subEl = row.querySelector(".list-row__subtitle");
+      if (titleEl) titleEl.textContent = isEn ? meta.titleEn : meta.titleAr;
+      if (subEl) subEl.textContent = isEn ? meta.subEn : meta.subAr;
+    }
+
+    const actionBtn = row.querySelector("[data-ext-toggle]");
+    if (actionBtn) {
+      actionBtn.className = isInstalled ? "soft-btn soft-btn--danger" : "soft-btn";
+      actionBtn.textContent = isInstalled
+        ? isEn ? "Uninstall" : "إلغاء التثبيت"
+        : isEn ? "Install" : "تثبيت";
+    }
+
+    if (isInstalled && installedExtensionsCard) {
+      installedExtensionsCard.appendChild(row);
+    } else if (availableExtensionsCard) {
+      availableExtensionsCard.appendChild(row);
+      availableCount += 1;
+    }
+  });
+
+  // إعادة رسم الأدوات المخصصة المضافة داخل قسم «الإضافات المثبّتة»
+  if (installedExtensionsCard) {
+    installedExtensionsCard
+      .querySelectorAll('[data-custom-ext-row="true"]')
+      .forEach((el) => el.remove());
+
+    appState.extensions.customTools.forEach((tool) => {
+      installedExtensionsCard.appendChild(createCustomExtRow(tool, isEn));
+    });
+  }
+
+  // إظهار رسالة لطيفة إذا تم تثبيت جميع الإضافات المتاحة
+  if (availableExtensionsCard) availableExtensionsCard.hidden = availableCount === 0;
+  if (availableExtensionsEmpty) {
+    availableExtensionsEmpty.hidden = availableCount > 0;
+    availableExtensionsEmpty.textContent = isEn
+      ? "All available extensions are currently installed."
+      : "كل الإضافات المتاحة مثبّتة حاليًا.";
+  }
+
+  // تحديث عداد الإضافات في الشريط الجانبي وفي عنوان القسم
+  const totalInstalled =
+    builtInInstalledCount +
+    appState.extensions.installedIds.length +
+    appState.extensions.customTools.length;
+
+  if (sidebarExtBadge) sidebarExtBadge.textContent = String(totalInstalled);
+  if (sidebarExtLabel) {
+    sidebarExtLabel.textContent = isEn ? "Extensions" : "الإضافات";
+  }
+
+  if (installedExtensionsLabel) {
+    installedExtensionsLabel.textContent = isEn
+      ? `Installed Extensions (${totalInstalled})`
+      : `الإضافات المثبّتة (${totalInstalled})`;
+  }
+  if (availableExtensionsLabel) {
+    availableExtensionsLabel.textContent = isEn
+      ? "Available Extensions"
+      : "إضافات متاحة";
+  }
+  if (extensionsDemoNote) {
+    extensionsDemoNote.textContent = isEn
+      ? "Note: This is a demo UI only. No real tools are installed or executed; your extensions list is saved locally in this browser only."
+      : "ملحوظة: هذه واجهة تجريبية فقط؛ لا يتم تثبيت أو تشغيل أدوات حقيقية على الجهاز، وتُحفظ قائمة الإضافات محليًا في هذا المتصفح فقط.";
+  }
+
+  // تحديث نصوص نافذة «إضافة أداة جديدة»
+  const modalTitle = document.getElementById("add-ext-modal-title");
+  const modalSub = document.getElementById("add-ext-modal-subtitle");
+  const nameLabel = document.getElementById("ext-name-label");
+  const descLabel = document.getElementById("ext-desc-label");
+  const modalNote = document.getElementById("add-ext-demo-note");
+
+  if (modalTitle) modalTitle.textContent = isEn ? "Add New Tool" : "إضافة أداة جديدة";
+  if (modalSub) {
+    modalSub.textContent = isEn
+      ? "Add a custom tool to your installed extensions"
+      : "أضف أداة مخصصة إلى قائمة الإضافات المثبّتة";
+  }
+  if (nameLabel) nameLabel.textContent = isEn ? "Tool Name" : "اسم الأداة";
+  if (descLabel) descLabel.textContent = isEn ? "Tool Description" : "وصف الأداة";
+  if (extNameInput) {
+    extNameInput.placeholder = isEn ? "e.g. Document Translator" : "مثال: مترجم المستندات";
+  }
+  if (extDescInput) {
+    extDescInput.placeholder = isEn
+      ? "Short description of what this tool does (optional)"
+      : "وصف مختصر لما تفعله الأداة (اختياري)";
+  }
+  if (modalNote) {
+    modalNote.textContent = isEn
+      ? "Note: This is a demo UI only. No real tool is installed or executed; only its name and description are saved locally in this browser."
+      : "ملحوظة: هذه واجهة تجريبية فقط؛ لا يتم تثبيت أو تشغيل أي أداة فعلية، ويُحفظ اسم الأداة ووصفها محليًا في هذا المتصفح فقط.";
+  }
+  if (saveExtBtn) saveExtBtn.textContent = isEn ? "Add & Save" : "إضافة وحفظ";
+  if (closeAddExtBtn) closeAddExtBtn.textContent = isEn ? "Close" : "إغلاق";
+
+  renderAddExtFeedback();
+}
+
+function openAddExtensionModal() {
+  addExtHasError = false;
+  if (extNameInput) extNameInput.value = "";
+  if (extDescInput) extDescInput.value = "";
+  syncExtensionsUI();
+  openOverlay("modal-add-extension");
+  if (extNameInput) extNameInput.focus();
+}
+
+if (addExtForm) {
+  addExtForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const nameVal = (extNameInput ? extNameInput.value : "").trim();
+    const descVal = (extDescInput ? extDescInput.value : "").trim();
+
+    if (!nameVal) {
+      addExtHasError = true;
+      renderAddExtFeedback();
+      if (extNameInput) extNameInput.focus();
+      return;
+    }
+
+    const newTool = {
+      id: `ext_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      name: nameVal,
+      desc: descVal,
+    };
+
+    appState.extensions.customTools.push(newTool);
+    saveExtensionsState(appState.extensions);
+    addExtHasError = false;
+    syncExtensionsUI();
+    closeOverlay("modal-add-extension");
+    showUiOnlyToast(
+      appState.lang === "en" ? "Custom tool added (demo)" : "تمت إضافة الأداة وحفظها"
+    );
+  });
+}
+
+document.addEventListener("click", (e) => {
+  const toggleExtBtn = e.target.closest("[data-ext-toggle]");
+  if (toggleExtBtn) {
+    const extId = toggleExtBtn.dataset.extToggle;
+    if (!INSTALLABLE_EXT_IDS.includes(extId)) return;
+
+    const alreadyInstalled = appState.extensions.installedIds.includes(extId);
+    if (alreadyInstalled) {
+      appState.extensions.installedIds = appState.extensions.installedIds.filter(
+        (id) => id !== extId
+      );
+    } else {
+      appState.extensions.installedIds.push(extId);
+    }
+
+    saveExtensionsState(appState.extensions);
+    syncExtensionsUI();
+    showUiOnlyToast(
+      alreadyInstalled
+        ? appState.lang === "en" ? "Extension uninstalled (demo)" : "تم إلغاء تثبيت الإضافة"
+        : appState.lang === "en" ? "Extension installed (demo)" : "تم تثبيت الإضافة"
+    );
+    return;
+  }
+
+  const openAddBtn = e.target.closest(
+    '#btn-open-add-extension, [data-action="open-add-extension"]'
+  );
+  if (openAddBtn) {
+    openAddExtensionModal();
+    return;
+  }
+
+  const deleteCustomBtn = e.target.closest("[data-delete-custom-ext]");
+  if (deleteCustomBtn) {
+    const targetId = deleteCustomBtn.dataset.deleteCustomExt;
+    appState.extensions.customTools = appState.extensions.customTools.filter(
+      (tool) => tool.id !== targetId
+    );
+    saveExtensionsState(appState.extensions);
+    syncExtensionsUI();
+    showUiOnlyToast(
+      appState.lang === "en" ? "Custom tool deleted" : "تم حذف الأداة المخصصة"
+    );
+    return;
+  }
+
+  const langBtn = e.target.closest('#btn-toggle-lang, [data-action="toggle-lang"]');
+  if (langBtn) {
+    syncExtensionsUI();
+  }
+});
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    closeOverlay("modal-add-extension");
+  }
+});
+
+syncExtensionsUI();

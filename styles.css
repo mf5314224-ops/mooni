@@ -3110,3 +3110,39 @@ input:focus-visible {
 [data-theme="light"] .web-mode-row.is-selected {
   background: rgba(37, 99, 235, 0.07);
 }
+
+/* =========================================================
+   شاشة الإضافات ونافذة «إضافة أداة جديدة» (داكن/فاتح)
+   ========================================================= */
+.ext-empty-card {
+  padding: 14px;
+  border-radius: var(--radius-lg);
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.add-ext-modal__icon {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-md);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--accent-purple-soft);
+  color: var(--accent-purple);
+  flex-shrink: 0;
+}
+
+.add-ext-modal__actions {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.ext-custom-title {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

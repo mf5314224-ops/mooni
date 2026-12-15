@@ -660,10 +660,10 @@
           <div class="list-card glass-surface">
             <div class="list-row list-row--static">
               <span class="list-row__content">
-                <span class="list-row__title">المزوّد السحابي الأساسي</span>
-                <span class="list-row__subtitle">متصل • مفتاح API محفوظ بأمان</span>
+                <span class="list-row__title" id="primary-provider-title">المزوّد السحابي الأساسي</span>
+                <span class="list-row__subtitle" id="primary-provider-subtitle">متصل • مفتاح API محفوظ بأمان</span>
               </span>
-              <button type="button" class="soft-btn" data-ui-only="true">إعداد</button>
+              <button type="button" class="soft-btn" id="btn-setup-primary-provider" data-action="setup-primary-provider">إعداد</button>
             </div>
 
             <div class="list-row list-row--static">
@@ -2061,6 +2061,75 @@
           <div class="account-modal__actions">
             <button type="submit" class="primary-btn" id="btn-save-account">حفظ</button>
             <button type="button" class="soft-btn" data-close-overlay="modal-user-account">إلغاء</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- نافذة إعداد المزوّد السحابي الأساسي -->
+    <div class="sheet-backdrop sheet-backdrop--center" id="modal-primary-provider" role="dialog" aria-modal="true" aria-labelledby="provider-modal-title" hidden>
+      <div class="confirm-modal provider-modal glass-surface--elevated">
+        <div class="confirm-modal__header">
+          <span class="provider-modal__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"></path>
+            </svg>
+          </span>
+          <div class="confirm-modal__titles">
+            <h2 class="sheet-title" id="provider-modal-title">إعداد المزوّد السحابي الأساسي</h2>
+            <p class="confirm-modal__subtitle" id="provider-modal-subtitle">عدّل اسم المزوّد ومفتاح API المحفوظ محليًا</p>
+          </div>
+          <button type="button" class="icon-btn icon-btn--sm" data-close-overlay="modal-primary-provider" aria-label="إغلاق">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <form class="provider-form" id="provider-form" autocomplete="off">
+          <div class="provider-field">
+            <label class="provider-label" id="provider-name-label" for="provider-name-input">اسم المزوّد</label>
+            <input
+              type="text"
+              id="provider-name-input"
+              class="provider-input"
+              maxlength="48"
+              placeholder="مثال: المزوّد السحابي الأساسي"
+            />
+          </div>
+
+          <div class="provider-field">
+            <label class="provider-label" id="provider-key-label" for="provider-key-input">مفتاح API</label>
+            <div class="provider-key-wrap">
+              <input
+                type="password"
+                id="provider-key-input"
+                class="provider-input provider-input--key"
+                dir="ltr"
+                autocomplete="new-password"
+                spellcheck="false"
+                placeholder="sk-••••••••••••••••"
+              />
+              <button
+                type="button"
+                class="provider-key-toggle"
+                id="btn-toggle-provider-key"
+                aria-pressed="false"
+              >إظهار</button>
+            </div>
+          </div>
+
+          <div class="provider-note" id="provider-demo-note">
+            ملحوظة: هذه واجهة تجريبية فقط؛ يُحفظ المفتاح في هذا المتصفح محليًا ولا يُرسل إلى أي خادم أو جهة خارجية.
+          </div>
+
+          <div class="provider-test-result" id="provider-test-result" role="status" aria-live="polite" hidden></div>
+
+          <div class="provider-modal__actions">
+            <button type="button" class="soft-btn" id="btn-test-provider">اختبار الاتصال</button>
+            <button type="submit" class="primary-btn" id="btn-save-provider">حفظ</button>
+            <button type="button" class="soft-btn" id="btn-close-provider" data-close-overlay="modal-primary-provider">إغلاق</button>
           </div>
         </form>
       </div>

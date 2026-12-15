@@ -1244,3 +1244,249 @@ document.addEventListener("click", (e) => {
 
 initI18nBindings();
 applyLanguage(readSavedLang(), false);
+
+/* =========================================================
+   تشغيل زر «إعداد» للمزوّد السحابي الأساسي في شاشة النماذج
+   ========================================================= */
+const PRIMARY_PROVIDER_STORAGE_KEY = "mooni_primary_provider";
+const DEFAULT_PROVIDER_NAME_AR = "المزوّد السحابي الأساسي";
+const DEFAULT_PROVIDER_NAME_EN = "Primary Cloud Provider";
+
+function readSavedProvider() {
+  try {
+    const raw = localStorage.getItem(PRIMARY_PROVIDER_STORAGE_KEY);
+    if (!raw) return { name: "", apiKey: "" };
+    const parsed = JSON.parse(raw);
+    return {
+      name: typeof parsed.name === "string" ? parsed.name.trim() : "",
+      apiKey: typeof parsed.apiKey === "string" ? parsed.apiKey.trim() : "",
+    };
+  } catch (_) {
+    return { name: "", apiKey: "" };
+  }
+}
+
+function saveProvider(data) {
+  try {
+    localStorage.setItem(PRIMARY_PROVIDER_STORAGE_KEY, JSON.stringify(data));
+  } catch (_) {
+    // تجاهل الخطأ إذا كان التخزين المحلي غير متاح
+  }
+}
+
+function maskApiKey(key) {
+  const clean = (key || "").trim();
+  if (!clean) return "";
+  const last4 = clean.slice(-4);
+  return `\u2066••••${last4}\u2069`;
+}
+
+appState.primaryProvider = readSavedProvider();
+let providerKeyVisible = false;
+let providerResultCode = null; // null | "test-ok" | "test-missing" | "save-missing"
+
+const providerTitleEl = document.getElementById("primary-provider-title");
+const providerSubtitleEl = document.getElementById("primary-provider-subtitle");
+const providerSetupBtn = document.getElementById("btn-setup-primary-provider");
+const providerForm = document.getElementById("provider-form");
+const providerNameInput = document.getElementById("provider-name-input");
+const providerKeyInput = document.getElementById("provider-key-input");
+const providerKeyToggleBtn = document.getElementById("btn-toggle-provider-key");
+const providerTestBtn = document.getElementById("btn-test-provider");
+const providerSaveBtn = document.getElementById("btn-save-provider");
+const providerCloseBtn = document.getElementById("btn-close-provider");
+const providerTestResultEl = document.getElementById("provider-test-result");
+
+function renderProviderTestResult() {
+  if (!providerTestResultEl) return;
+  if (!providerResultCode) {
+    providerTestResultEl.hidden = true;
+    providerTestResultEl.textContent = "";
+    providerTestResultEl.className = "provider-test-result";
+    return;
+  }
+
+  const isEn = appState.lang === "en";
+  const messages = {
+    "test-ok": {
+      type: "ok",
+      ar: "الخانات مكتملة وجاهزة. هذا فحص محلي داخل الواجهة فقط ولا يتم إجراء أي اتصال حقيقي بالإنترنت.",
+      en: "Fields are filled and ready. This is a local UI check only — no real internet connection is made.",
+    },
+    "test-missing": {
+      type: "error",
+      ar: "يرجى إدخال اسم المزوّد ومفتاح API معًا قبل اختبار الاتصال.",
+      en: "Please enter both the provider name and API key before testing.",
+    },
+    "save-missing": {
+      type: "error",
+      ar: "يرجى إدخال اسم المزوّد ومفتاح API قبل الحفظ.",
+      en: "Please enter both the provider name and API key before saving.",
+    },
+  };
+
+  const entry = messages[providerResultCode];
+  if (!entry) return;
+  providerTestResultEl.textContent = isEn ? entry.en : entry.ar;
+  providerTestResultEl.className = `provider-test-result provider-test-result--${entry.type}`;
+  providerTestResultEl.hidden = false;
+}
+
+function syncProviderKeyVisibilityUI() {
+  const isEn = appState.lang === "en";
+  if (providerKeyInput) {
+    providerKeyInput.type = providerKeyVisible ? "text" : "password";
+  }
+  if (providerKeyToggleBtn) {
+    providerKeyToggleBtn.setAttribute("aria-pressed", String(providerKeyVisible));
+    providerKeyToggleBtn.textContent = providerKeyVisible
+      ? isEn ? "Hide" : "إخفاء"
+      : isEn ? "Show" : "إظهار";
+  }
+}
+
+function syncProviderUI() {
+  const isEn = appState.lang === "en";
+  const { name, apiKey } = appState.primaryProvider;
+
+  if (providerTitleEl) {
+    providerTitleEl.textContent =
+      name || (isEn ? DEFAULT_PROVIDER_NAME_EN : DEFAULT_PROVIDER_NAME_AR);
+  }
+
+  if (providerSubtitleEl) {
+    if (apiKey) {
+      const masked = maskApiKey(apiKey);
+      providerSubtitleEl.textContent = isEn
+        ? `Connected • Key ${masked}`
+        : `متصل • المفتاح ${masked}`;
+    } else {
+      providerSubtitleEl.textContent = isEn
+        ? "Connected • API key saved securely"
+        : "متصل • مفتاح API محفوظ بأمان";
+    }
+  }
+
+  if (providerSetupBtn) {
+    providerSetupBtn.textContent = isEn ? "Setup" : "إعداد";
+  }
+
+  const modalTitle = document.getElementById("provider-modal-title");
+  const modalSub = document.getElementById("provider-modal-subtitle");
+  const nameLabel = document.getElementById("provider-name-label");
+  const keyLabel = document.getElementById("provider-key-label");
+  const demoNote = document.getElementById("provider-demo-note");
+
+  if (modalTitle) {
+    modalTitle.textContent = isEn
+      ? "Primary Cloud Provider Setup"
+      : "إعداد المزوّد السحابي الأساسي";
+  }
+  if (modalSub) {
+    modalSub.textContent = isEn
+      ? "Edit provider name and locally saved API key"
+      : "عدّل اسم المزوّد ومفتاح API المحفوظ محليًا";
+  }
+  if (nameLabel) nameLabel.textContent = isEn ? "Provider Name" : "اسم المزوّد";
+  if (keyLabel) keyLabel.textContent = isEn ? "API Key" : "مفتاح API";
+  if (providerNameInput) {
+    providerNameInput.placeholder = isEn
+      ? "e.g. Primary Cloud Provider"
+      : "مثال: المزوّد السحابي الأساسي";
+  }
+  if (demoNote) {
+    demoNote.textContent = isEn
+      ? "Note: This is a demo UI only. Your key is stored locally in this browser and is never sent anywhere."
+      : "ملحوظة: هذه واجهة تجريبية فقط؛ يُحفظ المفتاح في هذا المتصفح محليًا ولا يُرسل إلى أي خادم أو جهة خارجية.";
+  }
+  if (providerTestBtn) {
+    providerTestBtn.textContent = isEn ? "Test Connection" : "اختبار الاتصال";
+  }
+  if (providerSaveBtn) providerSaveBtn.textContent = isEn ? "Save" : "حفظ";
+  if (providerCloseBtn) providerCloseBtn.textContent = isEn ? "Close" : "إغلاق";
+
+  syncProviderKeyVisibilityUI();
+  renderProviderTestResult();
+}
+
+function openProviderModal() {
+  const isEn = appState.lang === "en";
+  providerKeyVisible = false;
+  providerResultCode = null;
+
+  if (providerNameInput) {
+    providerNameInput.value =
+      appState.primaryProvider.name ||
+      (isEn ? DEFAULT_PROVIDER_NAME_EN : DEFAULT_PROVIDER_NAME_AR);
+  }
+  if (providerKeyInput) {
+    providerKeyInput.value = appState.primaryProvider.apiKey || "";
+  }
+
+  syncProviderUI();
+  openOverlay("modal-primary-provider");
+  if (providerNameInput) providerNameInput.focus();
+}
+
+if (providerKeyToggleBtn) {
+  providerKeyToggleBtn.addEventListener("click", () => {
+    providerKeyVisible = !providerKeyVisible;
+    syncProviderKeyVisibilityUI();
+  });
+}
+
+if (providerTestBtn) {
+  providerTestBtn.addEventListener("click", () => {
+    const nameVal = (providerNameInput ? providerNameInput.value : "").trim();
+    const keyVal = (providerKeyInput ? providerKeyInput.value : "").trim();
+    providerResultCode = nameVal && keyVal ? "test-ok" : "test-missing";
+    renderProviderTestResult();
+  });
+}
+
+if (providerForm) {
+  providerForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const nameVal = (providerNameInput ? providerNameInput.value : "").trim();
+    const keyVal = (providerKeyInput ? providerKeyInput.value : "").trim();
+
+    if (!nameVal || !keyVal) {
+      providerResultCode = "save-missing";
+      renderProviderTestResult();
+      return;
+    }
+
+    appState.primaryProvider = { name: nameVal, apiKey: keyVal };
+    saveProvider(appState.primaryProvider);
+    providerResultCode = null;
+    providerKeyVisible = false;
+    syncProviderUI();
+    closeOverlay("modal-primary-provider");
+    showUiOnlyToast(
+      appState.lang === "en" ? "Provider settings saved" : "تم حفظ إعدادات المزوّد"
+    );
+  });
+}
+
+document.addEventListener("click", (e) => {
+  const setupBtn = e.target.closest(
+    '#btn-setup-primary-provider, [data-action="setup-primary-provider"]'
+  );
+  if (setupBtn) {
+    openProviderModal();
+    return;
+  }
+
+  const langBtn = e.target.closest('#btn-toggle-lang, [data-action="toggle-lang"]');
+  if (langBtn) {
+    syncProviderUI();
+  }
+});
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    closeOverlay("modal-primary-provider");
+  }
+});
+
+syncProviderUI();

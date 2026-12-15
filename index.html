@@ -1553,22 +1553,23 @@
 
       <main class="screen-body">
         <!-- اختيار الصوت (شكلي فقط) -->
+        <!-- اختيار نبرة الصوت -->
         <div class="settings-group">
-          <div class="section-label">نبرة الصوت</div>
-          <div class="voice-presets-grid">
-            <button type="button" class="preset-card glass-surface is-selected" data-ui-only="true">
+          <div class="section-label" id="call-voice-section-label">نبرة الصوت</div>
+          <div class="voice-presets-grid" role="radiogroup" aria-label="نبرة الصوت">
+            <button type="button" class="preset-card glass-surface is-selected" data-call-voice="naseem" role="radio" aria-checked="true">
               <span class="preset-card__name">نسيم</span>
               <span class="preset-card__desc">هادئ ومتزن</span>
             </button>
-            <button type="button" class="preset-card glass-surface" data-ui-only="true">
+            <button type="button" class="preset-card glass-surface" data-call-voice="ofoq" role="radio" aria-checked="false">
               <span class="preset-card__name">أفق</span>
               <span class="preset-card__desc">واضح وعملي</span>
             </button>
-            <button type="button" class="preset-card glass-surface" data-ui-only="true">
+            <button type="button" class="preset-card glass-surface" data-call-voice="sada" role="radio" aria-checked="false">
               <span class="preset-card__name">صدى</span>
               <span class="preset-card__desc">دافئ وودود</span>
             </button>
-            <button type="button" class="preset-card glass-surface" data-ui-only="true">
+            <button type="button" class="preset-card glass-surface" data-call-voice="siraj" role="radio" aria-checked="false">
               <span class="preset-card__name">سراج</span>
               <span class="preset-card__desc">سريع ومباشر</span>
             </button>
@@ -1577,22 +1578,22 @@
 
         <!-- خيارات الصوت والتفاعل (شكلية فقط) -->
         <div class="settings-group">
-          <div class="section-label">التحكم بالاستماع والتحدث</div>
+          <div class="section-label" id="call-controls-section-label">التحكم بالاستماع والتحدث</div>
           <div class="list-card glass-surface">
-            <button type="button" class="list-row" data-ui-only="true">
+            <button type="button" class="list-row" id="btn-call-speed" data-action="open-call-speed">
               <span class="list-row__content">
-                <span class="list-row__title">سرعة التحدث</span>
-                <span class="list-row__subtitle">السرعة الطبيعية للرد الصوتي</span>
+                <span class="list-row__title" id="call-speed-title">سرعة التحدث</span>
+                <span class="list-row__subtitle" id="call-speed-subtitle">السرعة الطبيعية للرد الصوتي</span>
               </span>
-              <span class="pill-tag">1.0x</span>
+              <span class="pill-tag" id="call-speed-badge" dir="ltr">1.0x</span>
             </button>
 
-            <button type="button" class="list-row" data-ui-only="true">
+            <button type="button" class="list-row" id="btn-call-listen-lang" data-action="open-call-listen-lang">
               <span class="list-row__content">
-                <span class="list-row__title">لغة الاستماع</span>
-                <span class="list-row__subtitle">التعرّف التلقائي على العربية والإنجليزية</span>
+                <span class="list-row__title" id="call-listen-lang-title">لغة الاستماع</span>
+                <span class="list-row__subtitle" id="call-listen-lang-subtitle">التعرّف التلقائي على العربية والإنجليزية</span>
               </span>
-              <span class="pill-tag">تلقائي (عربي)</span>
+              <span class="pill-tag" id="call-listen-lang-badge">تلقائي (عربي)</span>
             </button>
 
             <div class="list-row list-row--static">
@@ -1629,7 +1630,10 @@
             </div>
           </div>
         </div>
-      </main>
+                <div class="provider-note" id="call-settings-demo-note">
+          ملحوظة: هذه إعدادات واجهة تجريبية فقط؛ لا توجد مكالمة صوتية حقيقية شغّالة حاليًا، وتُحفظ اختياراتك محليًا في هذا المتصفح فقط.
+        </div>
+        </main>
     </section>
 
     <!-- =========================================================
@@ -2475,6 +2479,152 @@
             <button type="button" class="soft-btn" id="btn-close-add-extension" data-close-overlay="modal-add-extension">إغلاق</button>
           </div>
         </form>
+      </div>
+    </div>
+
+    <!-- نافذة اختيار سرعة التحدث في المكالمة -->
+    <div class="sheet-backdrop sheet-backdrop--center" id="modal-call-speed" role="dialog" aria-modal="true" aria-labelledby="call-speed-modal-title" hidden>
+      <div class="confirm-modal call-modal glass-surface--elevated">
+        <div class="confirm-modal__header">
+          <span class="call-modal__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <polyline points="12 6 12 12 16 14"></polyline>
+            </svg>
+          </span>
+          <div class="confirm-modal__titles">
+            <h2 class="sheet-title" id="call-speed-modal-title">سرعة التحدث</h2>
+            <p class="confirm-modal__subtitle" id="call-speed-modal-subtitle">اختر سرعة الرد الصوتي المناسبة لك</p>
+          </div>
+          <button type="button" class="icon-btn icon-btn--sm" data-close-overlay="modal-call-speed" aria-label="إغلاق">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <div class="policy-options" role="radiogroup" aria-label="اختيار سرعة التحدث">
+          <button type="button" class="policy-option" data-select-call-speed="0.75x" aria-checked="false">
+            <span class="policy-option__radio" aria-hidden="true"></span>
+            <span class="policy-option__body">
+              <span class="policy-option__top">
+                <strong class="policy-option__title" dir="ltr">0.75x</strong>
+                <span class="pill-tag">أبطأ</span>
+              </span>
+              <span class="policy-option__desc">نطق هادئ وبطيء لمتابعة التفاصيل بوضوح.</span>
+            </span>
+          </button>
+
+          <button type="button" class="policy-option is-selected" data-select-call-speed="1.0x" aria-checked="true">
+            <span class="policy-option__radio" aria-hidden="true"></span>
+            <span class="policy-option__body">
+              <span class="policy-option__top">
+                <strong class="policy-option__title" dir="ltr">1.0x</strong>
+                <span class="pill-tag pill-tag--blue">افتراضي</span>
+              </span>
+              <span class="policy-option__desc">السرعة الطبيعية المتوازنة للمحادثة.</span>
+            </span>
+          </button>
+
+          <button type="button" class="policy-option" data-select-call-speed="1.25x" aria-checked="false">
+            <span class="policy-option__radio" aria-hidden="true"></span>
+            <span class="policy-option__body">
+              <span class="policy-option__top">
+                <strong class="policy-option__title" dir="ltr">1.25x</strong>
+                <span class="pill-tag pill-tag--cyan">سريع</span>
+              </span>
+              <span class="policy-option__desc">إيقاع أسرع قليلًا لإنجاز الردود بوقت أقل.</span>
+            </span>
+          </button>
+
+          <button type="button" class="policy-option" data-select-call-speed="1.5x" aria-checked="false">
+            <span class="policy-option__radio" aria-hidden="true"></span>
+            <span class="policy-option__body">
+              <span class="policy-option__top">
+                <strong class="policy-option__title" dir="ltr">1.5x</strong>
+                <span class="pill-tag pill-tag--purple">فائق</span>
+              </span>
+              <span class="policy-option__desc">أقصى سرعة للملخصات والمراجعة السريعة.</span>
+            </span>
+          </button>
+        </div>
+
+        <div class="provider-note" id="call-speed-modal-note">
+          ملحوظة: هذه إعدادات واجهة تجريبية فقط ولا توجد مكالمة صوتية حقيقية شغّالة حاليًا.
+        </div>
+
+        <div class="sheet-footer call-modal__footer">
+          <button type="button" class="soft-btn primary-btn--full" id="btn-close-call-speed" data-close-overlay="modal-call-speed">إغلاق</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- نافذة اختيار لغة الاستماع في المكالمة -->
+    <div class="sheet-backdrop sheet-backdrop--center" id="modal-call-listen-lang" role="dialog" aria-modal="true" aria-labelledby="call-listen-lang-modal-title" hidden>
+      <div class="confirm-modal call-modal glass-surface--elevated">
+        <div class="confirm-modal__header">
+          <span class="call-modal__icon call-modal__icon--cyan" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+              <line x1="12" y1="19" x2="12" y2="23"></line>
+            </svg>
+          </span>
+          <div class="confirm-modal__titles">
+            <h2 class="sheet-title" id="call-listen-lang-modal-title">لغة الاستماع</h2>
+            <p class="confirm-modal__subtitle" id="call-listen-lang-modal-subtitle">اختر اللغة التي يتعرّف عليها المساعد أثناء التحدث</p>
+          </div>
+          <button type="button" class="icon-btn icon-btn--sm" data-close-overlay="modal-call-listen-lang" aria-label="إغلاق">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <div class="policy-options" role="radiogroup" aria-label="اختيار لغة الاستماع">
+          <button type="button" class="policy-option is-selected" data-select-call-listen-lang="auto-ar" aria-checked="true">
+            <span class="policy-option__radio" aria-hidden="true"></span>
+            <span class="policy-option__body">
+              <span class="policy-option__top">
+                <strong class="policy-option__title">تلقائي (عربي)</strong>
+                <span class="pill-tag pill-tag--blue">افتراضي</span>
+              </span>
+              <span class="policy-option__desc">يتعرّف تلقائيًا على العربية مع دعم الكلمات الإنجليزية.</span>
+            </span>
+          </button>
+
+          <button type="button" class="policy-option" data-select-call-listen-lang="ar" aria-checked="false">
+            <span class="policy-option__radio" aria-hidden="true"></span>
+            <span class="policy-option__body">
+              <span class="policy-option__top">
+                <strong class="policy-option__title">العربية</strong>
+                <span class="pill-tag pill-tag--green">ثابت</span>
+              </span>
+              <span class="policy-option__desc">التركيز على التعرّف الصوتي باللغة العربية فقط.</span>
+            </span>
+          </button>
+
+          <button type="button" class="policy-option" data-select-call-listen-lang="en" aria-checked="false">
+            <span class="policy-option__radio" aria-hidden="true"></span>
+            <span class="policy-option__body">
+              <span class="policy-option__top">
+                <strong class="policy-option__title">الإنجليزية</strong>
+                <span class="pill-tag pill-tag--cyan">English</span>
+              </span>
+              <span class="policy-option__desc">التركيز على التعرّف الصوتي باللغة الإنجليزية فقط.</span>
+            </span>
+          </button>
+        </div>
+
+        <div class="provider-note" id="call-listen-lang-modal-note">
+          ملحوظة: هذه إعدادات واجهة تجريبية فقط ولا توجد مكالمة صوتية حقيقية شغّالة حاليًا.
+        </div>
+
+        <div class="sheet-footer call-modal__footer">
+          <button type="button" class="soft-btn primary-btn--full" id="btn-close-call-listen-lang" data-close-overlay="modal-call-listen-lang">إغلاق</button>
+        </div>
       </div>
     </div>
 

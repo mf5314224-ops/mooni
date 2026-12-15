@@ -3102,3 +3102,356 @@ document.addEventListener("keydown", (e) => {
 });
 
 syncExtensionsUI();
+
+/* =========================================================
+   تشغيل أزرار شاشة إعدادات المكالمة (النبرات + السرعة + لغة الاستماع)
+   ========================================================= */
+const CALL_VOICE_STORAGE_KEY = "mooni_call_voice";
+const CALL_SPEED_STORAGE_KEY = "mooni_call_speed";
+const CALL_LISTEN_LANG_STORAGE_KEY = "mooni_call_listen_lang";
+
+const VALID_CALL_VOICES = ["naseem", "ofoq", "sada", "siraj"];
+const VALID_CALL_SPEEDS = ["0.75x", "1.0x", "1.25x", "1.5x"];
+const VALID_CALL_LISTEN_LANGS = ["auto-ar", "ar", "en"];
+
+const CALL_VOICES_META = {
+  naseem: {
+    nameAr: "نسيم",
+    nameEn: "Naseem",
+    descAr: "هادئ ومتزن",
+    descEn: "Calm & balanced",
+  },
+  ofoq: {
+    nameAr: "أفق",
+    nameEn: "Ofoq",
+    descAr: "واضح وعملي",
+    descEn: "Clear & practical",
+  },
+  sada: {
+    nameAr: "صدى",
+    nameEn: "Sada",
+    descAr: "دافئ وودود",
+    descEn: "Warm & friendly",
+  },
+  siraj: {
+    nameAr: "سراج",
+    nameEn: "Siraj",
+    descAr: "سريع ومباشر",
+    descEn: "Fast & direct",
+  },
+};
+
+const CALL_SPEEDS_META = {
+  "0.75x": {
+    tagAr: "أبطأ",
+    tagEn: "Slower",
+    descAr: "نطق هادئ وبطيء لمتابعة التفاصيل بوضوح.",
+    descEn: "Calm, slower speech for following details clearly.",
+  },
+  "1.0x": {
+    tagAr: "افتراضي",
+    tagEn: "Default",
+    descAr: "السرعة الطبيعية المتوازنة للمحادثة.",
+    descEn: "Natural, balanced conversation pace.",
+  },
+  "1.25x": {
+    tagAr: "سريع",
+    tagEn: "Fast",
+    descAr: "إيقاع أسرع قليلًا لإنجاز الردود بوقت أقل.",
+    descEn: "Slightly brisker pace for quicker replies.",
+  },
+  "1.5x": {
+    tagAr: "فائق",
+    tagEn: "Rapid",
+    descAr: "أقصى سرعة للملخصات والمراجعة السريعة.",
+    descEn: "Fastest pace for summaries and quick reviews.",
+  },
+};
+
+const CALL_LISTEN_LANGS_META = {
+  "auto-ar": {
+    labelAr: "تلقائي (عربي)",
+    labelEn: "Auto (Arabic)",
+    tagAr: "افتراضي",
+    tagEn: "Default",
+    descAr: "يتعرّف تلقائيًا على العربية مع دعم الكلمات الإنجليزية.",
+    descEn: "Automatically detects Arabic with English phrase support.",
+    rowSubAr: "التعرّف التلقائي على العربية والإنجليزية",
+    rowSubEn: "Auto-detect Arabic and English",
+  },
+  ar: {
+    labelAr: "العربية",
+    labelEn: "Arabic",
+    tagAr: "ثابت",
+    tagEn: "Fixed",
+    descAr: "التركيز على التعرّف الصوتي باللغة العربية فقط.",
+    descEn: "Focuses speech recognition on Arabic only.",
+    rowSubAr: "التعرّف الصوتي باللغة العربية فقط",
+    rowSubEn: "Speech recognition in Arabic only",
+  },
+  en: {
+    labelAr: "الإنجليزية",
+    labelEn: "English",
+    tagAr: "English",
+    tagEn: "Fixed",
+    descAr: "التركيز على التعرّف الصوتي باللغة الإنجليزية فقط.",
+    descEn: "Focuses speech recognition on English only.",
+    rowSubAr: "التعرّف الصوتي باللغة الإنجليزية فقط",
+    rowSubEn: "Speech recognition in English only",
+  },
+};
+
+function readCallSetting(key, validList, fallback) {
+  try {
+    const saved = localStorage.getItem(key);
+    return validList.includes(saved) ? saved : fallback;
+  } catch (_) {
+    return fallback;
+  }
+}
+
+function saveCallSetting(key, value) {
+  try {
+    localStorage.setItem(key, value);
+  } catch (_) {
+    // تجاهل الخطأ إذا كان التخزين المحلي غير متاح
+  }
+}
+
+appState.callSettings = {
+  voice: readCallSetting(CALL_VOICE_STORAGE_KEY, VALID_CALL_VOICES, "naseem"),
+  speed: readCallSetting(CALL_SPEED_STORAGE_KEY, VALID_CALL_SPEEDS, "1.0x"),
+  listenLang: readCallSetting(
+    CALL_LISTEN_LANG_STORAGE_KEY,
+    VALID_CALL_LISTEN_LANGS,
+    "auto-ar"
+  ),
+};
+
+function syncCallSettingsUI() {
+  const isEn = appState.lang === "en";
+  const { voice, speed, listenLang } = appState.callSettings;
+
+  // عناوين الأقسام والملحوظة التجريبية في شاشة إعدادات المكالمة
+  const voiceLabel = document.getElementById("call-voice-section-label");
+  const controlsLabel = document.getElementById("call-controls-section-label");
+  const demoNote = document.getElementById("call-settings-demo-note");
+
+  if (voiceLabel) voiceLabel.textContent = isEn ? "Voice Tone" : "نبرة الصوت";
+  if (controlsLabel) {
+    controlsLabel.textContent = isEn
+      ? "Listening & Speaking Controls"
+      : "التحكم بالاستماع والتحدث";
+  }
+  if (demoNote) {
+    demoNote.textContent = isEn
+      ? "Note: These are demo UI settings only. No real voice call is active right now; your choices are saved locally in this browser."
+      : "ملحوظة: هذه إعدادات واجهة تجريبية فقط؛ لا توجد مكالمة صوتية حقيقية شغّالة حاليًا، وتُحفظ اختياراتك محليًا في هذا المتصفح فقط.";
+  }
+
+  // تحديث بطاقات نبرات الصوت الأربعة
+  document.querySelectorAll("[data-call-voice]").forEach((btn) => {
+    const voiceId = btn.dataset.callVoice;
+    const isSelected = voiceId === voice;
+    const meta = CALL_VOICES_META[voiceId];
+
+    btn.classList.toggle("is-selected", isSelected);
+    btn.setAttribute("aria-checked", String(isSelected));
+
+    if (meta) {
+      const nameEl = btn.querySelector(".preset-card__name");
+      const descEl = btn.querySelector(".preset-card__desc");
+      if (nameEl) nameEl.textContent = isEn ? meta.nameEn : meta.nameAr;
+      if (descEl) descEl.textContent = isEn ? meta.descEn : meta.descAr;
+    }
+  });
+
+  // تحديث صف سرعة التحدث
+  const speedTitle = document.getElementById("call-speed-title");
+  const speedSub = document.getElementById("call-speed-subtitle");
+  const speedBadge = document.getElementById("call-speed-badge");
+  const speedMeta = CALL_SPEEDS_META[speed] || CALL_SPEEDS_META["1.0x"];
+
+  if (speedTitle) speedTitle.textContent = isEn ? "Speaking Speed" : "سرعة التحدث";
+  if (speedSub) {
+    speedSub.textContent = isEn ? speedMeta.descEn : speedMeta.descAr;
+  }
+  if (speedBadge) speedBadge.textContent = speed;
+
+  // تحديث صف لغة الاستماع
+  const listenTitle = document.getElementById("call-listen-lang-title");
+  const listenSub = document.getElementById("call-listen-lang-subtitle");
+  const listenBadge = document.getElementById("call-listen-lang-badge");
+  const listenMeta =
+    CALL_LISTEN_LANGS_META[listenLang] || CALL_LISTEN_LANGS_META["auto-ar"];
+
+  if (listenTitle) {
+    listenTitle.textContent = isEn ? "Listening Language" : "لغة الاستماع";
+  }
+  if (listenSub) {
+    listenSub.textContent = isEn ? listenMeta.rowSubEn : listenMeta.rowSubAr;
+  }
+  if (listenBadge) {
+    listenBadge.textContent = isEn ? listenMeta.labelEn : listenMeta.labelAr;
+  }
+
+  // تحديث نافذة اختيار سرعة التحدث
+  const speedModalTitle = document.getElementById("call-speed-modal-title");
+  const speedModalSub = document.getElementById("call-speed-modal-subtitle");
+  const speedModalNote = document.getElementById("call-speed-modal-note");
+  const closeSpeedBtn = document.getElementById("btn-close-call-speed");
+
+  if (speedModalTitle) {
+    speedModalTitle.textContent = isEn ? "Speaking Speed" : "سرعة التحدث";
+  }
+  if (speedModalSub) {
+    speedModalSub.textContent = isEn
+      ? "Choose your preferred voice playback pace"
+      : "اختر سرعة الرد الصوتي المناسبة لك";
+  }
+  if (speedModalNote) {
+    speedModalNote.textContent = isEn
+      ? "Note: Demo UI settings only — no real voice call is active."
+      : "ملحوظة: هذه إعدادات واجهة تجريبية فقط ولا توجد مكالمة صوتية حقيقية شغّالة حاليًا.";
+  }
+  if (closeSpeedBtn) closeSpeedBtn.textContent = isEn ? "Close" : "إغلاق";
+
+  document.querySelectorAll("[data-select-call-speed]").forEach((btn) => {
+    const val = btn.dataset.selectCallSpeed;
+    const isSelected = val === speed;
+    const meta = CALL_SPEEDS_META[val];
+
+    btn.classList.toggle("is-selected", isSelected);
+    btn.setAttribute("aria-checked", String(isSelected));
+
+    if (meta) {
+      const tagEl = btn.querySelector(".pill-tag");
+      const descEl = btn.querySelector(".policy-option__desc");
+      if (tagEl) tagEl.textContent = isEn ? meta.tagEn : meta.tagAr;
+      if (descEl) descEl.textContent = isEn ? meta.descEn : meta.descAr;
+    }
+  });
+
+  // تحديث نافذة اختيار لغة الاستماع
+  const langModalTitle = document.getElementById("call-listen-lang-modal-title");
+  const langModalSub = document.getElementById("call-listen-lang-modal-subtitle");
+  const langModalNote = document.getElementById("call-listen-lang-modal-note");
+  const closeLangBtn = document.getElementById("btn-close-call-listen-lang");
+
+  if (langModalTitle) {
+    langModalTitle.textContent = isEn ? "Listening Language" : "لغة الاستماع";
+  }
+  if (langModalSub) {
+    langModalSub.textContent = isEn
+      ? "Choose the language recognized while speaking"
+      : "اختر اللغة التي يتعرّف عليها المساعد أثناء التحدث";
+  }
+  if (langModalNote) {
+    langModalNote.textContent = isEn
+      ? "Note: Demo UI settings only — no real voice call is active."
+      : "ملحوظة: هذه إعدادات واجهة تجريبية فقط ولا توجد مكالمة صوتية حقيقية شغّالة حاليًا.";
+  }
+  if (closeLangBtn) closeLangBtn.textContent = isEn ? "Close" : "إغلاق";
+
+  document.querySelectorAll("[data-select-call-listen-lang]").forEach((btn) => {
+    const val = btn.dataset.selectCallListenLang;
+    const isSelected = val === listenLang;
+    const meta = CALL_LISTEN_LANGS_META[val];
+
+    btn.classList.toggle("is-selected", isSelected);
+    btn.setAttribute("aria-checked", String(isSelected));
+
+    if (meta) {
+      const titleEl = btn.querySelector(".policy-option__title");
+      const tagEl = btn.querySelector(".pill-tag");
+      const descEl = btn.querySelector(".policy-option__desc");
+      if (titleEl) titleEl.textContent = isEn ? meta.labelEn : meta.labelAr;
+      if (tagEl) tagEl.textContent = isEn ? meta.tagEn : meta.tagAr;
+      if (descEl) descEl.textContent = isEn ? meta.descEn : meta.descAr;
+    }
+  });
+}
+
+document.addEventListener("click", (e) => {
+  const voiceBtn = e.target.closest("[data-call-voice]");
+  if (voiceBtn) {
+    const nextVoice = voiceBtn.dataset.callVoice;
+    if (!VALID_CALL_VOICES.includes(nextVoice)) return;
+
+    appState.callSettings.voice = nextVoice;
+    saveCallSetting(CALL_VOICE_STORAGE_KEY, nextVoice);
+    syncCallSettingsUI();
+    showUiOnlyToast(
+      appState.lang === "en"
+        ? "Voice tone saved (demo)"
+        : "تم حفظ نبرة الصوت (واجهة تجريبية)"
+    );
+    return;
+  }
+
+  const openSpeedBtn = e.target.closest(
+    '#btn-call-speed, [data-action="open-call-speed"]'
+  );
+  if (openSpeedBtn) {
+    syncCallSettingsUI();
+    openOverlay("modal-call-speed");
+    return;
+  }
+
+  const pickSpeedBtn = e.target.closest("[data-select-call-speed]");
+  if (pickSpeedBtn) {
+    const nextSpeed = pickSpeedBtn.dataset.selectCallSpeed;
+    if (!VALID_CALL_SPEEDS.includes(nextSpeed)) return;
+
+    appState.callSettings.speed = nextSpeed;
+    saveCallSetting(CALL_SPEED_STORAGE_KEY, nextSpeed);
+    syncCallSettingsUI();
+    closeOverlay("modal-call-speed");
+    showUiOnlyToast(
+      appState.lang === "en"
+        ? `Speaking speed set to ${nextSpeed} (demo)`
+        : `تم ضبط سرعة التحدث إلى ${nextSpeed}`
+    );
+    return;
+  }
+
+  const openListenLangBtn = e.target.closest(
+    '#btn-call-listen-lang, [data-action="open-call-listen-lang"]'
+  );
+  if (openListenLangBtn) {
+    syncCallSettingsUI();
+    openOverlay("modal-call-listen-lang");
+    return;
+  }
+
+  const pickListenLangBtn = e.target.closest("[data-select-call-listen-lang]");
+  if (pickListenLangBtn) {
+    const nextLang = pickListenLangBtn.dataset.selectCallListenLang;
+    if (!VALID_CALL_LISTEN_LANGS.includes(nextLang)) return;
+
+    appState.callSettings.listenLang = nextLang;
+    saveCallSetting(CALL_LISTEN_LANG_STORAGE_KEY, nextLang);
+    syncCallSettingsUI();
+    closeOverlay("modal-call-listen-lang");
+    showUiOnlyToast(
+      appState.lang === "en"
+        ? "Listening language saved (demo)"
+        : "تم حفظ لغة الاستماع (واجهة تجريبية)"
+    );
+    return;
+  }
+
+  const langBtn = e.target.closest('#btn-toggle-lang, [data-action="toggle-lang"]');
+  if (langBtn) {
+    syncCallSettingsUI();
+  }
+});
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    closeOverlay("modal-call-speed");
+    closeOverlay("modal-call-listen-lang");
+  }
+});
+
+syncCallSettingsUI();

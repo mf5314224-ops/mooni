@@ -1998,3 +1998,174 @@ document.addEventListener("click", (e) => {
 });
 
 syncLocalModelsUI();
+
+/* =========================================================
+   تشغيل زر «تهيئة» لوضع الفحص المتقدم في شاشة التحكم بالهاتف
+   ========================================================= */
+const ADVANCED_INSPECT_STORAGE_KEY = "mooni_advanced_inspect";
+
+function readSavedAdvancedInspect() {
+  try {
+    return localStorage.getItem(ADVANCED_INSPECT_STORAGE_KEY) === "true";
+  } catch (_) {
+    return false;
+  }
+}
+
+function saveAdvancedInspect(enabled) {
+  try {
+    localStorage.setItem(ADVANCED_INSPECT_STORAGE_KEY, enabled ? "true" : "false");
+  } catch (_) {
+    // تجاهل الخطأ إذا كان التخزين المحلي غير متاح
+  }
+}
+
+appState.advancedInspectEnabled = readSavedAdvancedInspect();
+
+const advancedInspectTitleEl = document.getElementById("advanced-inspect-title");
+const advancedInspectSubtitleEl = document.getElementById("advanced-inspect-subtitle");
+const advancedInspectStatusEl = document.getElementById("advanced-inspect-status");
+const advancedInspectBtn = document.getElementById("btn-advanced-inspect");
+const enableAdvancedInspectBtn = document.getElementById("btn-enable-advanced-inspect");
+const closeAdvancedInspectBtn = document.getElementById("btn-close-advanced-inspect");
+
+function syncAdvancedInspectUI() {
+  const isEn = appState.lang === "en";
+  const isEnabled = Boolean(appState.advancedInspectEnabled);
+
+  if (advancedInspectTitleEl) {
+    advancedInspectTitleEl.textContent = isEn
+      ? "Advanced Inspection Mode (Optional)"
+      : "وضع الفحص المتقدم (اختياري)";
+  }
+
+  if (advancedInspectSubtitleEl) {
+    if (isEnabled) {
+      advancedInspectSubtitleEl.textContent = isEn
+        ? "Enabled • Deeper command diagnostics without root"
+        : "مفعّل • تشخيص أعمق للأوامر بدون صلاحيات جذر";
+    } else {
+      advancedInspectSubtitleEl.textContent = isEn
+        ? "Deeper command diagnostics without root"
+        : "تشخيص أعمق للأوامر بدون صلاحيات جذر";
+    }
+  }
+
+  if (advancedInspectStatusEl) {
+    advancedInspectStatusEl.hidden = !isEnabled;
+    advancedInspectStatusEl.textContent = isEn ? "Enabled" : "مفعّل";
+  }
+
+  if (advancedInspectBtn) {
+    advancedInspectBtn.textContent = isEnabled
+      ? isEn ? "Disable" : "إيقاف"
+      : isEn ? "Setup" : "تهيئة";
+    advancedInspectBtn.classList.toggle("soft-btn--danger", isEnabled);
+    advancedInspectBtn.setAttribute("aria-pressed", String(isEnabled));
+  }
+
+  const modalTitle = document.getElementById("inspect-modal-title");
+  const modalSub = document.getElementById("inspect-modal-subtitle");
+  const modalDesc = document.getElementById("inspect-modal-desc");
+  const stepsLabel = document.getElementById("inspect-steps-label");
+  const step1 = document.getElementById("inspect-step-1");
+  const step2 = document.getElementById("inspect-step-2");
+  const step3 = document.getElementById("inspect-step-3");
+  const demoNote = document.getElementById("inspect-demo-note");
+
+  if (modalTitle) {
+    modalTitle.textContent = isEn
+      ? "Advanced Inspection Setup"
+      : "تهيئة وضع الفحص المتقدم";
+  }
+  if (modalSub) {
+    modalSub.textContent = isEn
+      ? "Deeper screen & command diagnostics without root"
+      : "تشخيص أعمق للأوامر وعناصر الشاشة بدون روت";
+  }
+  if (modalDesc) {
+    modalDesc.textContent = isEn
+      ? "Advanced Inspection Mode reads finer screen details and diagnoses commands when standard element detection falls short, without needing root access."
+      : "يساعد وضع الفحص المتقدم على قراءة تفاصيل أدق للشاشة وتشخيص الأوامر عند تعذّر اكتشاف بعض العناصر تلقائيًا، دون الحاجة لصلاحيات جذر.";
+  }
+  if (stepsLabel) {
+    stepsLabel.textContent = isEn ? "Activation Steps" : "خطوات التفعيل";
+  }
+  if (step1) {
+    step1.textContent = isEn
+      ? "Open phone settings and enable Developer Options, then turn on Wireless Debugging."
+      : "افتح إعدادات الهاتف وفعّل «خيارات المطوّر» ثم «التصحيح اللاسلكي».";
+  }
+  if (step2) {
+    step2.textContent = isEn
+      ? "Confirm that Accessibility Service is connected for the app in Permissions."
+      : "تأكّد من تفعيل خدمة «إمكانية الوصول» للتطبيق من شاشة الأذونات.";
+  }
+  if (step3) {
+    step3.textContent = isEn
+      ? "Tap “Enable Advanced Inspection” below to save and activate this mode in the UI."
+      : "اضغط «تفعيل الفحص المتقدم» بالأسفل لاعتماد الوضع وحفظه في الواجهة.";
+  }
+  if (demoNote) {
+    demoNote.textContent = isEn
+      ? "Note: This is a demo UI only. No real changes are made to your phone; this setting is saved locally in this browser only."
+      : "ملحوظة: هذه واجهة تجريبية فقط؛ لا يحدث أي تغيير حقيقي على إعدادات هاتفك، ويُحفظ اختيار التفعيل محليًا في هذا المتصفح فقط.";
+  }
+  if (enableAdvancedInspectBtn) {
+    enableAdvancedInspectBtn.textContent = isEn
+      ? "Enable Advanced Inspection"
+      : "تفعيل الفحص المتقدم";
+  }
+  if (closeAdvancedInspectBtn) {
+    closeAdvancedInspectBtn.textContent = isEn ? "Close" : "إغلاق";
+  }
+}
+
+if (enableAdvancedInspectBtn) {
+  enableAdvancedInspectBtn.addEventListener("click", () => {
+    appState.advancedInspectEnabled = true;
+    saveAdvancedInspect(true);
+    syncAdvancedInspectUI();
+    closeOverlay("modal-advanced-inspect");
+    showUiOnlyToast(
+      appState.lang === "en"
+        ? "Advanced inspection enabled (demo)"
+        : "تم تفعيل وضع الفحص المتقدم"
+    );
+  });
+}
+
+document.addEventListener("click", (e) => {
+  const inspectBtn = e.target.closest(
+    '#btn-advanced-inspect, [data-action="advanced-inspect"]'
+  );
+  if (inspectBtn) {
+    if (appState.advancedInspectEnabled) {
+      appState.advancedInspectEnabled = false;
+      saveAdvancedInspect(false);
+      syncAdvancedInspectUI();
+      showUiOnlyToast(
+        appState.lang === "en"
+          ? "Advanced inspection disabled"
+          : "تم إيقاف وضع الفحص المتقدم"
+      );
+    } else {
+      syncAdvancedInspectUI();
+      openOverlay("modal-advanced-inspect");
+    }
+    return;
+  }
+
+  const langBtn = e.target.closest('#btn-toggle-lang, [data-action="toggle-lang"]');
+  if (langBtn) {
+    syncAdvancedInspectUI();
+  }
+});
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    closeOverlay("modal-advanced-inspect");
+  }
+});
+
+syncAdvancedInspectUI();

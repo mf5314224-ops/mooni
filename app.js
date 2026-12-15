@@ -4325,3 +4325,303 @@ document.addEventListener("keydown", (e) => {
 });
 
 syncTaskWorkflowUI();
+
+/* =========================================================
+   تشغيل جميع مفاتيح التشغيل والإيقاف + مزامنة التحكم بالهاتف + الحفظ المحلي
+   ========================================================= */
+const TOGGLES_STORAGE_KEY = "mooni_toggle_settings";
+
+const TOGGLE_SETTINGS_META = {
+  phoneControl: {
+    defaultVal: true,
+    titleAr: "تفعيل التحكم بالهاتف",
+    titleEn: "Phone Control",
+  },
+  saveChatsLocally: {
+    defaultVal: true,
+    titleAr: "حفظ المحادثات محليًا",
+    titleEn: "Save Chats Locally",
+  },
+  streamReplies: {
+    defaultVal: true,
+    titleAr: "عرض الرد بشكل متتابع",
+    titleEn: "Stream Replies",
+    subAr: "إظهار النص فور توليده لتقليل الانتظار",
+    subEn: "Show text as it generates to reduce wait time",
+    syncRowText: true,
+  },
+  dataSaverMode: {
+    defaultVal: true,
+    titleAr: "وضع توفير البيانات والبطارية",
+    titleEn: "Data & Battery Saver",
+    subAr: "تفضيل النماذج الخفيفة للأسئلة القصيرة",
+    subEn: "Prefer lighter models for short questions",
+    syncRowText: true,
+  },
+  confirmSensitive: {
+    defaultVal: true,
+    titleAr: "تأكيد إلزامي للإجراءات الحساسة",
+    titleEn: "Require Confirmation for Sensitive Actions",
+    subAr: "إرسال الرسائل، الحذف، أو تعديل إعدادات النظام",
+    subEn: "Sending messages, deleting items, or changing system settings",
+    syncRowText: true,
+  },
+  highlightElement: {
+    defaultVal: true,
+    titleAr: "إبراز العنصر قبل النقر",
+    titleEn: "Highlight Element Before Tap",
+    subAr: "عرض إطار مرئي حول الزر المستهدف قبل التفاعل",
+    subEn: "Show a visual frame around the target button before tapping",
+    syncRowText: true,
+  },
+  webSearchEnabled: {
+    defaultVal: true,
+    titleAr: "تفعيل بحث الويب",
+    titleEn: "Web Search",
+  },
+  showSources: {
+    defaultVal: true,
+    titleAr: "إظهار المصادر والروابط",
+    titleEn: "Show Sources & Links",
+    subAr: "إرفاق بطاقات المراجع أسفل الإجابة",
+    subEn: "Attach reference cards below the answer",
+    syncRowText: true,
+  },
+  conciseSearch: {
+    defaultVal: false,
+    titleAr: "الوضع المختصر",
+    titleEn: "Concise Mode",
+    subAr: "تلخيص النتيجة في نقاط مركزة ومباشرة",
+    subEn: "Summarize results into short, direct bullet points",
+    syncRowText: true,
+  },
+  extFileReader: {
+    defaultVal: true,
+    titleAr: "قارئ الملفات والمستندات",
+    titleEn: "File & Document Reader",
+    subAr: "تحليل ملفات PDF والنصوص والجداول محليًا",
+    subEn: "Analyze PDFs, text files, and tables locally",
+    syncRowText: true,
+  },
+  extCalendar: {
+    defaultVal: true,
+    titleAr: "التقويم والتذكيرات",
+    titleEn: "Calendar & Reminders",
+    subAr: "عرض المواعيد القادمة وتنظيم الجدول اليومي",
+    subEn: "View upcoming events and organize your daily schedule",
+    syncRowText: true,
+  },
+  extMessages: {
+    defaultVal: false,
+    titleAr: "الرسائل والتواصل",
+    titleEn: "Messages & Communication",
+    subAr: "تجهيز مسودات الردود مع تأكيد قبل الإرسال",
+    subEn: "Prepare reply drafts with confirmation before sending",
+    syncRowText: true,
+  },
+  extLinkSummary: {
+    defaultVal: true,
+    titleAr: "ملخّص الروابط والصفحات",
+    titleEn: "Link & Page Summarizer",
+    subAr: "استخراج النقاط المهمة من المقالات الطويلة",
+    subEn: "Extract key takeaways from long articles",
+    syncRowText: true,
+  },
+  callAutoInterrupt: {
+    defaultVal: true,
+    titleAr: "المقاطعة التلقائية",
+    titleEn: "Auto Interrupt",
+    subAr: "يتوقف المساعد فور بدئك بالتحدث",
+    subEn: "Assistant pauses immediately when you start speaking",
+    syncRowText: true,
+  },
+  callNoiseCancel: {
+    defaultVal: true,
+    titleAr: "عزل الضوضاء المحيطة",
+    titleEn: "Background Noise Cancellation",
+    subAr: "تحسين وضوح الصوت في الأماكن المزدحمة",
+    subEn: "Improve voice clarity in noisy environments",
+    syncRowText: true,
+  },
+  callSaveTranscript: {
+    defaultVal: true,
+    titleAr: "حفظ النص المكتوب بعد المكالمة",
+    titleEn: "Save Transcript After Call",
+    subAr: "إضافة ملخص نصي تلقائيًا للمحادثة",
+    subEn: "Automatically add a text summary to the chat",
+    syncRowText: true,
+  },
+};
+
+function readSavedToggles() {
+  const result = {};
+  Object.entries(TOGGLE_SETTINGS_META).forEach(([key, meta]) => {
+    result[key] = Boolean(meta.defaultVal);
+  });
+
+  try {
+    const raw = localStorage.getItem(TOGGLES_STORAGE_KEY);
+    if (!raw) return result;
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed === "object") {
+      Object.keys(TOGGLE_SETTINGS_META).forEach((key) => {
+        if (typeof parsed[key] === "boolean") {
+          result[key] = parsed[key];
+        }
+      });
+    }
+  } catch (_) {
+    // استخدام القيم الافتراضية عند تعذّر القراءة
+  }
+
+  return result;
+}
+
+function saveToggles(toggles) {
+  try {
+    localStorage.setItem(TOGGLES_STORAGE_KEY, JSON.stringify(toggles));
+  } catch (_) {
+    // تجاهل الخطأ إذا كان التخزين المحلي غير متاح
+  }
+}
+
+appState.toggles = readSavedToggles();
+
+function syncPhoneControlIndicators() {
+  const isEn = appState.lang === "en";
+  const enabled = Boolean(appState.toggles.phoneControl);
+
+  const sidebarPill = document.querySelector(
+    '#drawer-sidebar [data-nav="phone-control"] .drawer-nav__pill'
+  );
+  if (sidebarPill) {
+    sidebarPill.textContent = enabled
+      ? isEn ? "On" : "مفعّل"
+      : isEn ? "Off" : "متوقف";
+    sidebarPill.classList.toggle("drawer-nav__pill--off", !enabled);
+  }
+
+  const heroPill = document.querySelector(
+    "#screen-phone-control .hero-card .pill-tag"
+  );
+  if (heroPill) {
+    heroPill.className = enabled ? "pill-tag pill-tag--amber" : "pill-tag";
+    heroPill.textContent = enabled
+      ? isEn ? "Active Interactive Protection" : "حماية تفاعلية نشطة"
+      : isEn ? "Phone Control Off" : "التحكم بالهاتف متوقف";
+  }
+
+  const homeIndicator = document.querySelector(
+    "#screen-home .status-strip .status-chip__indicator"
+  );
+  if (homeIndicator) {
+    homeIndicator.classList.toggle("status-chip__indicator--off", !enabled);
+  }
+}
+
+function syncToggleDemoNotes() {
+  const isEn = appState.lang === "en";
+
+  const plusNote = document.getElementById("plus-control-demo-note");
+  const settingsNote = document.getElementById("settings-toggles-demo-note");
+  const modelsNote = document.getElementById("models-toggles-demo-note");
+  const phoneNote = document.getElementById("phone-control-demo-note");
+
+  if (plusNote) {
+    plusNote.textContent = isEn
+      ? "Demo UI setting saved locally in this browser only."
+      : "إعداد واجهة تجريبي يُحفظ محليًا في هذا المتصفح فقط.";
+  }
+  if (settingsNote) {
+    settingsNote.textContent = isEn
+      ? "Note: These are demo UI settings only; toggle states are saved locally in this browser with no real device changes."
+      : "ملحوظة: هذه إعدادات واجهة تجريبية فقط؛ تُحفظ حالات المفاتيح محليًا في هذا المتصفح فقط دون أي تغيير فعلي على الجهاز.";
+  }
+  if (modelsNote) {
+    modelsNote.textContent = isEn
+      ? "Note: Response toggles above are demo UI settings saved locally in this browser only."
+      : "ملحوظة: خيارات الاستجابة أعلاه إعدادات واجهة تجريبية تُحفظ محليًا في هذا المتصفح فقط.";
+  }
+  if (phoneNote) {
+    phoneNote.textContent = isEn
+      ? "Note: These are demo UI settings only; no real phone control occurs and toggle states are saved locally in this browser."
+      : "ملحوظة: هذه إعدادات واجهة تجريبية فقط؛ لا يتم التحكم الفعلي في الهاتف وتُحفظ حالات المفاتيح محليًا في هذا المتصفح فقط.";
+  }
+}
+
+function syncToggleSettingsUI() {
+  const isEn = appState.lang === "en";
+
+  Object.entries(TOGGLE_SETTINGS_META).forEach(([key, meta]) => {
+    const val = Boolean(appState.toggles[key]);
+    const inputs = document.querySelectorAll(
+      `input[type="checkbox"][data-setting-toggle="${key}"]`
+    );
+
+    inputs.forEach((input) => {
+      input.checked = val;
+
+      const labelEl = input.closest("label.switch");
+      if (labelEl) {
+        labelEl.setAttribute("aria-label", isEn ? meta.titleEn : meta.titleAr);
+      }
+
+      if (meta.syncRowText) {
+        const row = input.closest(".list-row");
+        if (row) {
+          const titleEl = row.querySelector(".list-row__title");
+          const subEl = row.querySelector(".list-row__subtitle");
+          if (titleEl) titleEl.textContent = isEn ? meta.titleEn : meta.titleAr;
+          if (subEl && meta.subAr && meta.subEn) {
+            subEl.textContent = isEn ? meta.subEn : meta.subAr;
+          }
+        }
+      }
+    });
+  });
+
+  syncPhoneControlIndicators();
+  syncToggleDemoNotes();
+}
+
+document.addEventListener("change", (e) => {
+  const input = e.target.closest('input[type="checkbox"][data-setting-toggle]');
+  if (!input) return;
+
+  const key = input.dataset.settingToggle;
+  const meta = TOGGLE_SETTINGS_META[key];
+  if (!meta) return;
+
+  const nextVal = Boolean(input.checked);
+  appState.toggles[key] = nextVal;
+  saveToggles(appState.toggles);
+
+  // مزامنة أي مفتاح مطابق لنفس الإعداد (مثل مفتاحَي تفعيل التحكم بالهاتف)
+  document
+    .querySelectorAll(`input[type="checkbox"][data-setting-toggle="${key}"]`)
+    .forEach((el) => {
+      el.checked = nextVal;
+    });
+
+  if (key === "phoneControl") {
+    syncPhoneControlIndicators();
+  }
+
+  const isEn = appState.lang === "en";
+  const label = isEn ? meta.titleEn : meta.titleAr;
+  const stateText = isEn
+    ? nextVal ? "Enabled" : "Disabled"
+    : nextVal ? "تم التفعيل" : "تم الإيقاف";
+  const demoTag = isEn ? "saved locally • demo" : "حفظ محلي • تجريبي";
+
+  showUiOnlyToast(`${label}: ${stateText} (${demoTag})`);
+});
+
+document.addEventListener("click", (e) => {
+  const langBtn = e.target.closest('#btn-toggle-lang, [data-action="toggle-lang"]');
+  if (langBtn) {
+    syncToggleSettingsUI();
+  }
+});
+
+syncToggleSettingsUI();

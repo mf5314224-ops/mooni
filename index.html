@@ -251,7 +251,7 @@
 
             <!-- مفتاح شكلي فقط -->
             <label class="switch" aria-label="تفعيل التحكم بالهاتف">
-              <input type="checkbox" checked data-ui-only="true" />
+              <input type="checkbox" checked data-setting-toggle="phoneControl" />
               <span class="switch__track"></span>
             </label>
           </div>
@@ -265,7 +265,10 @@
               </svg>
             </span>
           </button>
-        </div>
+                    <div class="control-card__demo-note" id="plus-control-demo-note">
+            إعداد واجهة تجريبي يُحفظ محليًا في هذا المتصفح فقط.
+          </div>
+          </div>
       </div>
     </div>
 
@@ -603,7 +606,7 @@
                 <span class="list-row__subtitle">الاحتفاظ بالسجل على الهاتف فقط</span>
               </span>
               <label class="switch" aria-label="حفظ المحادثات محليًا">
-                <input type="checkbox" checked data-ui-only="true" />
+                <input type="checkbox" checked data-setting-toggle="saveChatsLocally" />
                 <span class="switch__track"></span>
               </label>
             </div>
@@ -619,7 +622,10 @@
             </button>
           </div>
         </div>
-      </main>
+                <div class="provider-note" id="settings-toggles-demo-note">
+          ملحوظة: هذه إعدادات واجهة تجريبية فقط؛ تُحفظ حالات المفاتيح محليًا في هذا المتصفح فقط دون أي تغيير فعلي على الجهاز.
+        </div>
+        </main>
     </section>
 
     <!-- =========================================================
@@ -738,7 +744,7 @@
                 <span class="list-row__subtitle">إظهار النص فور توليده لتقليل الانتظار</span>
               </span>
               <label class="switch" aria-label="عرض الرد بشكل متتابع">
-                <input type="checkbox" checked data-ui-only="true" />
+                <input type="checkbox" checked data-setting-toggle="streamReplies" />
                 <span class="switch__track"></span>
               </label>
             </div>
@@ -749,13 +755,16 @@
                 <span class="list-row__subtitle">تفضيل النماذج الخفيفة للأسئلة القصيرة</span>
               </span>
               <label class="switch" aria-label="وضع توفير البيانات والبطارية">
-                <input type="checkbox" checked data-ui-only="true" />
+                <input type="checkbox" checked data-setting-toggle="dataSaverMode" />
                 <span class="switch__track"></span>
               </label>
             </div>
           </div>
         </div>
-      </main>
+                <div class="provider-note" id="models-toggles-demo-note">
+          ملحوظة: خيارات الاستجابة أعلاه إعدادات واجهة تجريبية تُحفظ محليًا في هذا المتصفح فقط.
+        </div>
+        </main>
     </section>
 
     <!-- =========================================================
@@ -878,7 +887,7 @@
               </p>
             </div>
             <label class="switch" aria-label="تفعيل التحكم بالهاتف">
-              <input type="checkbox" checked data-ui-only="true" />
+              <input type="checkbox" checked data-setting-toggle="phoneControl" />
               <span class="switch__track"></span>
             </label>
           </div>
@@ -912,7 +921,7 @@
                 <span class="list-row__subtitle">إرسال الرسائل، الحذف، أو تعديل إعدادات النظام</span>
               </span>
               <label class="switch" aria-label="تأكيد إلزامي للإجراءات الحساسة">
-                <input type="checkbox" checked data-ui-only="true" />
+                <input type="checkbox" checked data-setting-toggle="confirmSensitive" />
                 <span class="switch__track"></span>
               </label>
             </div>
@@ -923,7 +932,7 @@
                 <span class="list-row__subtitle">عرض إطار مرئي حول الزر المستهدف قبل التفاعل</span>
               </span>
               <label class="switch" aria-label="إبراز العنصر قبل النقر">
-                <input type="checkbox" checked data-ui-only="true" />
+                <input type="checkbox" checked data-setting-toggle="highlightElement" />
                 <span class="switch__track"></span>
               </label>
             </div>
@@ -986,7 +995,10 @@
             </div>
           </div>
         </div>
-      </main>
+                <div class="provider-note" id="phone-control-demo-note">
+          ملحوظة: هذه إعدادات واجهة تجريبية فقط؛ لا يتم التحكم الفعلي في الهاتف وتُحفظ حالات المفاتيح محليًا في هذا المتصفح فقط.
+        </div>
+        </main>
     </section>
 
     <!-- =========================================================
@@ -1216,7 +1228,7 @@
               </p>
             </div>
             <label class="switch" aria-label="تفعيل بحث الويب">
-              <input type="checkbox" checked data-ui-only="true" />
+              <input type="checkbox" checked data-setting-toggle="webSearchEnabled" />
               <span class="switch__track"></span>
             </label>
           </div>
@@ -1273,7 +1285,7 @@
                 <span class="list-row__subtitle">إرفاق بطاقات المراجع أسفل الإجابة</span>
               </span>
               <label class="switch" aria-label="إظهار المصادر والروابط">
-                <input type="checkbox" checked data-ui-only="true" />
+                <input type="checkbox" checked data-setting-toggle="showSources" />
                 <span class="switch__track"></span>
               </label>
             </div>
@@ -1284,7 +1296,7 @@
                 <span class="list-row__subtitle">تلخيص النتيجة في نقاط مركزة ومباشرة</span>
               </span>
               <label class="switch" aria-label="الوضع المختصر">
-                <input type="checkbox" data-ui-only="true" />
+                <input type="checkbox" data-setting-toggle="conciseSearch" />
                 <span class="switch__track"></span>
               </label>
             </div>
@@ -1332,7 +1344,7 @@
                 <span class="list-row__subtitle">تحليل ملفات PDF والنصوص والجداول محليًا</span>
               </span>
               <label class="switch" aria-label="تفعيل قارئ الملفات">
-                <input type="checkbox" checked data-ui-only="true" />
+                <input type="checkbox" checked data-setting-toggle="extFileReader" />
                 <span class="switch__track"></span>
               </label>
             </div>
@@ -1351,7 +1363,7 @@
                 <span class="list-row__subtitle">عرض المواعيد القادمة وتنظيم الجدول اليومي</span>
               </span>
               <label class="switch" aria-label="تفعيل التقويم والتذكيرات">
-                <input type="checkbox" checked data-ui-only="true" />
+                <input type="checkbox" checked data-setting-toggle="extCalendar" />
                 <span class="switch__track"></span>
               </label>
             </div>
@@ -1367,7 +1379,7 @@
                 <span class="list-row__subtitle">تجهيز مسودات الردود مع تأكيد قبل الإرسال</span>
               </span>
               <label class="switch" aria-label="تفعيل الرسائل والتواصل">
-                <input type="checkbox" data-ui-only="true" />
+                <input type="checkbox" data-setting-toggle="extMessages" />
                 <span class="switch__track"></span>
               </label>
             </div>
@@ -1384,7 +1396,7 @@
                 <span class="list-row__subtitle">استخراج النقاط المهمة من المقالات الطويلة</span>
               </span>
               <label class="switch" aria-label="تفعيل ملخص الروابط">
-                <input type="checkbox" checked data-ui-only="true" />
+                <input type="checkbox" checked data-setting-toggle="extLinkSummary" />
                 <span class="switch__track"></span>
               </label>
             </div>
@@ -1602,7 +1614,7 @@
                 <span class="list-row__subtitle">يتوقف المساعد فور بدئك بالتحدث</span>
               </span>
               <label class="switch" aria-label="تفعيل المقاطعة التلقائية">
-                <input type="checkbox" checked data-ui-only="true" />
+                <input type="checkbox" checked data-setting-toggle="callAutoInterrupt" />
                 <span class="switch__track"></span>
               </label>
             </div>
@@ -1613,7 +1625,7 @@
                 <span class="list-row__subtitle">تحسين وضوح الصوت في الأماكن المزدحمة</span>
               </span>
               <label class="switch" aria-label="عزل الضوضاء">
-                <input type="checkbox" checked data-ui-only="true" />
+                <input type="checkbox" checked data-setting-toggle="callNoiseCancel" />
                 <span class="switch__track"></span>
               </label>
             </div>
@@ -1624,7 +1636,7 @@
                 <span class="list-row__subtitle">إضافة ملخص نصي تلقائيًا للمحادثة</span>
               </span>
               <label class="switch" aria-label="حفظ النص المكتوب">
-                <input type="checkbox" checked data-ui-only="true" />
+                <input type="checkbox" checked data-setting-toggle="callSaveTranscript" />
                 <span class="switch__track"></span>
               </label>
             </div>

@@ -718,3 +718,62 @@ document.addEventListener("click", (e) => {
     }
   }
 });
+
+/* =========================================================
+   تشغيل زر «المظهر» في الإعدادات (داكن / فاتح + حفظ تلقائي)
+   ========================================================= */
+const THEME_STORAGE_KEY = "mooni_theme";
+
+function readSavedTheme() {
+  try {
+    const saved = localStorage.getItem(THEME_STORAGE_KEY);
+    return saved === "light" ? "light" : "dark";
+  } catch (_) {
+    return "dark";
+  }
+}
+
+function saveTheme(theme) {
+  try {
+    localStorage.setItem(THEME_STORAGE_KEY, theme);
+  } catch (_) {
+    // تجاهل الخطأ إذا كان التخزين المحلي غير متاح
+  }
+}
+
+function applyTheme(theme, persist = false) {
+  const nextTheme = theme === "light" ? "light" : "dark";
+  const isLight = nextTheme === "light";
+
+  appState.theme = nextTheme;
+  document.documentElement.dataset.theme = nextTheme;
+
+  const themeMeta = document.querySelector('meta[name="theme-color"]');
+  if (themeMeta) {
+    themeMeta.setAttribute("content", isLight ? "#eef2f8" : "#090B10");
+  }
+
+  const themeBtn = document.getElementById("btn-toggle-theme");
+  const themeBadge = document.getElementById("theme-badge");
+  const themeSubtitle = document.getElementById("theme-subtitle");
+
+  if (themeBtn) themeBtn.setAttribute("aria-pressed", String(isLight));
+  if (themeBadge) themeBadge.textContent = isLight ? "فاتح" : "داكن";
+  if (themeSubtitle) {
+    themeSubtitle.textContent = isLight ? "فاتح زجاجي مريح" : "داكن زجاجي (افتراضي)";
+  }
+
+  if (persist) saveTheme(nextTheme);
+}
+
+document.addEventListener("click", (e) => {
+  const toggleThemeBtn = e.target.closest(
+    '#btn-toggle-theme, [data-action="toggle-theme"]'
+  );
+  if (!toggleThemeBtn) return;
+
+  const nextTheme = appState.theme === "light" ? "dark" : "light";
+  applyTheme(nextTheme, true);
+});
+
+applyTheme(readSavedTheme(), false);

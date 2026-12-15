@@ -66,17 +66,18 @@ function getNowTime() {
   });
 }
 
-function appendMessage(role, text, metaText, attachmentName = "") {
+function appendMessage(role, text, metaText, attachment = null) {
   const wrapper = document.createElement("div");
   wrapper.className = `msg msg--${role}`;
 
   const bubble = document.createElement("div");
   bubble.className = "msg__bubble";
 
-  if (attachmentName) {
+  if (attachment && attachment.name) {
     const tag = document.createElement("div");
     tag.className = "msg__attachment";
-    tag.textContent = `🖼️ ${attachmentName}`;
+    const icon = attachment.kind === "file" ? "📎" : "🖼️";
+    tag.textContent = `${icon} ${attachment.name}`;
     bubble.appendChild(tag);
   }
 
@@ -95,17 +96,25 @@ function appendMessage(role, text, metaText, attachmentName = "") {
   chatViewport.scrollTop = chatViewport.scrollHeight;
 }
 
-function buildDemoReply(userText, attachmentName = "") {
-  if (attachmentName && !userText) {
+function buildDemoReply(userText, attachment = null) {
+  const isFile = Boolean(attachment && attachment.kind === "file");
+  const attachName = attachment ? attachment.name : "";
+  const attachLabel = isFile ? "الملف المرفق" : "الصورة المرفقة";
+
+  if (attachName && !userText) {
     return (
-      `تم استلام الصورة المرفقة: «${attachmentName}».\n` +
+      `تم استلام ${attachLabel}: «${attachName}».\n` +
       `هذا رد تجريبي من الواجهة باستخدام (${appState.model} • ${appState.thinking}).`
     );
   }
 
+  const attachSuffix = attachName
+    ? `\n(تمت مراجعة ${attachLabel}: «${attachName}»)`
+    : "";
+
   if (userText.includes("مهمة") || userText.includes("خطوات")) {
     return (
-      `تم استلام طلبك. سأجهّز خطة تنفيذ مرتبة خطوة بخطوة مع الالتزام بسياسة التأكيد الحالية («${appState.policy}»).\n` +
+      `تم استلام طلبك. سأجهّز خطة تنفيذ مرتبة خطوة بخطوة مع الالتزام بسياسة التأكيد الحالية («${appState.policy}»).${attachSuffix}\n` +
       `يمكنك الضغط على «عرض مهمة تجريبية» بالأعلى لمعاينة شاشة الخطوات والتفاصيل.`
     );
   }
@@ -115,38 +124,38 @@ function buildDemoReply(userText, attachmentName = "") {
       "إليك ترتيب مقترح وسريع ليومك:\n" +
       "1. إنهاء المهمة الأهم خلال أول 90 دقيقة.\n" +
       "2. مراجعة الرسائل والملاحظات في وقت محدد.\n" +
-      "3. تخصيص 20 دقيقة آخر اليوم لتلخيص ما أُنجز وتجهيز الغد."
+      `3. تخصيص 20 دقيقة آخر اليوم لتلخيص ما أُنجز وتجهيز الغد.${attachSuffix}`
     );
   }
 
-  const imagePart = attachmentName ? ` (مع الصورة المرفقة: «${attachmentName}»)` : "";
+  const attachInline = attachName ? ` (مع ${attachLabel}: «${attachName}»)` : "";
   return (
-    `وصلت رسالتك: «${userText}»${imagePart}.\n` +
+    `وصلت رسالتك: «${userText}»${attachInline}.\n` +
     `هذا رد تجريبي من الواجهة باستخدام (${appState.model} • ${appState.thinking}).`
   );
 }
 
-function sendChatMessage(rawText) {
-  const text = rawText.trim();
-  const attachedName = appState.attachedImage ? appState.attachedImage.name : "";
-  if (!text && !attachedName) return;
+function sendChatMessage(rawText = "") {
+  const text = (typeof rawText === "string" ? rawText : "").trim();
+  const attachment = appState.attachedItem ? { ...appState.attachedItem } : null;
+  if (!text && !attachment) return;
 
   if (welcomeState) welcomeState.hidden = true;
-  appendMessage("user", text, `أنت • ${getNowTime()}`, attachedName);
+  appendMessage("user", text, `أنت • ${getNowTime()}`, attachment);
 
-  clearAttachedImage();
+  clearAttachment();
   chatInput.value = "";
   chatInput.style.height = "auto";
 
   setTimeout(() => {
-    const reply = buildDemoReply(text, attachedName);
+    const reply = buildDemoReply(text, attachment);
     appendMessage("ai", reply, `${appState.model} • ${getNowTime()}`);
   }, 420);
 }
 
 function startNewChat() {
   chatMessages.innerHTML = "";
-  clearAttachedImage();
+  clearAttachment();
   if (welcomeState) welcomeState.hidden = false;
   chatInput.value = "";
   chatInput.style.height = "auto";
@@ -510,22 +519,48 @@ if (document.readyState === "loading") {
 }
 
 /* =========================================================
-   تشغيل زري «صور» و«كاميرا» في قائمة الزائد (+) وإدارة الإرفاق
+   تشغيل أزرار «صور» و«كاميرا» و«ملف» في قائمة الزائد (+)
    ========================================================= */
-appState.attachedImage = null;
+appState.attachedItem = null;
 
 const imageFileInput = document.getElementById("image-file-input");
 const cameraFileInput = document.getElementById("camera-file-input");
+const anyFileInput = document.getElementById("any-file-input");
 const attachmentBar = document.getElementById("attachment-bar");
+const attachmentIconEl = document.querySelector("#attachment-bar .attachment-chip__icon");
 const attachmentNameEl = document.getElementById("attachment-name");
 const removeAttachmentBtn = document.getElementById("btn-remove-attachment");
+const defaultImageIconHTML = attachmentIconEl ? attachmentIconEl.innerHTML : "🖼️";
 
-function clearAttachedImage() {
-  appState.attachedImage = null;
+function clearAttachment() {
+  appState.attachedItem = null;
   if (attachmentNameEl) attachmentNameEl.textContent = "";
+  if (attachmentIconEl) attachmentIconEl.innerHTML = defaultImageIconHTML;
   if (attachmentBar) attachmentBar.hidden = true;
   if (imageFileInput) imageFileInput.value = "";
   if (cameraFileInput) cameraFileInput.value = "";
+  if (anyFileInput) anyFileInput.value = "";
+}
+
+function setAttachment(name, kind) {
+  appState.attachedItem = { name, kind };
+
+  if (attachmentIconEl) {
+    if (kind === "file") {
+      attachmentIconEl.textContent = "📎";
+    } else {
+      attachmentIconEl.innerHTML = defaultImageIconHTML;
+    }
+  }
+
+  if (attachmentNameEl) attachmentNameEl.textContent = name;
+  if (removeAttachmentBtn) {
+    removeAttachmentBtn.setAttribute(
+      "aria-label",
+      kind === "file" ? "إزالة الملف المرفق" : "إزالة الصورة المرفقة"
+    );
+  }
+  if (attachmentBar) attachmentBar.hidden = false;
 }
 
 function handleSelectedImage(inputEl, isCamera = false) {
@@ -544,23 +579,39 @@ function handleSelectedImage(inputEl, isCamera = false) {
 
   const fileName =
     file.name || (isCamera ? `camera-${Date.now()}.jpg` : `image-${Date.now()}.jpg`);
-  appState.attachedImage = { name: fileName };
-  if (attachmentNameEl) attachmentNameEl.textContent = fileName;
-  if (attachmentBar) attachmentBar.hidden = false;
+  setAttachment(fileName, "image");
+  inputEl.value = "";
+}
+
+function handleSelectedFile(inputEl) {
+  closeOverlay("sheet-plus-menu");
+
+  const file = inputEl && inputEl.files && inputEl.files[0];
+  if (!file) return;
+
+  const fileName = file.name || `file-${Date.now()}`;
+  setAttachment(fileName, "file");
   inputEl.value = "";
 }
 
 document.addEventListener("click", (e) => {
   const actionBtn = e.target.closest(
-    '[data-action="pick-image"], [data-action="capture-camera"]'
+    '#btn-pick-image, [data-action="pick-image"], ' +
+      '#btn-capture-camera, [data-action="capture-camera"], ' +
+      '#btn-pick-file, [data-action="pick-file"]'
   );
   if (!actionBtn) return;
 
   closeOverlay("sheet-plus-menu");
 
-  const targetInput =
-    actionBtn.dataset.action === "capture-camera" ? cameraFileInput : imageFileInput;
-  if (targetInput) targetInput.click();
+  const action = actionBtn.dataset.action;
+  if (action === "pick-file" || actionBtn.id === "btn-pick-file") {
+    if (anyFileInput) anyFileInput.click();
+  } else if (action === "capture-camera" || actionBtn.id === "btn-capture-camera") {
+    if (cameraFileInput) cameraFileInput.click();
+  } else if (action === "pick-image" || actionBtn.id === "btn-pick-image") {
+    if (imageFileInput) imageFileInput.click();
+  }
 });
 
 if (imageFileInput) {
@@ -577,6 +628,11 @@ if (cameraFileInput) {
   cameraFileInput.addEventListener("cancel", () => closeOverlay("sheet-plus-menu"));
 }
 
+if (anyFileInput) {
+  anyFileInput.addEventListener("change", () => handleSelectedFile(anyFileInput));
+  anyFileInput.addEventListener("cancel", () => closeOverlay("sheet-plus-menu"));
+}
+
 if (removeAttachmentBtn) {
-  removeAttachmentBtn.addEventListener("click", clearAttachedImage);
+  removeAttachmentBtn.addEventListener("click", clearAttachment);
 }

@@ -3020,3 +3020,61 @@ input:focus-visible {
 [dir="ltr"] .inspect-step {
   text-align: left;
 }
+
+/* =========================================================
+   نافذة إدارة ومنح الأذونات (داكن/فاتح + RTL/LTR)
+   ========================================================= */
+.perm-modal__icon {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-md);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.perm-modal__icon--green {
+  background: var(--accent-green-soft);
+  color: var(--accent-green);
+}
+
+.perm-modal__icon--amber {
+  background: var(--accent-amber-soft);
+  color: var(--accent-amber);
+}
+
+.perm-modal__status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--glass-border);
+}
+
+.perm-modal__status-label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.perm-modal__desc {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text-primary);
+}
+
+.perm-modal__actions {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+[data-theme="light"] .perm-modal__status-row {
+  background: rgba(15, 23, 42, 0.035);
+}

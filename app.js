@@ -2169,3 +2169,298 @@ document.addEventListener("keydown", (e) => {
 });
 
 syncAdvancedInspectUI();
+
+/* =========================================================
+   تشغيل أزرار شاشة الأذونات الخمسة + تحديث العداد والحفظ المحلي
+   ========================================================= */
+const PERMISSIONS_STORAGE_KEY = "mooni_permissions";
+const DEFAULT_PERMISSIONS_STATE = {
+  accessibility: true,
+  overlay: true,
+  microphone: true,
+  notifications: true,
+  storage: false,
+};
+
+const PERMISSIONS_META = {
+  accessibility: {
+    titleAr: "إمكانية الوصول (Accessibility)",
+    titleEn: "Accessibility",
+    subAr: "فهم عناصر الشاشة وتنفيذ الخطوات",
+    subEn: "Read screen elements & run steps",
+    descAr:
+      "يسمح للمساعد بقراءة عناصر الشاشة الحالية والتفاعل معها لتنفيذ الخطوات التي توافق عليها بدون صلاحيات جذر.",
+    descEn:
+      "Allows the assistant to read current screen elements and interact with them to run approved steps without root.",
+  },
+  overlay: {
+    titleAr: "الظهور فوق التطبيقات",
+    titleEn: "Display Over Other Apps",
+    subAr: "عرض نافذة التأكيد ومؤشر المهام المصغّر",
+    subEn: "Show approval prompt & mini task indicator",
+    descAr:
+      "يُستخدم لعرض نافذة طلب الموافقة والمؤشر المصغّر فوق التطبيقات الأخرى أثناء متابعة تنفيذ المهام.",
+    descEn:
+      "Used to display the confirmation prompt and compact floating indicator over other apps while tasks run.",
+  },
+  microphone: {
+    titleAr: "الميكروفون",
+    titleEn: "Microphone",
+    subAr: "المكالمات الصوتية والإملاء الصوتي",
+    subEn: "Voice calls & voice dictation",
+    descAr:
+      "يُمكّنك من إجراء المكالمات الصوتية المباشرة والتحدث مع المساعد أو إملاء الرسائل بالصوت.",
+    descEn:
+      "Enables live voice calls and speaking directly with the assistant or dictating messages.",
+  },
+  notifications: {
+    titleAr: "الوصول للإشعارات",
+    titleEn: "Notification Access",
+    subAr: "تلخيص التنبيهات ومتابعة حالة المهام",
+    subEn: "Summarize alerts & track task status",
+    descAr:
+      "يتيح للمساعد قراءة التنبيهات الواردة لتلخيصها عند طلبك ومتابعة حالة المهام الجارية.",
+    descEn:
+      "Allows the assistant to read incoming alerts to summarize them on request and track ongoing tasks.",
+  },
+  storage: {
+    titleAr: "الملفات والتخزين",
+    titleEn: "Files & Storage",
+    subAr: "إرفاق المستندات وحفظ تقارير المهام",
+    subEn: "Attach documents & save task reports",
+    descAr:
+      "يُستخدم لإرفاق الملفات والمستندات داخل المحادثة وحفظ تقارير وملخصات المهام على جهازك.",
+    descEn:
+      "Used to attach files and documents in chat and save task reports and summaries on your device.",
+  },
+};
+
+function readSavedPermissions() {
+  const result = { ...DEFAULT_PERMISSIONS_STATE };
+  try {
+    const raw = localStorage.getItem(PERMISSIONS_STORAGE_KEY);
+    if (!raw) return result;
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed === "object") {
+      Object.keys(DEFAULT_PERMISSIONS_STATE).forEach((key) => {
+        if (typeof parsed[key] === "boolean") {
+          result[key] = parsed[key];
+        }
+      });
+    }
+  } catch (_) {
+    // استخدام القيم الافتراضية عند تعذّر قراءة التخزين المحلي
+  }
+  return result;
+}
+
+function savePermissions(perms) {
+  try {
+    localStorage.setItem(PERMISSIONS_STORAGE_KEY, JSON.stringify(perms));
+  } catch (_) {
+    // تجاهل الخطأ إذا كان التخزين المحلي غير متاح
+  }
+}
+
+appState.permissions = readSavedPermissions();
+let activePermissionKey = null;
+
+const permHeroCountEl = document.getElementById("permissions-hero-count");
+const permModalIconEl = document.getElementById("perm-modal-icon");
+const permModalTitleEl = document.getElementById("perm-modal-title");
+const permModalSubEl = document.getElementById("perm-modal-subtitle");
+const permModalStatusLabelEl = document.getElementById("perm-modal-status-label");
+const permModalStatusBadgeEl = document.getElementById("perm-modal-status-badge");
+const permModalDescEl = document.getElementById("perm-modal-desc");
+const permModalNoteEl = document.getElementById("perm-modal-demo-note");
+const permModalToggleBtn = document.getElementById("btn-toggle-permission-state");
+const permModalCloseBtn = document.getElementById("btn-close-permission-modal");
+
+function syncPermissionModalUI() {
+  if (!activePermissionKey || !PERMISSIONS_META[activePermissionKey]) return;
+
+  const isEn = appState.lang === "en";
+  const meta = PERMISSIONS_META[activePermissionKey];
+  const isGranted = Boolean(appState.permissions[activePermissionKey]);
+
+  if (permModalIconEl) {
+    permModalIconEl.className = isGranted
+      ? "perm-modal__icon perm-modal__icon--green"
+      : "perm-modal__icon perm-modal__icon--amber";
+  }
+  if (permModalTitleEl) {
+    permModalTitleEl.textContent = isEn ? meta.titleEn : meta.titleAr;
+  }
+  if (permModalSubEl) {
+    permModalSubEl.textContent = isEn ? meta.subEn : meta.subAr;
+  }
+  if (permModalStatusLabelEl) {
+    permModalStatusLabelEl.textContent = isEn ? "Current Status" : "الحالة الحالية";
+  }
+  if (permModalStatusBadgeEl) {
+    permModalStatusBadgeEl.className = isGranted
+      ? "pill-tag pill-tag--green"
+      : "pill-tag pill-tag--amber";
+    permModalStatusBadgeEl.textContent = isGranted
+      ? isEn ? "Granted" : "ممنوح"
+      : isEn ? "Not Granted" : "غير ممنوح";
+  }
+  if (permModalDescEl) {
+    permModalDescEl.textContent = isEn ? meta.descEn : meta.descAr;
+  }
+  if (permModalNoteEl) {
+    permModalNoteEl.textContent = isEn
+      ? "Note: This is a demo UI only. No real permissions are changed on your phone; permission states are saved locally in this browser only."
+      : "ملحوظة: هذه واجهة تجريبية فقط؛ لا يتم تعديل أي أذونات حقيقية على هاتفك، وتُحفظ حالة الإذن محليًا في هذا المتصفح فقط.";
+  }
+  if (permModalToggleBtn) {
+    permModalToggleBtn.className = isGranted
+      ? "soft-btn soft-btn--danger"
+      : "primary-btn";
+    permModalToggleBtn.textContent = isGranted
+      ? isEn ? "Revoke Permission" : "إلغاء الإذن"
+      : isEn ? "Grant Permission" : "منح الإذن";
+  }
+  if (permModalCloseBtn) {
+    permModalCloseBtn.textContent = isEn ? "Close" : "إغلاق";
+  }
+}
+
+function syncPermissionsUI() {
+  const isEn = appState.lang === "en";
+  const keys = Object.keys(PERMISSIONS_META);
+  const totalCount = keys.length;
+  let grantedCount = 0;
+
+  keys.forEach((key) => {
+    const isGranted = Boolean(appState.permissions[key]);
+    if (isGranted) grantedCount += 1;
+
+    const btn = document.querySelector(`[data-perm-manage="${key}"]`);
+    if (!btn) return;
+
+    const row = btn.closest(".list-row");
+    const meta = PERMISSIONS_META[key];
+
+    if (row) {
+      const titleEl = row.querySelector(".list-row__title");
+      const subEl = row.querySelector(".list-row__subtitle");
+      const statusEl = row.querySelector(".status-dot-label");
+
+      if (titleEl) titleEl.textContent = isEn ? meta.titleEn : meta.titleAr;
+      if (subEl) subEl.textContent = isEn ? meta.subEn : meta.subAr;
+      if (statusEl) {
+        statusEl.className = isGranted
+          ? "status-dot-label status-dot-label--green"
+          : "status-dot-label status-dot-label--amber";
+        statusEl.textContent = isGranted
+          ? isEn ? "Granted" : "ممنوح"
+          : isEn ? "Not Granted" : "غير ممنوح";
+      }
+    }
+
+    btn.className = isGranted ? "soft-btn" : "primary-btn primary-btn--xs";
+    btn.textContent = isGranted
+      ? isEn ? "Manage" : "إدارة"
+      : isEn ? "Grant" : "منح";
+  });
+
+  // تحديث عداد بطاقة الأذونات في شاشة الأذونات
+  if (permHeroCountEl) {
+    permHeroCountEl.className =
+      grantedCount > 0 ? "pill-tag pill-tag--green" : "pill-tag pill-tag--amber";
+    permHeroCountEl.textContent = isEn
+      ? `${grantedCount} of ${totalCount} permissions enabled`
+      : `${grantedCount} من ${totalCount} أذونات مفعّلة`;
+  }
+
+  const permsHeroTitle = document.querySelector("#screen-permissions .hero-card__title");
+  const permsHeroDesc = document.querySelector("#screen-permissions .hero-card__desc");
+  const permsSectionLabel = document.querySelector("#screen-permissions .section-label");
+  const permsFootnote = document.querySelector("#screen-permissions .screen-footnote");
+
+  if (permsHeroTitle) {
+    permsHeroTitle.textContent = isEn
+      ? "Device Permissions & Privacy"
+      : "صلاحيات الجهاز والخصوصية";
+  }
+  if (permsHeroDesc) {
+    permsHeroDesc.textContent = isEn
+      ? "The app uses these permissions locally only when you request a task that needs them."
+      : "يستخدم التطبيق هذه الأذونات محليًا فقط عند طلبك لمهمة تحتاجها.";
+  }
+  if (permsSectionLabel) {
+    permsSectionLabel.textContent = isEn ? "Core Permissions" : "الأذونات الأساسية";
+  }
+  if (permsFootnote) {
+    permsFootnote.textContent = isEn
+      ? "You can change or revoke any permission anytime without affecting text chat."
+      : "يمكنك تعديل أو إلغاء أي إذن في أي وقت من إعدادات النظام دون التأثير على استخدام المحادثة النصية.";
+  }
+
+  // تحديث عداد «مراجعة الأذونات المطلوبة» في شاشة التحكم بالهاتف
+  const phonePermsCountEl =
+    document.getElementById("phone-control-perms-count") ||
+    document.querySelector(
+      '#screen-phone-control .list-row[data-nav="permissions"] .list-row__subtitle'
+    );
+  const phonePermsTitleEl = document.querySelector(
+    '#screen-phone-control .list-row[data-nav="permissions"] .list-row__title'
+  );
+
+  if (phonePermsTitleEl) {
+    phonePermsTitleEl.textContent = isEn
+      ? "Review Required Permissions"
+      : "مراجعة الأذونات المطلوبة";
+  }
+  if (phonePermsCountEl) {
+    phonePermsCountEl.textContent = isEn
+      ? `${grantedCount} of ${totalCount} permissions currently enabled`
+      : `${grantedCount} من ${totalCount} أذونات مفعّلة حاليًا`;
+  }
+
+  syncPermissionModalUI();
+}
+
+if (permModalToggleBtn) {
+  permModalToggleBtn.addEventListener("click", () => {
+    if (!activePermissionKey || !PERMISSIONS_META[activePermissionKey]) return;
+
+    const nextGranted = !appState.permissions[activePermissionKey];
+    appState.permissions[activePermissionKey] = nextGranted;
+    savePermissions(appState.permissions);
+    syncPermissionsUI();
+    closeOverlay("modal-permission-manage");
+
+    showUiOnlyToast(
+      nextGranted
+        ? appState.lang === "en" ? "Permission granted (demo)" : "تم منح الإذن"
+        : appState.lang === "en" ? "Permission revoked (demo)" : "تم إلغاء الإذن"
+    );
+  });
+}
+
+document.addEventListener("click", (e) => {
+  const permBtn = e.target.closest("[data-perm-manage]");
+  if (permBtn) {
+    const key = permBtn.dataset.permManage;
+    if (!PERMISSIONS_META[key]) return;
+    activePermissionKey = key;
+    syncPermissionModalUI();
+    openOverlay("modal-permission-manage");
+    return;
+  }
+
+  const langBtn = e.target.closest('#btn-toggle-lang, [data-action="toggle-lang"]');
+  if (langBtn) {
+    syncPermissionsUI();
+  }
+});
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    closeOverlay("modal-permission-manage");
+  }
+});
+
+syncPermissionsUI();

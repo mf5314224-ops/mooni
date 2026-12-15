@@ -947,7 +947,7 @@
             <button type="button" class="list-row" data-nav="permissions">
               <span class="list-row__content">
                 <span class="list-row__title">مراجعة الأذونات المطلوبة</span>
-                <span class="list-row__subtitle">4 من 5 أذونات مفعّلة حاليًا</span>
+                <span class="list-row__subtitle" id="phone-control-perms-count">4 من 5 أذونات مفعّلة حاليًا</span>
               </span>
               <svg class="list-row__chevron" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
                 <polyline points="15 18 9 12 15 6"></polyline>
@@ -1074,7 +1074,7 @@
         <div class="hero-card glass-surface">
           <div class="hero-card__top">
             <div>
-              <span class="pill-tag pill-tag--green">4 من 5 أذونات مفعّلة</span>
+              <span class="pill-tag pill-tag--green" id="permissions-hero-count">4 من 5 أذونات مفعّلة</span>
               <h2 class="hero-card__title">صلاحيات الجهاز والخصوصية</h2>
               <p class="hero-card__desc">
                 يستخدم التطبيق هذه الأذونات محليًا فقط عند طلبك لمهمة تحتاجها.
@@ -1102,7 +1102,7 @@
               </span>
               <div class="perm-actions">
                 <span class="status-dot-label status-dot-label--green">ممنوح</span>
-                <button type="button" class="soft-btn" data-ui-only="true">إدارة</button>
+                <button type="button" class="soft-btn" data-perm-manage="accessibility">إدارة</button>
               </div>
             </div>
 
@@ -1119,7 +1119,7 @@
               </span>
               <div class="perm-actions">
                 <span class="status-dot-label status-dot-label--green">ممنوح</span>
-                <button type="button" class="soft-btn" data-ui-only="true">إدارة</button>
+                <button type="button" class="soft-btn" data-perm-manage="overlay">إدارة</button>
               </div>
             </div>
 
@@ -1136,7 +1136,7 @@
               </span>
               <div class="perm-actions">
                 <span class="status-dot-label status-dot-label--green">ممنوح</span>
-                <button type="button" class="soft-btn" data-ui-only="true">إدارة</button>
+                <button type="button" class="soft-btn" data-perm-manage="microphone">إدارة</button>
               </div>
             </div>
 
@@ -1153,7 +1153,7 @@
               </span>
               <div class="perm-actions">
                 <span class="status-dot-label status-dot-label--green">ممنوح</span>
-                <button type="button" class="soft-btn" data-ui-only="true">إدارة</button>
+                <button type="button" class="soft-btn" data-perm-manage="notifications">إدارة</button>
               </div>
             </div>
 
@@ -1169,7 +1169,7 @@
               </span>
               <div class="perm-actions">
                 <span class="status-dot-label status-dot-label--amber">غير ممنوح</span>
-                <button type="button" class="primary-btn primary-btn--xs" data-ui-only="true">منح</button>
+                <button type="button" class="primary-btn primary-btn--xs" data-perm-manage="storage">منح</button>
               </div>
             </div>
           </div>
@@ -2285,6 +2285,45 @@
         <div class="inspect-modal__actions">
           <button type="button" class="primary-btn" id="btn-enable-advanced-inspect">تفعيل الفحص المتقدم</button>
           <button type="button" class="soft-btn" id="btn-close-advanced-inspect" data-close-overlay="modal-advanced-inspect">إغلاق</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- نافذة إدارة ومنح الأذونات -->
+    <div class="sheet-backdrop sheet-backdrop--center" id="modal-permission-manage" role="dialog" aria-modal="true" aria-labelledby="perm-modal-title" hidden>
+      <div class="confirm-modal perm-modal glass-surface--elevated">
+        <div class="confirm-modal__header">
+          <span class="perm-modal__icon perm-modal__icon--green" id="perm-modal-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+            </svg>
+          </span>
+          <div class="confirm-modal__titles">
+            <h2 class="sheet-title" id="perm-modal-title">إدارة الإذن</h2>
+            <p class="confirm-modal__subtitle" id="perm-modal-subtitle"></p>
+          </div>
+          <button type="button" class="icon-btn icon-btn--sm" data-close-overlay="modal-permission-manage" aria-label="إغلاق">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <div class="perm-modal__status-row">
+          <span class="perm-modal__status-label" id="perm-modal-status-label">الحالة الحالية</span>
+          <span class="pill-tag pill-tag--green" id="perm-modal-status-badge">ممنوح</span>
+        </div>
+
+        <p class="perm-modal__desc" id="perm-modal-desc"></p>
+
+        <div class="provider-note" id="perm-modal-demo-note">
+          ملحوظة: هذه واجهة تجريبية فقط؛ لا يتم تعديل أي أذونات حقيقية على هاتفك، وتُحفظ حالة الإذن محليًا في هذا المتصفح فقط.
+        </div>
+
+        <div class="perm-modal__actions">
+          <button type="button" class="soft-btn soft-btn--danger" id="btn-toggle-permission-state">إلغاء الإذن</button>
+          <button type="button" class="soft-btn" id="btn-close-permission-modal" data-close-overlay="modal-permission-manage">إغلاق</button>
         </div>
       </div>
     </div>

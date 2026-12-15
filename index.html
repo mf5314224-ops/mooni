@@ -1216,29 +1216,32 @@
         <!-- نمط ومحرك البحث (شكلي فقط) -->
         <div class="settings-group">
           <div class="section-label">محرك ونمط البحث</div>
-          <div class="list-card glass-surface">
-            <button type="button" class="list-row" data-ui-only="true">
+          <div class="list-card glass-surface" id="web-search-modes-card" role="radiogroup" aria-label="محرك ونمط البحث">
+            <button type="button" class="list-row web-mode-row is-selected" data-web-search-mode="fast" role="radio" aria-checked="true">
               <span class="list-row__content">
                 <span class="list-row__title">البحث السريع الافتراضي</span>
                 <span class="list-row__subtitle">توازن ممتاز بين السرعة ودقة المصادر</span>
               </span>
-              <span class="pill-tag pill-tag--blue">نشط</span>
+              <span class="pill-tag pill-tag--blue" data-mode-badge>نشط</span>
+              <span class="radio-dot" data-mode-dot aria-hidden="true" hidden></span>
             </button>
 
-            <button type="button" class="list-row" data-ui-only="true">
+            <button type="button" class="list-row web-mode-row" data-web-search-mode="deep" role="radio" aria-checked="false">
               <span class="list-row__content">
                 <span class="list-row__title">بحث عميق متعدد الصفحات</span>
                 <span class="list-row__subtitle">يقارن عدة مراجع للتقارير والأسئلة التقنية</span>
               </span>
-              <span class="radio-dot" aria-hidden="true"></span>
+              <span class="pill-tag pill-tag--blue" data-mode-badge hidden>نشط</span>
+              <span class="radio-dot" data-mode-dot aria-hidden="true"></span>
             </button>
 
-            <button type="button" class="list-row" data-ui-only="true">
+            <button type="button" class="list-row web-mode-row" data-web-search-mode="lite" role="radio" aria-checked="false">
               <span class="list-row__content">
                 <span class="list-row__title">البحث المقتصد للبيانات</span>
                 <span class="list-row__subtitle">يجلب المقتطفات الأساسية فقط لتقليل استهلاك الباقة</span>
               </span>
-              <span class="radio-dot" aria-hidden="true"></span>
+              <span class="pill-tag pill-tag--blue" data-mode-badge hidden>نشط</span>
+              <span class="radio-dot" data-mode-dot aria-hidden="true"></span>
             </button>
           </div>
         </div>
@@ -1247,12 +1250,12 @@
         <div class="settings-group">
           <div class="section-label">خيارات النتائج</div>
           <div class="list-card glass-surface">
-            <button type="button" class="list-row" data-ui-only="true">
+            <button type="button" class="list-row" id="btn-web-max-results" data-action="open-web-max-results">
               <span class="list-row__content">
-                <span class="list-row__title">الحد الأقصى للنتائج</span>
-                <span class="list-row__subtitle">عدد المصادر التي يراجعها المساعد في كل بحث</span>
+                <span class="list-row__title" id="web-max-results-title">الحد الأقصى للنتائج</span>
+                <span class="list-row__subtitle" id="web-max-results-subtitle">عدد المصادر التي يراجعها المساعد في كل بحث</span>
               </span>
-              <span class="pill-tag">5 نتائج</span>
+              <span class="pill-tag" id="web-max-results-badge">5 نتائج</span>
             </button>
 
             <div class="list-row list-row--static">
@@ -1278,7 +1281,10 @@
             </div>
           </div>
         </div>
-      </main>
+                <div class="provider-note" id="web-search-demo-note">
+          ملحوظة: هذه إعدادات واجهة تجريبية فقط؛ لا يوجد بحث ويب حقيقي شغّال حاليًا، وتُحفظ اختياراتك محليًا في هذا المتصفح فقط.
+        </div>
+        </main>
     </section>
 
     <!-- =========================================================
@@ -2324,6 +2330,74 @@
         <div class="perm-modal__actions">
           <button type="button" class="soft-btn soft-btn--danger" id="btn-toggle-permission-state">إلغاء الإذن</button>
           <button type="button" class="soft-btn" id="btn-close-permission-modal" data-close-overlay="modal-permission-manage">إغلاق</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- نافذة اختيار الحد الأقصى لنتائج بحث الويب -->
+    <div class="sheet-backdrop sheet-backdrop--center" id="modal-web-max-results" role="dialog" aria-modal="true" aria-labelledby="web-results-modal-title" hidden>
+      <div class="confirm-modal web-results-modal glass-surface--elevated">
+        <div class="confirm-modal__header">
+          <span class="web-results-modal__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="2" y1="12" x2="22" y2="12"></line>
+              <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+            </svg>
+          </span>
+          <div class="confirm-modal__titles">
+            <h2 class="sheet-title" id="web-results-modal-title">الحد الأقصى للنتائج</h2>
+            <p class="confirm-modal__subtitle" id="web-results-modal-subtitle">اختر عدد المصادر التي تُراجع في كل عملية بحث</p>
+          </div>
+          <button type="button" class="icon-btn icon-btn--sm" data-close-overlay="modal-web-max-results" aria-label="إغلاق">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <div class="policy-options" role="radiogroup" aria-label="اختيار الحد الأقصى للنتائج">
+          <button type="button" class="policy-option" data-select-web-results="3" aria-checked="false">
+            <span class="policy-option__radio" aria-hidden="true"></span>
+            <span class="policy-option__body">
+              <span class="policy-option__top">
+                <strong class="policy-option__title">3 نتائج</strong>
+                <span class="pill-tag pill-tag--cyan">سريع</span>
+              </span>
+              <span class="policy-option__desc">أسرع استجابة مع أقل استهلاك للبيانات.</span>
+            </span>
+          </button>
+
+          <button type="button" class="policy-option is-selected" data-select-web-results="5" aria-checked="true">
+            <span class="policy-option__radio" aria-hidden="true"></span>
+            <span class="policy-option__body">
+              <span class="policy-option__top">
+                <strong class="policy-option__title">5 نتائج</strong>
+                <span class="pill-tag pill-tag--blue">افتراضي</span>
+              </span>
+              <span class="policy-option__desc">توازن مناسب بين سرعة العرض وتنوّع المصادر.</span>
+            </span>
+          </button>
+
+          <button type="button" class="policy-option" data-select-web-results="10" aria-checked="false">
+            <span class="policy-option__radio" aria-hidden="true"></span>
+            <span class="policy-option__body">
+              <span class="policy-option__top">
+                <strong class="policy-option__title">10 نتائج</strong>
+                <span class="pill-tag pill-tag--purple">شامل</span>
+              </span>
+              <span class="policy-option__desc">تغطية أوسع لعدة مصادر للتقارير والمقارنات.</span>
+            </span>
+          </button>
+        </div>
+
+        <div class="provider-note" id="web-results-modal-note">
+          ملحوظة: هذه إعدادات واجهة تجريبية فقط ولا يتم إجراء بحث ويب حقيقي حاليًا.
+        </div>
+
+        <div class="sheet-footer web-results-modal__footer">
+          <button type="button" class="soft-btn primary-btn--full" id="btn-close-web-results" data-close-overlay="modal-web-max-results">إغلاق</button>
         </div>
       </div>
     </div>

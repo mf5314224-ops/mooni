@@ -2464,3 +2464,275 @@ document.addEventListener("keydown", (e) => {
 });
 
 syncPermissionsUI();
+
+/* =========================================================
+   تشغيل أنماط بحث الويب الثلاثة + اختيار الحد الأقصى للنتائج
+   ========================================================= */
+const WEB_SEARCH_MODE_KEY = "mooni_web_search_mode";
+const WEB_SEARCH_MAX_RESULTS_KEY = "mooni_web_search_max_results";
+const VALID_WEB_SEARCH_MODES = ["fast", "deep", "lite"];
+const VALID_WEB_MAX_RESULTS = [3, 5, 10];
+
+const WEB_SEARCH_MODES_META = {
+  fast: {
+    titleAr: "البحث السريع الافتراضي",
+    titleEn: "Default Fast Search",
+    subAr: "توازن ممتاز بين السرعة ودقة المصادر",
+    subEn: "Great balance between speed and source accuracy",
+  },
+  deep: {
+    titleAr: "بحث عميق متعدد الصفحات",
+    titleEn: "Deep Multi-Page Search",
+    subAr: "يقارن عدة مراجع للتقارير والأسئلة التقنية",
+    subEn: "Compares multiple references for reports and technical questions",
+  },
+  lite: {
+    titleAr: "البحث المقتصد للبيانات",
+    titleEn: "Data-Saver Search",
+    subAr: "يجلب المقتطفات الأساسية فقط لتقليل استهلاك الباقة",
+    subEn: "Fetches essential snippets only to reduce data usage",
+  },
+};
+
+const WEB_RESULTS_OPTIONS_META = {
+  3: {
+    titleAr: "3 نتائج",
+    titleEn: "3 results",
+    tagAr: "سريع",
+    tagEn: "Fast",
+    descAr: "أسرع استجابة مع أقل استهلاك للبيانات.",
+    descEn: "Fastest response with minimal data usage.",
+  },
+  5: {
+    titleAr: "5 نتائج",
+    titleEn: "5 results",
+    tagAr: "افتراضي",
+    tagEn: "Default",
+    descAr: "توازن مناسب بين سرعة العرض وتنوّع المصادر.",
+    descEn: "Balanced speed and source variety.",
+  },
+  10: {
+    titleAr: "10 نتائج",
+    titleEn: "10 results",
+    tagAr: "شامل",
+    tagEn: "Comprehensive",
+    descAr: "تغطية أوسع لعدة مصادر للتقارير والمقارنات.",
+    descEn: "Broader coverage across sources for reports and comparisons.",
+  },
+};
+
+function readSavedWebSearchMode() {
+  try {
+    const saved = localStorage.getItem(WEB_SEARCH_MODE_KEY);
+    return VALID_WEB_SEARCH_MODES.includes(saved) ? saved : "fast";
+  } catch (_) {
+    return "fast";
+  }
+}
+
+function saveWebSearchMode(mode) {
+  try {
+    localStorage.setItem(WEB_SEARCH_MODE_KEY, mode);
+  } catch (_) {
+    // تجاهل الخطأ إذا كان التخزين المحلي غير متاح
+  }
+}
+
+function readSavedWebMaxResults() {
+  try {
+    const saved = Number(localStorage.getItem(WEB_SEARCH_MAX_RESULTS_KEY));
+    return VALID_WEB_MAX_RESULTS.includes(saved) ? saved : 5;
+  } catch (_) {
+    return 5;
+  }
+}
+
+function saveWebMaxResults(count) {
+  try {
+    localStorage.setItem(WEB_SEARCH_MAX_RESULTS_KEY, String(count));
+  } catch (_) {
+    // تجاهل الخطأ إذا كان التخزين المحلي غير متاح
+  }
+}
+
+appState.webSearch = {
+  mode: readSavedWebSearchMode(),
+  maxResults: readSavedWebMaxResults(),
+};
+
+function syncWebSearchUI() {
+  const isEn = appState.lang === "en";
+  const currentMode = appState.webSearch.mode;
+  const currentMax = appState.webSearch.maxResults;
+
+  // تحديث نصوص البطاقة العلوية وعناوين الأقسام داخل شاشة بحث الويب
+  const heroTag = document.querySelector("#screen-web-search .hero-card .pill-tag");
+  const heroTitle = document.querySelector("#screen-web-search .hero-card__title");
+  const heroDesc = document.querySelector("#screen-web-search .hero-card__desc");
+  const sectionLabels = document.querySelectorAll("#screen-web-search .section-label");
+
+  if (heroTag) heroTag.textContent = isEn ? "Updated Sources" : "مصادر محدثة";
+  if (heroTitle) {
+    heroTitle.textContent = isEn
+      ? "Live Internet Search"
+      : "البحث المباشر على الإنترنت";
+  }
+  if (heroDesc) {
+    heroDesc.textContent = isEn
+      ? "Fetches recent information and cited sources for questions needing up-to-date data."
+      : "يجلب معلومات حديثة ومصادر موثقة عند طرح أسئلة تحتاج بيانات آنية.";
+  }
+  if (sectionLabels[0]) {
+    sectionLabels[0].textContent = isEn
+      ? "Search Engine & Mode"
+      : "محرك ونمط البحث";
+  }
+  if (sectionLabels[1]) {
+    sectionLabels[1].textContent = isEn ? "Result Options" : "خيارات النتائج";
+  }
+
+  // تحديث أزرار أنماط بحث الويب الثلاثة
+  document.querySelectorAll("[data-web-search-mode]").forEach((btn) => {
+    const mode = btn.dataset.webSearchMode;
+    const meta = WEB_SEARCH_MODES_META[mode];
+    const isActive = mode === currentMode;
+
+    btn.classList.toggle("is-selected", isActive);
+    btn.setAttribute("aria-checked", String(isActive));
+
+    if (meta) {
+      const titleEl = btn.querySelector(".list-row__title");
+      const subEl = btn.querySelector(".list-row__subtitle");
+      if (titleEl) titleEl.textContent = isEn ? meta.titleEn : meta.titleAr;
+      if (subEl) subEl.textContent = isEn ? meta.subEn : meta.subAr;
+    }
+
+    const badgeEl = btn.querySelector("[data-mode-badge]");
+    const dotEl = btn.querySelector("[data-mode-dot]");
+    if (badgeEl) {
+      badgeEl.hidden = !isActive;
+      badgeEl.textContent = isEn ? "Active" : "نشط";
+    }
+    if (dotEl) dotEl.hidden = isActive;
+  });
+
+  // تحديث صف الحد الأقصى للنتائج والملحوظة التجريبية
+  const maxTitleEl = document.getElementById("web-max-results-title");
+  const maxSubEl = document.getElementById("web-max-results-subtitle");
+  const maxBadgeEl = document.getElementById("web-max-results-badge");
+  const demoNoteEl = document.getElementById("web-search-demo-note");
+
+  if (maxTitleEl) {
+    maxTitleEl.textContent = isEn ? "Maximum Results" : "الحد الأقصى للنتائج";
+  }
+  if (maxSubEl) {
+    maxSubEl.textContent = isEn
+      ? "Number of sources reviewed in each search"
+      : "عدد المصادر التي يراجعها المساعد في كل بحث";
+  }
+  if (maxBadgeEl) {
+    const optMeta = WEB_RESULTS_OPTIONS_META[currentMax] || WEB_RESULTS_OPTIONS_META[5];
+    maxBadgeEl.textContent = isEn ? optMeta.titleEn : optMeta.titleAr;
+  }
+  if (demoNoteEl) {
+    demoNoteEl.textContent = isEn
+      ? "Note: These are demo UI settings only. No real web search is active right now; your preferences are saved locally in this browser."
+      : "ملحوظة: هذه إعدادات واجهة تجريبية فقط؛ لا يوجد بحث ويب حقيقي شغّال حاليًا، وتُحفظ اختياراتك محليًا في هذا المتصفح فقط.";
+  }
+
+  // تحديث نافذة اختيار الحد الأقصى للنتائج
+  const modalTitle = document.getElementById("web-results-modal-title");
+  const modalSub = document.getElementById("web-results-modal-subtitle");
+  const modalNote = document.getElementById("web-results-modal-note");
+  const closeBtn = document.getElementById("btn-close-web-results");
+
+  if (modalTitle) {
+    modalTitle.textContent = isEn ? "Maximum Results" : "الحد الأقصى للنتائج";
+  }
+  if (modalSub) {
+    modalSub.textContent = isEn
+      ? "Choose how many sources are reviewed per search"
+      : "اختر عدد المصادر التي تُراجع في كل عملية بحث";
+  }
+  if (modalNote) {
+    modalNote.textContent = isEn
+      ? "Note: Demo UI settings only — no real web search is running."
+      : "ملحوظة: هذه إعدادات واجهة تجريبية فقط ولا يتم إجراء بحث ويب حقيقي حاليًا.";
+  }
+  if (closeBtn) closeBtn.textContent = isEn ? "Close" : "إغلاق";
+
+  document.querySelectorAll("[data-select-web-results]").forEach((btn) => {
+    const count = Number(btn.dataset.selectWebResults);
+    const isSelected = count === currentMax;
+    const optMeta = WEB_RESULTS_OPTIONS_META[count];
+
+    btn.classList.toggle("is-selected", isSelected);
+    btn.setAttribute("aria-checked", String(isSelected));
+
+    if (optMeta) {
+      const titleEl = btn.querySelector(".policy-option__title");
+      const tagEl = btn.querySelector(".pill-tag");
+      const descEl = btn.querySelector(".policy-option__desc");
+      if (titleEl) titleEl.textContent = isEn ? optMeta.titleEn : optMeta.titleAr;
+      if (tagEl) tagEl.textContent = isEn ? optMeta.tagEn : optMeta.tagAr;
+      if (descEl) descEl.textContent = isEn ? optMeta.descEn : optMeta.descAr;
+    }
+  });
+}
+
+document.addEventListener("click", (e) => {
+  const modeBtn = e.target.closest("[data-web-search-mode]");
+  if (modeBtn) {
+    const nextMode = modeBtn.dataset.webSearchMode;
+    if (!VALID_WEB_SEARCH_MODES.includes(nextMode)) return;
+
+    appState.webSearch.mode = nextMode;
+    saveWebSearchMode(nextMode);
+    syncWebSearchUI();
+    showUiOnlyToast(
+      appState.lang === "en"
+        ? "Search mode saved (demo)"
+        : "تم حفظ نمط البحث (واجهة تجريبية)"
+    );
+    return;
+  }
+
+  const openResultsBtn = e.target.closest(
+    '#btn-web-max-results, [data-action="open-web-max-results"]'
+  );
+  if (openResultsBtn) {
+    syncWebSearchUI();
+    openOverlay("modal-web-max-results");
+    return;
+  }
+
+  const pickResultsBtn = e.target.closest("[data-select-web-results]");
+  if (pickResultsBtn) {
+    const nextCount = Number(pickResultsBtn.dataset.selectWebResults);
+    if (!VALID_WEB_MAX_RESULTS.includes(nextCount)) return;
+
+    appState.webSearch.maxResults = nextCount;
+    saveWebMaxResults(nextCount);
+    syncWebSearchUI();
+    closeOverlay("modal-web-max-results");
+    showUiOnlyToast(
+      appState.lang === "en"
+        ? `Max results set to ${nextCount} (demo)`
+        : `تم ضبط الحد الأقصى إلى ${nextCount} نتائج`
+    );
+    return;
+  }
+
+  const langBtn = e.target.closest('#btn-toggle-lang, [data-action="toggle-lang"]');
+  if (langBtn) {
+    syncWebSearchUI();
+  }
+});
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    closeOverlay("modal-web-max-results");
+  }
+});
+
+syncWebSearchUI();

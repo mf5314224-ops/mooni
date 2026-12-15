@@ -3078,3 +3078,35 @@ input:focus-visible {
 [data-theme="light"] .perm-modal__status-row {
   background: rgba(15, 23, 42, 0.035);
 }
+
+/* =========================================================
+   أنماط بحث الويب + نافذة الحد الأقصى للنتائج (داكن/فاتح)
+   ========================================================= */
+.web-mode-row.is-selected {
+  background: rgba(91, 155, 255, 0.08);
+}
+
+.pill-tag--purple {
+  background: var(--accent-purple-soft);
+  color: var(--accent-purple);
+}
+
+.web-results-modal__icon {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-md);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--accent-cyan-soft);
+  color: var(--accent-cyan);
+  flex-shrink: 0;
+}
+
+.web-results-modal__footer {
+  margin-top: 2px;
+}
+
+[data-theme="light"] .web-mode-row.is-selected {
+  background: rgba(37, 99, 235, 0.07);
+}

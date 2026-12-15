@@ -1009,3 +1009,238 @@ document.addEventListener("keydown", (e) => {
 });
 
 syncAccountCardUI();
+
+/* =========================================================
+   تشغيل زر «اللغة» في الإعدادات (العربية RTL / English LTR)
+   ========================================================= */
+const LANG_STORAGE_KEY = "mooni_lang";
+const originalDocTitle = document.title;
+const i18nBindings = [];
+
+function registerI18n(el, enValue, attr = null) {
+  if (!el) return;
+  const arValue = attr ? el.getAttribute(attr) || "" : el.textContent;
+  i18nBindings.push({ el, arValue, enValue, attr });
+}
+
+function initI18nBindings() {
+  const bySel = (sel) => document.querySelector(sel);
+
+  // الشاشة الرئيسية والترحيب وخانة الكتابة
+  registerI18n(bySel("#screen-home .welcome-title"), "How can I help you now?");
+  registerI18n(
+    bySel("#screen-home .welcome-subtitle"),
+    "Ask me anything, or open extensions and tasks, with safe and clear control at every step."
+  );
+  registerI18n(
+    bySel("#screen-home .status-strip .status-chip:first-child > span:nth-of-type(2)"),
+    "Phone Control:"
+  );
+  registerI18n(bySel("#screen-home .status-chip--subtle > span"), "View Demo Task");
+  registerI18n(bySel("#chat-input"), "Type your message here...", "placeholder");
+
+  const quickCards = document.querySelectorAll("#screen-home .quick-prompt-card");
+  const quickEn = [
+    ["Organize Today's Tasks", "A quick, clear plan by priority"],
+    ["Preview Task Execution", "Organized steps with safety confirmation"],
+    ["Start Voice Call", "Speak directly with live transcript"],
+    ["Open Terminal", "View command log and output"],
+  ];
+  quickCards.forEach((card, idx) => {
+    if (!quickEn[idx]) return;
+    registerI18n(card.querySelector(".quick-prompt-card__title"), quickEn[idx][0]);
+    registerI18n(card.querySelector(".quick-prompt-card__desc"), quickEn[idx][1]);
+  });
+
+  // قائمة الزائد (+)
+  registerI18n(bySel("#plus-menu-title"), "Add & Quick Actions");
+  registerI18n(bySel("#btn-pick-image .plus-tile__label"), "Photos");
+  registerI18n(bySel("#btn-capture-camera .plus-tile__label"), "Camera");
+  registerI18n(bySel("#btn-pick-file .plus-tile__label"), "File");
+  registerI18n(bySel("#btn-create-prompt .plus-tile__label"), "Create");
+  registerI18n(bySel("#sheet-plus-menu .plus-tile--accent .plus-tile__label"), "Voice Call");
+  registerI18n(bySel("#sheet-plus-menu .control-card__title"), "Phone Control");
+  registerI18n(
+    bySel("#sheet-plus-menu .control-card__subtitle"),
+    "Run steps inside apps with your permission"
+  );
+  registerI18n(
+    bySel("#sheet-plus-menu .policy-btn__label"),
+    "Confirmation policy before execution"
+  );
+
+  // الشريط الجانبي
+  registerI18n(bySel("#drawer-sidebar .drawer-brand__title"), "Smart Assistant");
+  registerI18n(bySel("#drawer-sidebar .drawer-brand__sub"), "Organized workspace");
+  registerI18n(bySel("#drawer-sidebar .search-field__input"), "Search chats...", "placeholder");
+  registerI18n(bySel("#drawer-sidebar .drawer-actions .primary-btn span"), "New Chat");
+
+  const drawerLabels = document.querySelectorAll("#drawer-sidebar .section-label");
+  registerI18n(drawerLabels[0], "Recent Chats");
+  registerI18n(drawerLabels[1], "System Tools");
+
+  const historyEn = {
+    "daily-plan": ["Organize Today's Tasks & Priorities", "Now"],
+    "phone-control": ["Review Phone Control Settings", "2h ago"],
+    "models-compare": ["Compare Local & Cloud Models", "Yesterday"],
+    "voice-summary": ["Short Voice Call Summary", "Last week"],
+  };
+  Object.entries(historyEn).forEach(([id, [titleEn, metaEn]]) => {
+    const item = bySel(`#chat-history-list [data-history-id="${id}"]`);
+    if (!item) return;
+    registerI18n(item.querySelector(".history-item__title"), titleEn);
+    registerI18n(item.querySelector(".history-item__meta"), metaEn);
+  });
+
+  registerI18n(bySel('#drawer-sidebar [data-nav="models"] .drawer-nav__text'), "Models");
+  registerI18n(bySel('#drawer-sidebar [data-nav="phone-control"] .drawer-nav__text'), "Phone Control");
+  registerI18n(bySel('#drawer-sidebar [data-nav="phone-control"] .drawer-nav__pill'), "On");
+  registerI18n(bySel('#drawer-sidebar [data-nav="task-run"] .drawer-nav__text'), "Run Task");
+  registerI18n(bySel('#drawer-sidebar [data-nav="terminal"] .drawer-nav__text'), "Terminal");
+  registerI18n(bySel('#drawer-sidebar [data-nav="settings"] .drawer-nav__text'), "Settings");
+
+  // الإعدادات الأساسية
+  registerI18n(bySel("#screen-settings .top-bar__title"), "Settings");
+  const settingsLabels = document.querySelectorAll("#screen-settings .section-label");
+  registerI18n(settingsLabels[0], "Intelligence & Capabilities");
+  registerI18n(settingsLabels[1], "Voice & Tasks");
+  registerI18n(settingsLabels[2], "General & Appearance");
+
+  registerI18n(bySel('#screen-settings [data-nav="models"] .list-row__title'), "Models");
+  registerI18n(bySel('#screen-settings [data-nav="phone-control"] .list-row__title'), "Phone Control");
+  registerI18n(bySel('#screen-settings [data-nav="permissions"] .list-row__title'), "Permissions");
+  registerI18n(
+    bySel('#screen-settings [data-nav="permissions"] .list-row__subtitle'),
+    "Accessibility, notifications, mic, files"
+  );
+  registerI18n(bySel('#screen-settings [data-nav="web-search"] .list-row__title'), "Web Search");
+  registerI18n(
+    bySel('#screen-settings [data-nav="web-search"] .list-row__subtitle'),
+    "Up-to-date sources & live summaries"
+  );
+  registerI18n(bySel('#screen-settings [data-nav="extensions"] .list-row__title'), "Extensions");
+  registerI18n(
+    bySel('#screen-settings [data-nav="extensions"] .list-row__subtitle'),
+    "Connected tools & custom services"
+  );
+  registerI18n(bySel('#screen-settings [data-nav="call-settings"] .list-row__title'), "Voice Call Settings");
+  registerI18n(
+    bySel('#screen-settings [data-nav="call-settings"] .list-row__subtitle'),
+    "Voice, speed, and transcript"
+  );
+  registerI18n(bySel('#screen-settings [data-nav="task-run"] .list-row__title'), "Task Execution & Details");
+  registerI18n(
+    bySel('#screen-settings [data-nav="task-run"] .list-row__subtitle'),
+    "Preview execution steps & file log"
+  );
+  registerI18n(bySel('#screen-settings [data-nav="terminal"] .list-row__title'), "Terminal");
+  registerI18n(
+    bySel('#screen-settings [data-nav="terminal"] .list-row__subtitle'),
+    "Command log & live output"
+  );
+  registerI18n(bySel("#btn-toggle-theme .list-row__title"), "Appearance");
+  registerI18n(bySel("#screen-settings .list-row--static .list-row__title"), "Save Chats Locally");
+  registerI18n(
+    bySel("#screen-settings .list-row--static .list-row__subtitle"),
+    "Keep history on this device only"
+  );
+  registerI18n(bySel("#btn-open-about .list-row__title"), "About App");
+  registerI18n(bySel("#btn-open-about .list-row__subtitle"), "Version 4.1 • Clean Organized UI");
+
+  // عناوين الشاشات الفرعية
+  registerI18n(bySel("#screen-models .top-bar__title"), "Models");
+  registerI18n(bySel("#screen-phone-control .top-bar__title"), "Phone Control");
+  registerI18n(bySel("#screen-permissions .top-bar__title"), "Permissions");
+  registerI18n(bySel("#screen-web-search .top-bar__title"), "Web Search");
+  registerI18n(bySel("#screen-extensions .top-bar__title"), "Extensions");
+  registerI18n(bySel("#screen-call-settings .top-bar__title"), "Call Settings");
+  registerI18n(bySel("#screen-call-transcript .top-bar__title"), "Transcript");
+  registerI18n(bySel("#screen-task-run .top-bar__title"), "Task Execution");
+  registerI18n(bySel("#screen-task-details .top-bar__title"), "Task Details");
+  registerI18n(bySel("#screen-terminal .top-bar__title"), "Terminal");
+}
+
+function readSavedLang() {
+  try {
+    return localStorage.getItem(LANG_STORAGE_KEY) === "en" ? "en" : "ar";
+  } catch (_) {
+    return "ar";
+  }
+}
+
+function saveLang(lang) {
+  try {
+    localStorage.setItem(LANG_STORAGE_KEY, lang);
+  } catch (_) {
+    // تجاهل الخطأ إذا كان التخزين المحلي غير متاح
+  }
+}
+
+function syncThemeLabelsForLang() {
+  const isEn = appState.lang === "en";
+  const isLight = appState.theme === "light";
+  const themeBadge = document.getElementById("theme-badge");
+  const themeSubtitle = document.getElementById("theme-subtitle");
+
+  if (themeBadge) {
+    themeBadge.textContent = isEn
+      ? isLight ? "Light" : "Dark"
+      : isLight ? "فاتح" : "داكن";
+  }
+  if (themeSubtitle) {
+    themeSubtitle.textContent = isEn
+      ? isLight ? "Light glass (comfortable)" : "Dark glass (default)"
+      : isLight ? "فاتح زجاجي مريح" : "داكن زجاجي (افتراضي)";
+  }
+}
+
+function applyLanguage(lang, persist = false) {
+  const nextLang = lang === "en" ? "en" : "ar";
+  const isEn = nextLang === "en";
+
+  appState.lang = nextLang;
+  document.documentElement.lang = nextLang;
+  document.documentElement.dir = isEn ? "ltr" : "rtl";
+  document.title = isEn ? "Smart Assistant — Clean UI" : originalDocTitle;
+
+  i18nBindings.forEach(({ el, arValue, enValue, attr }) => {
+    const val = isEn ? enValue : arValue;
+    if (attr) el.setAttribute(attr, val);
+    else el.textContent = val;
+  });
+
+  const langBtn = document.getElementById("btn-toggle-lang");
+  const langTitle = document.getElementById("lang-title");
+  const langSubtitle = document.getElementById("lang-subtitle");
+  const langBadge = document.getElementById("lang-badge");
+
+  if (langBtn) langBtn.setAttribute("aria-pressed", String(isEn));
+  if (langTitle) langTitle.textContent = isEn ? "Language" : "اللغة";
+  if (langSubtitle) {
+    langSubtitle.textContent = isEn
+      ? "English (Left to Right)"
+      : "العربية (من اليمين إلى اليسار)";
+  }
+  if (langBadge) langBadge.textContent = isEn ? "English" : "العربية";
+
+  syncThemeLabelsForLang();
+
+  if (persist) saveLang(nextLang);
+}
+
+document.addEventListener("click", (e) => {
+  const langBtn = e.target.closest('#btn-toggle-lang, [data-action="toggle-lang"]');
+  if (langBtn) {
+    applyLanguage(appState.lang === "en" ? "ar" : "en", true);
+    return;
+  }
+
+  // إبقاء نص زر المظهر متوافقًا مع اللغة عند التبديل في الوضع الإنجليزي
+  const themeBtn = e.target.closest('#btn-toggle-theme, [data-action="toggle-theme"]');
+  if (themeBtn) {
+    syncThemeLabelsForLang();
+  }
+});
+
+initI18nBindings();
+applyLanguage(readSavedLang(), false);

@@ -2652,3 +2652,74 @@ input:focus-visible {
   background: rgba(37, 99, 235, 0.06);
   border-color: var(--accent-blue);
 }
+
+/* =========================================================
+   دعم اتجاه اللغة الإنجليزية (LTR) دون التأثير على RTL
+   ========================================================= */
+:root[dir="ltr"],
+[dir="ltr"] body {
+  direction: ltr;
+}
+
+[dir="ltr"] .drawer-panel {
+  border-radius: 0 var(--radius-xl) var(--radius-xl) 0;
+  animation: drawerSlideInLtr 0.24s var(--ease-smooth);
+}
+
+@keyframes drawerSlideInLtr {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(0); }
+}
+
+[dir="ltr"] .history-item,
+[dir="ltr"] .drawer-nav__text,
+[dir="ltr"] .user-card,
+[dir="ltr"] .quick-prompt-card,
+[dir="ltr"] .list-row,
+[dir="ltr"] .model-card,
+[dir="ltr"] .policy-option,
+[dir="ltr"] .voice-caption-preview,
+[dir="ltr"] .preset-card {
+  text-align: left;
+}
+
+[dir="ltr"] .msg--user .msg__bubble {
+  border-bottom-right-radius: var(--radius-md);
+  border-bottom-left-radius: 4px;
+}
+
+[dir="ltr"] .msg--ai .msg__bubble {
+  border-bottom-left-radius: var(--radius-md);
+  border-bottom-right-radius: 4px;
+}
+
+[dir="ltr"] .msg--ai .msg__meta {
+  text-align: right;
+}
+
+[dir="ltr"] .switch__track::after {
+  right: auto;
+  left: 3px;
+}
+
+[dir="ltr"] .switch input:checked + .switch__track::after {
+  transform: translateX(18px);
+}
+
+[dir="ltr"] .list-row__chevron,
+[dir="ltr"] .status-chip--subtle svg,
+[dir="ltr"] .control-card__policy-btn svg,
+[dir="ltr"] .screen:not(.screen--voice) .top-bar > .icon-btn[data-nav]:first-child svg,
+[dir="ltr"] .screen:not(.screen--voice) .top-bar > .icon-btn[data-back]:first-child svg {
+  transform: scaleX(-1);
+}
+
+[dir="ltr"] .transcript-item--user {
+  border-right: 1px solid var(--glass-border);
+  border-left: 3px solid var(--accent-blue);
+}
+
+[dir="ltr"] .transcript-item--ai {
+  border-right: 1px solid var(--glass-border);
+  border-left: 3px solid var(--accent-cyan);
+}

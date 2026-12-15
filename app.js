@@ -1756,3 +1756,245 @@ document.addEventListener("keydown", (e) => {
 });
 
 syncGatewayUI();
+
+/* =========================================================
+   تشغيل زر «استيراد» نموذج محلي جديد في شاشة النماذج
+   ========================================================= */
+const LOCAL_MODELS_STORAGE_KEY = "mooni_imported_local_models";
+const ALLOWED_MODEL_EXTENSIONS = [".gguf", ".bin", ".onnx", ".safetensors"];
+
+function readSavedLocalModels() {
+  try {
+    const raw = localStorage.getItem(LOCAL_MODELS_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter(
+        (item) =>
+          item &&
+          typeof item.id === "string" &&
+          typeof item.name === "string" &&
+          item.name.trim() &&
+          typeof item.sizeBytes === "number" &&
+          Number.isFinite(item.sizeBytes) &&
+          item.sizeBytes >= 0
+      )
+      .map((item) => ({
+        id: item.id,
+        name: item.name.trim(),
+        sizeBytes: item.sizeBytes,
+      }));
+  } catch (_) {
+    return [];
+  }
+}
+
+function saveLocalModels(list) {
+  try {
+    localStorage.setItem(LOCAL_MODELS_STORAGE_KEY, JSON.stringify(list));
+  } catch (_) {
+    // تجاهل الخطأ إذا كان التخزين المحلي غير متاح
+  }
+}
+
+function getModelFileExtension(fileName) {
+  const clean = (fileName || "").trim();
+  const dotIdx = clean.lastIndexOf(".");
+  if (dotIdx <= 0 || dotIdx === clean.length - 1) return "";
+  return clean.slice(dotIdx).toLowerCase();
+}
+
+function formatModelFileSize(bytes, isEn) {
+  const safe = Number.isFinite(bytes) && bytes >= 0 ? bytes : 0;
+  const units = isEn
+    ? ["B", "KB", "MB", "GB"]
+    : ["بايت", "كيلوبايت", "ميجابايت", "جيجابايت"];
+
+  if (safe < 1024) return `${safe} ${units[0]}`;
+
+  let value = safe / 1024;
+  let unitIdx = 1;
+  while (value >= 1024 && unitIdx < units.length - 1) {
+    value /= 1024;
+    unitIdx += 1;
+  }
+
+  const formatted =
+    value >= 100 ? value.toFixed(0) : value.toFixed(1).replace(/\.0$/, "");
+  return `${formatted} ${units[unitIdx]}`;
+}
+
+appState.importedLocalModels = readSavedLocalModels();
+let localModelErrorFile = null;
+
+const localModelsCard = document.getElementById("local-models-card");
+const importLocalModelRow = document.getElementById("row-import-local-model");
+const localModelFileInput = document.getElementById("local-model-file-input");
+const importLocalModelTitle = document.getElementById("import-local-model-title");
+const importLocalModelSub = document.getElementById("import-local-model-subtitle");
+const importLocalModelBtn = document.getElementById("btn-import-local-model");
+const localModelDemoNote = document.getElementById("local-model-demo-note");
+const localModelFeedbackEl = document.getElementById("local-model-feedback");
+
+function renderLocalModelFeedback() {
+  if (!localModelFeedbackEl) return;
+  if (!localModelErrorFile) {
+    localModelFeedbackEl.hidden = true;
+    localModelFeedbackEl.textContent = "";
+    localModelFeedbackEl.className = "provider-test-result";
+    return;
+  }
+
+  const isEn = appState.lang === "en";
+  localModelFeedbackEl.textContent = isEn
+    ? `Unsupported format (${localModelErrorFile}). Please choose a .gguf, .bin, .onnx, or .safetensors file.`
+    : `صيغة الملف غير مدعومة (${localModelErrorFile}). يرجى اختيار ملف بصيغة .gguf أو .bin أو .onnx أو .safetensors.`;
+  localModelFeedbackEl.className = "provider-test-result provider-test-result--error";
+  localModelFeedbackEl.hidden = false;
+}
+
+function renderImportedLocalModels() {
+  if (!localModelsCard || !importLocalModelRow) return;
+
+  localModelsCard
+    .querySelectorAll('[data-imported-row="true"]')
+    .forEach((row) => row.remove());
+
+  const isEn = appState.lang === "en";
+
+  appState.importedLocalModels.forEach((item) => {
+    const row = document.createElement("div");
+    row.className = "list-row list-row--static";
+    row.dataset.importedRow = "true";
+
+    const content = document.createElement("span");
+    content.className = "list-row__content";
+
+    const title = document.createElement("span");
+    title.className = "list-row__title mono-inline imported-model-name";
+    title.textContent = item.name;
+    title.title = item.name;
+
+    const subtitle = document.createElement("span");
+    subtitle.className = "list-row__subtitle";
+    const sizeText = formatModelFileSize(item.sizeBytes, isEn);
+    subtitle.textContent = isEn
+      ? `${sizeText} • Name & size saved only`
+      : `${sizeText} • محفوظ بالاسم والحجم فقط`;
+
+    content.append(title, subtitle);
+
+    const actions = document.createElement("div");
+    actions.className = "imported-model-actions";
+
+    const status = document.createElement("span");
+    status.className = "status-dot-label status-dot-label--cyan";
+    status.textContent = isEn ? "Imported" : "مستورد";
+
+    const delBtn = document.createElement("button");
+    delBtn.type = "button";
+    delBtn.className = "soft-btn soft-btn--danger imported-model-delete";
+    delBtn.dataset.deleteLocalModel = item.id;
+    delBtn.textContent = isEn ? "Delete" : "حذف";
+
+    actions.append(status, delBtn);
+    row.append(content, actions);
+    localModelsCard.insertBefore(row, importLocalModelRow);
+  });
+}
+
+function syncLocalModelsUI() {
+  const isEn = appState.lang === "en";
+
+  if (importLocalModelTitle) {
+    importLocalModelTitle.textContent = isEn
+      ? "Add New Local Model"
+      : "إضافة نموذج محلي جديد";
+  }
+  if (importLocalModelSub) {
+    importLocalModelSub.textContent = isEn
+      ? "Import a model file from storage (.gguf, .bin, .onnx, .safetensors)"
+      : "استيراد ملف نموذج من التخزين (.gguf, .bin, .onnx, .safetensors)";
+  }
+  if (importLocalModelBtn) {
+    importLocalModelBtn.textContent = isEn ? "Import" : "استيراد";
+  }
+  if (localModelDemoNote) {
+    localModelDemoNote.textContent = isEn
+      ? "Note: This is a demo UI only. The model file itself is neither stored nor executed — only its name and size are saved locally in this browser."
+      : "ملحوظة: هذه واجهة تجريبية فقط؛ لا يتم تخزين ملف النموذج نفسه ولا تشغيله كنموذج حقيقي، بل يُحفظ الاسم والحجم محليًا في هذا المتصفح فقط.";
+  }
+
+  renderImportedLocalModels();
+  renderLocalModelFeedback();
+}
+
+if (localModelFileInput) {
+  localModelFileInput.addEventListener("change", () => {
+    const file = localModelFileInput.files && localModelFileInput.files[0];
+    if (!file) return;
+
+    const ext = getModelFileExtension(file.name);
+    if (!ALLOWED_MODEL_EXTENSIONS.includes(ext)) {
+      localModelErrorFile = file.name;
+      localModelFileInput.value = "";
+      renderLocalModelFeedback();
+      showUiOnlyToast(
+        appState.lang === "en"
+          ? "Unsupported model file format"
+          : "صيغة ملف النموذج غير مدعومة"
+      );
+      return;
+    }
+
+    const newItem = {
+      id: `lm_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+      name: file.name,
+      sizeBytes: typeof file.size === "number" ? file.size : 0,
+    };
+
+    appState.importedLocalModels.push(newItem);
+    saveLocalModels(appState.importedLocalModels);
+    localModelErrorFile = null;
+    localModelFileInput.value = "";
+    syncLocalModelsUI();
+    showUiOnlyToast(
+      appState.lang === "en"
+        ? "Model imported (name & size saved)"
+        : "تم استيراد النموذج (حُفظ الاسم والحجم فقط)"
+    );
+  });
+}
+
+document.addEventListener("click", (e) => {
+  const importBtn = e.target.closest(
+    '#btn-import-local-model, [data-action="import-local-model"]'
+  );
+  if (importBtn) {
+    if (localModelFileInput) localModelFileInput.click();
+    return;
+  }
+
+  const deleteBtn = e.target.closest("[data-delete-local-model]");
+  if (deleteBtn) {
+    const targetId = deleteBtn.dataset.deleteLocalModel;
+    appState.importedLocalModels = appState.importedLocalModels.filter(
+      (item) => item.id !== targetId
+    );
+    saveLocalModels(appState.importedLocalModels);
+    localModelErrorFile = null;
+    syncLocalModelsUI();
+    showUiOnlyToast(
+      appState.lang === "en" ? "Imported model deleted" : "تم حذف النموذج المستورد"
+    );
+    return;
+  }
+
+  const langBtn = e.target.closest('#btn-toggle-lang, [data-action="toggle-lang"]');
+  if (langBtn) {
+    syncLocalModelsUI();
+  }
+});
+
+syncLocalModelsUI();

@@ -679,7 +679,7 @@
         <!-- النماذج المحلية على الهاتف (شكلية فقط) -->
         <div class="settings-group">
           <div class="section-label">النماذج المحلية على الجهاز</div>
-          <div class="list-card glass-surface">
+          <div class="list-card glass-surface" id="local-models-card">
             <div class="list-row list-row--static">
               <span class="list-row__content">
                 <span class="list-row__title">نموذج محلي 1.7B</span>
@@ -696,14 +696,27 @@
               <span class="status-dot-label status-dot-label--green">مثبّت</span>
             </div>
 
-            <div class="list-row list-row--static">
+            <div class="list-row list-row--static" id="row-import-local-model">
               <span class="list-row__content">
-                <span class="list-row__title">إضافة نموذج محلي جديد</span>
-                <span class="list-row__subtitle">استيراد ملف نموذج من التخزين</span>
+                <span class="list-row__title" id="import-local-model-title">إضافة نموذج محلي جديد</span>
+                <span class="list-row__subtitle" id="import-local-model-subtitle">استيراد ملف نموذج من التخزين (.gguf, .bin, .onnx, .safetensors)</span>
               </span>
-              <button type="button" class="soft-btn" data-ui-only="true">استيراد</button>
+              <button type="button" class="soft-btn" id="btn-import-local-model" data-action="import-local-model">استيراد</button>
             </div>
           </div>
+
+          <input
+            type="file"
+            id="local-model-file-input"
+            class="visually-hidden-input"
+            accept=".gguf,.bin,.onnx,.safetensors"
+          />
+
+          <div class="provider-note" id="local-model-demo-note">
+            ملحوظة: هذه واجهة تجريبية فقط؛ لا يتم تخزين ملف النموذج نفسه ولا تشغيله كنموذج حقيقي، بل يُحفظ الاسم والحجم محليًا في هذا المتصفح فقط.
+          </div>
+
+          <div class="provider-test-result" id="local-model-feedback" role="status" aria-live="polite" hidden></div>
         </div>
 
         <!-- إعدادات الاستجابة (شكلية فقط) -->

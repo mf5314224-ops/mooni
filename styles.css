@@ -2902,3 +2902,38 @@ input:focus-visible {
 .gateway-modal__actions .soft-btn {
   flex: 1 1 88px;
 }
+
+/* =========================================================
+   صفوف النماذج المحلية المستوردة (داكن/فاتح + RTL/LTR)
+   ========================================================= */
+.imported-model-name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  unicode-bidi: plaintext;
+}
+
+.imported-model-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.imported-model-delete {
+  padding: 5px 10px;
+  font-size: 12px;
+}
+
+.status-dot-label--cyan {
+  color: var(--accent-cyan);
+}
+
+.status-dot-label--cyan::before {
+  background: var(--accent-cyan);
+  box-shadow: 0 0 8px rgba(56, 217, 233, 0.55);
+}
+
+[data-theme="light"] .status-dot-label--cyan::before {
+  box-shadow: none;
+}

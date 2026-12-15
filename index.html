@@ -1,0 +1,1963 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#090B10" />
+  <title>المساعد الذكي — واجهة عربية نظيفة</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell" id="app-shell">
+    <!-- خلفية زجاجية محيطية خفيفة -->
+    <div class="ambient-bg" aria-hidden="true">
+      <span class="ambient-orb orb-primary"></span>
+      <span class="ambient-orb orb-secondary"></span>
+    </div>
+
+    <!-- =========================================================
+         الشاشة 1: الرئيسية والمحادثة
+         ========================================================= -->
+    <section class="screen screen--active" id="screen-home" data-screen="home" aria-label="الشاشة الرئيسية">
+      <!-- الشريط العلوي -->
+      <header class="top-bar glass-surface">
+        <button type="button" class="icon-btn" id="btn-open-sidebar" aria-label="فتح الشريط الجانبي" data-action="open-sidebar">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="4" y1="7" x2="20" y2="7"></line>
+            <line x1="4" y1="12" x2="15" y2="12"></line>
+            <line x1="4" y1="17" x2="18" y2="17"></line>
+          </svg>
+        </button>
+
+        <!-- زر اختيار النموذج النشط ومستوى التفكير -->
+        <button type="button" class="model-pill" id="btn-open-model-picker" data-action="open-model-picker" aria-label="تغيير النموذج">
+          <span class="model-pill__dot"></span>
+          <span class="model-pill__name" id="active-model-label">نموذج برو 2.5</span>
+          <span class="model-pill__thinking" id="active-thinking-label">تفكير متوسط</span>
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6 9 12 15 18 9"></polyline>
+          </svg>
+        </button>
+
+        <button type="button" class="icon-btn" id="btn-new-chat" aria-label="محادثة جديدة" data-action="new-chat">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 20h9"></path>
+            <path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+          </svg>
+        </button>
+      </header>
+
+      <!-- شريط الحالة المصغر (يظهر سياسة التحكم بالهاتف والوصول السريع لتنفيذ مهمة) -->
+      <div class="status-strip">
+        <button type="button" class="status-chip" data-action="open-confirm-policy">
+          <span class="status-chip__indicator status-chip__indicator--amber"></span>
+          <span>التحكم بالهاتف:</span>
+          <strong id="home-confirm-policy-label">دايمًا اسأل</strong>
+        </button>
+
+        <button type="button" class="status-chip status-chip--subtle" data-nav="task-run">
+          <span>عرض مهمة تجريبية</span>
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+        </button>
+      </div>
+
+      <!-- منطقة المحادثة -->
+      <main class="chat-viewport" id="chat-viewport">
+        <!-- حالة البداية قبل إرسال أول رسالة -->
+        <div class="welcome-state" id="welcome-state">
+          <div class="welcome-orb">
+            <div class="welcome-orb__core"></div>
+          </div>
+          <h1 class="welcome-title">كيف أساعدك الآن؟</h1>
+          <p class="welcome-subtitle">
+            اسألني أي سؤال، أو افتح قائمة الإضافات والمهام، مع تحكم آمن وواضح في كل خطوة.
+          </p>
+
+          <!-- اقتراحات سريعة (تملأ حقل الإدخال وتبدأ محادثة تجريبية) -->
+          <div class="quick-prompts">
+            <button type="button" class="quick-prompt-card glass-surface" data-prompt="لخّص لي خطة يومي بشكل مرتب ومختصر">
+              <span class="quick-prompt-card__title">ترتيب مهام اليوم</span>
+              <span class="quick-prompt-card__desc">خطة سريعة واضحة بالأولويات</span>
+            </button>
+            <button type="button" class="quick-prompt-card glass-surface" data-prompt="اعرض لي خطوات تنفيذ مهمة مع التحقق قبل أي إجراء">
+              <span class="quick-prompt-card__title">معاينة تنفيذ مهمة</span>
+              <span class="quick-prompt-card__desc">خطوات منظمة مع تأكيد الأمان</span>
+            </button>
+            <button type="button" class="quick-prompt-card glass-surface" data-nav="voice-call">
+              <span class="quick-prompt-card__title">بدء مكالمة صوتية</span>
+              <span class="quick-prompt-card__desc">تحدث مباشرة مع نص مكتوب فوري</span>
+            </button>
+            <button type="button" class="quick-prompt-card glass-surface" data-nav="terminal">
+              <span class="quick-prompt-card__title">فتح شاشة الطرفية</span>
+              <span class="quick-prompt-card__desc">استعراض سجل الأوامر والمخرجات</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- سجل الرسائل الفعلي -->
+        <div class="chat-messages" id="chat-messages" aria-live="polite"></div>
+      </main>
+
+      <!-- شريط الإدخال السفلي -->
+      <footer class="composer-wrap">
+        <form class="composer glass-surface" id="chat-form" autocomplete="off">
+          <button type="button" class="composer__btn composer__btn--plus" id="btn-open-plus" data-action="open-plus-menu" aria-label="فتح قائمة الإضافة">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+          </button>
+
+          <textarea
+            id="chat-input"
+            class="composer__input"
+            rows="1"
+            placeholder="اكتب رسالتك هنا..."
+            aria-label="نص الرسالة"
+          ></textarea>
+
+          <!-- زر المكالمة الصوتية (يعمل للانتقال لشاشة المكالمة) -->
+          <button type="button" class="composer__btn composer__btn--voice" id="btn-composer-voice" data-nav="voice-call" aria-label="بدء مكالمة صوتية">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+              <line x1="12" y1="19" x2="12" y2="23"></line>
+              <line x1="8" y1="23" x2="16" y2="23"></line>
+            </svg>
+          </button>
+
+          <!-- زر الإرسال (يعمل لإرسال الرسالة في المحادثة) -->
+          <button type="submit" class="composer__btn composer__btn--send" id="btn-send-msg" aria-label="إرسال الرسالة">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="19" x2="12" y2="5"></line>
+              <polyline points="5 12 12 5 19 12"></polyline>
+            </svg>
+          </button>
+        </form>
+      </footer>
+    </section>
+
+    <!-- =========================================================
+         اللوحة السفلية 2: قائمة الزائد (+)
+         (صور / كاميرا / ملف / إنشاء / مكالمة صوتية + التحكم بالهاتف وتأكيده)
+         ========================================================= -->
+    <div class="sheet-backdrop" id="sheet-plus-menu" role="dialog" aria-modal="true" aria-labelledby="plus-menu-title" hidden>
+      <div class="bottom-sheet glass-surface--elevated">
+        <div class="sheet-handle" aria-hidden="true"></div>
+
+        <div class="sheet-header">
+          <h2 class="sheet-title" id="plus-menu-title">إضافة وإجراءات سريعة</h2>
+          <button type="button" class="icon-btn icon-btn--sm" data-close-overlay="sheet-plus-menu" aria-label="إغلاق">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <!-- شبكة الخيارات الخمسة (4 شكلية فقط + مكالمة صوتية فعالة للتنقل) -->
+        <div class="plus-grid">
+          <button type="button" class="plus-tile" data-ui-only="true">
+            <span class="plus-tile__icon">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="18" height="18" rx="3"></rect>
+                <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                <polyline points="21 15 16 10 5 21"></polyline>
+              </svg>
+            </span>
+            <span class="plus-tile__label">صور</span>
+          </button>
+
+          <button type="button" class="plus-tile" data-ui-only="true">
+            <span class="plus-tile__icon">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                <circle cx="12" cy="13" r="4"></circle>
+              </svg>
+            </span>
+            <span class="plus-tile__label">كاميرا</span>
+          </button>
+
+          <button type="button" class="plus-tile" data-ui-only="true">
+            <span class="plus-tile__icon">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+              </svg>
+            </span>
+            <span class="plus-tile__label">ملف</span>
+          </button>
+
+          <button type="button" class="plus-tile" data-ui-only="true">
+            <span class="plus-tile__icon">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+              </svg>
+            </span>
+            <span class="plus-tile__label">إنشاء</span>
+          </button>
+
+          <button type="button" class="plus-tile plus-tile--accent" data-nav="voice-call" data-close-overlay="sheet-plus-menu">
+            <span class="plus-tile__icon">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                <line x1="12" y1="19" x2="12" y2="23"></line>
+              </svg>
+            </span>
+            <span class="plus-tile__label">مكالمة صوتية</span>
+          </button>
+        </div>
+
+        <div class="sheet-divider"></div>
+
+        <!-- قسم التحكم بالهاتف وتأكيده (دايمًا اسأل) -->
+        <div class="control-card">
+          <div class="control-card__row">
+            <div class="control-card__info">
+              <div class="control-card__icon">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect>
+                  <line x1="12" y1="18" x2="12.01" y2="18"></line>
+                </svg>
+              </div>
+              <div>
+                <div class="control-card__title">التحكم بالهاتف</div>
+                <div class="control-card__subtitle">تنفيذ خطوات داخل التطبيقات بإذنك</div>
+              </div>
+            </div>
+
+            <!-- مفتاح شكلي فقط -->
+            <label class="switch" aria-label="تفعيل التحكم بالهاتف">
+              <input type="checkbox" checked data-ui-only="true" />
+              <span class="switch__track"></span>
+            </label>
+          </div>
+
+          <button type="button" class="control-card__policy-btn" data-action="open-confirm-policy">
+            <span class="policy-btn__label">سياسة التأكيد قبل التنفيذ</span>
+            <span class="policy-btn__value">
+              <strong id="plus-confirm-policy-label">دايمًا اسأل</strong>
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <polyline points="15 18 9 12 15 6"></polyline>
+              </svg>
+            </span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- [نهاية الجزء 1 من index.html — سيستكمل الجزء 2 الشريط الجانبي وشاشة التأكيد واختيار النموذج وشاشات الإعدادات] -->
+<!-- =========================================================
+         الشريط الجانبي (Drawer Sidebar)
+         ========================================================= -->
+    <div class="drawer-backdrop" id="drawer-sidebar" role="dialog" aria-modal="true" aria-label="الشريط الجانبي" hidden>
+      <aside class="drawer-panel glass-surface--elevated">
+        <div class="drawer-header">
+          <div class="drawer-brand">
+            <span class="drawer-brand__dot"></span>
+            <div>
+              <div class="drawer-brand__title">المساعد الذكي</div>
+              <div class="drawer-brand__sub">مساحة عمل منظمة</div>
+            </div>
+          </div>
+
+          <button type="button" class="icon-btn icon-btn--sm" data-close-overlay="drawer-sidebar" aria-label="إغلاق الشريط الجانبي">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <!-- شريط البحث (شكلي فقط) وزر المحادثة الجديدة (يعمل) -->
+        <div class="drawer-actions">
+          <div class="search-field">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input type="text" class="search-field__input" placeholder="بحث في المحادثات..." data-ui-only="true" readonly />
+          </div>
+
+          <button type="button" class="primary-btn primary-btn--full" data-action="new-chat" data-close-overlay="drawer-sidebar">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            <span>محادثة جديدة</span>
+          </button>
+        </div>
+
+        <!-- سجل المحادثات الأخيرة (شكلي فقط) -->
+        <div class="drawer-section">
+          <div class="section-label">المحادثات الأخيرة</div>
+          <div class="chat-history-list">
+            <button type="button" class="history-item history-item--active" data-ui-only="true">
+              <span class="history-item__title">ترتيب مهام اليوم والأولويات</span>
+              <span class="history-item__meta">الآن</span>
+            </button>
+            <button type="button" class="history-item" data-ui-only="true">
+              <span class="history-item__title">مراجعة إعدادات التحكم بالهاتف</span>
+              <span class="history-item__meta">منذ ساعتين</span>
+            </button>
+            <button type="button" class="history-item" data-ui-only="true">
+              <span class="history-item__title">مقارنة النماذج المحلية والسحابية</span>
+              <span class="history-item__meta">أمس</span>
+            </button>
+            <button type="button" class="history-item" data-ui-only="true">
+              <span class="history-item__title">ملخص مكالمة صوتية قصيرة</span>
+              <span class="history-item__meta">الأسبوع الماضي</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- التنقل السريع إلى الشاشات (يعمل للتنقل) -->
+        <div class="drawer-section">
+          <div class="section-label">أدوات النظام</div>
+          <nav class="drawer-nav" aria-label="التنقل بين الشاشات">
+            <button type="button" class="drawer-nav__item" data-nav="models" data-close-overlay="drawer-sidebar">
+              <span class="drawer-nav__icon">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="4" y="4" width="16" height="16" rx="2"></rect>
+                  <rect x="9" y="9" width="6" height="6"></rect>
+                  <line x1="9" y1="1" x2="9" y2="4"></line>
+                  <line x1="15" y1="1" x2="15" y2="4"></line>
+                  <line x1="9" y1="20" x2="9" y2="23"></line>
+                  <line x1="15" y1="20" x2="15" y2="23"></line>
+                </svg>
+              </span>
+              <span class="drawer-nav__text">النماذج</span>
+              <span class="drawer-nav__badge">4</span>
+            </button>
+
+            <button type="button" class="drawer-nav__item" data-nav="phone-control" data-close-overlay="drawer-sidebar">
+              <span class="drawer-nav__icon">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect>
+                  <line x1="12" y1="18" x2="12.01" y2="18"></line>
+                </svg>
+              </span>
+              <span class="drawer-nav__text">التحكم بالهاتف</span>
+              <span class="drawer-nav__pill">مفعّل</span>
+            </button>
+
+            <button type="button" class="drawer-nav__item" data-nav="task-run" data-close-overlay="drawer-sidebar">
+              <span class="drawer-nav__icon">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="9 11 12 14 22 4"></polyline>
+                  <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+                </svg>
+              </span>
+              <span class="drawer-nav__text">تنفيذ مهمة</span>
+            </button>
+
+            <button type="button" class="drawer-nav__item" data-nav="terminal" data-close-overlay="drawer-sidebar">
+              <span class="drawer-nav__icon">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="4 17 10 11 4 5"></polyline>
+                  <line x1="12" y1="19" x2="20" y2="19"></line>
+                </svg>
+              </span>
+              <span class="drawer-nav__text">الطرفية</span>
+            </button>
+
+            <button type="button" class="drawer-nav__item" data-nav="settings" data-close-overlay="drawer-sidebar">
+              <span class="drawer-nav__icon">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="3"></circle>
+                  <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                </svg>
+              </span>
+              <span class="drawer-nav__text">الإعدادات</span>
+            </button>
+          </nav>
+        </div>
+
+        <!-- بطاقة المستخدم السفلية (شكلية فقط) -->
+        <div class="drawer-footer">
+          <button type="button" class="user-card" data-ui-only="true">
+            <span class="user-card__avatar">م</span>
+            <span class="user-card__info">
+              <strong class="user-card__name">حساب المستخدم</strong>
+              <span class="user-card__plan">الوضع المحلي + السحابي</span>
+            </span>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <circle cx="12" cy="12" r="1"></circle>
+              <circle cx="19" cy="12" r="1"></circle>
+              <circle cx="5" cy="12" r="1"></circle>
+            </svg>
+          </button>
+        </div>
+      </aside>
+    </div>
+
+    <!-- =========================================================
+         الشاشة 4: الإعدادات
+         ========================================================= -->
+    <section class="screen" id="screen-settings" data-screen="settings" aria-label="الإعدادات" hidden>
+      <header class="top-bar glass-surface">
+        <button type="button" class="icon-btn" data-nav="home" aria-label="رجوع إلى الرئيسية">
+          <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </button>
+        <h1 class="top-bar__title">الإعدادات</h1>
+        <span class="top-bar__spacer" aria-hidden="true"></span>
+      </header>
+
+      <main class="screen-body">
+        <!-- المجموعة 1: الذكاء والقدرات (روابط التنقل تعمل) -->
+        <div class="settings-group">
+          <div class="section-label">الذكاء والقدرات</div>
+          <div class="list-card glass-surface">
+            <button type="button" class="list-row" data-nav="models">
+              <span class="list-row__icon list-row__icon--blue">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="4" y="4" width="16" height="16" rx="2"></rect>
+                  <rect x="9" y="9" width="6" height="6"></rect>
+                </svg>
+              </span>
+              <span class="list-row__content">
+                <span class="list-row__title">النماذج</span>
+                <span class="list-row__subtitle" id="settings-active-model-sub">نموذج برو 2.5 • تفكير متوسط</span>
+              </span>
+              <svg class="list-row__chevron" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <polyline points="15 18 9 12 15 6"></polyline>
+              </svg>
+            </button>
+
+            <button type="button" class="list-row" data-nav="phone-control">
+              <span class="list-row__icon list-row__icon--amber">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect>
+                  <line x1="12" y1="18" x2="12.01" y2="18"></line>
+                </svg>
+              </span>
+              <span class="list-row__content">
+                <span class="list-row__title">التحكم بالهاتف</span>
+                <span class="list-row__subtitle" id="settings-policy-sub">التأكيد: دايمًا اسأل</span>
+              </span>
+              <svg class="list-row__chevron" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <polyline points="15 18 9 12 15 6"></polyline>
+              </svg>
+            </button>
+
+            <button type="button" class="list-row" data-nav="permissions">
+              <span class="list-row__icon list-row__icon--green">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                </svg>
+              </span>
+              <span class="list-row__content">
+                <span class="list-row__title">الأذونات</span>
+                <span class="list-row__subtitle">الوصول، الإشعارات، الميكروفون، الملفات</span>
+              </span>
+              <svg class="list-row__chevron" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <polyline points="15 18 9 12 15 6"></polyline>
+              </svg>
+            </button>
+
+            <button type="button" class="list-row" data-nav="web-search">
+              <span class="list-row__icon list-row__icon--cyan">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <line x1="2" y1="12" x2="22" y2="12"></line>
+                  <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+                </svg>
+              </span>
+              <span class="list-row__content">
+                <span class="list-row__title">بحث الويب</span>
+                <span class="list-row__subtitle">مصادر حديثة وملخصات مباشرة</span>
+              </span>
+              <svg class="list-row__chevron" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <polyline points="15 18 9 12 15 6"></polyline>
+              </svg>
+            </button>
+
+            <button type="button" class="list-row" data-nav="extensions">
+              <span class="list-row__icon list-row__icon--purple">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path>
+                </svg>
+              </span>
+              <span class="list-row__content">
+                <span class="list-row__title">الإضافات</span>
+                <span class="list-row__subtitle">أدوات متصلة وخدمات مخصصة</span>
+              </span>
+              <svg class="list-row__chevron" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <polyline points="15 18 9 12 15 6"></polyline>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- المجموعة 2: الصوت والمهام المتقدمة -->
+        <div class="settings-group">
+          <div class="section-label">الصوت والمهام</div>
+          <div class="list-card glass-surface">
+            <button type="button" class="list-row" data-nav="call-settings">
+              <span class="list-row__icon list-row__icon--blue">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+                  <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                </svg>
+              </span>
+              <span class="list-row__content">
+                <span class="list-row__title">إعدادات المكالمة الصوتية</span>
+                <span class="list-row__subtitle">الصوت، السرعة، والنص المكتوب</span>
+              </span>
+              <svg class="list-row__chevron" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <polyline points="15 18 9 12 15 6"></polyline>
+              </svg>
+            </button>
+
+            <button type="button" class="list-row" data-nav="task-run">
+              <span class="list-row__icon list-row__icon--cyan">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="9 11 12 14 22 4"></polyline>
+                  <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+                </svg>
+              </span>
+              <span class="list-row__content">
+                <span class="list-row__title">تنفيذ المهام وتفاصيلها</span>
+                <span class="list-row__subtitle">معاينة خطوات التنفيذ وسجل الملفات</span>
+              </span>
+              <svg class="list-row__chevron" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <polyline points="15 18 9 12 15 6"></polyline>
+              </svg>
+            </button>
+
+            <button type="button" class="list-row" data-nav="terminal">
+              <span class="list-row__icon list-row__icon--neutral">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="4 17 10 11 4 5"></polyline>
+                  <line x1="12" y1="19" x2="20" y2="19"></line>
+                </svg>
+              </span>
+              <span class="list-row__content">
+                <span class="list-row__title">شاشة الطرفية</span>
+                <span class="list-row__subtitle">سجل الأوامر والمخرجات المباشرة</span>
+              </span>
+              <svg class="list-row__chevron" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <polyline points="15 18 9 12 15 6"></polyline>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- المجموعة 3: التفضيلات العامة (شكلية فقط) -->
+        <div class="settings-group">
+          <div class="section-label">عام والمظهر</div>
+          <div class="list-card glass-surface">
+            <button type="button" class="list-row" data-ui-only="true">
+              <span class="list-row__content">
+                <span class="list-row__title">المظهر</span>
+                <span class="list-row__subtitle">داكن زجاجي (افتراضي)</span>
+              </span>
+              <span class="pill-tag">داكن</span>
+            </button>
+
+            <button type="button" class="list-row" data-ui-only="true">
+              <span class="list-row__content">
+                <span class="list-row__title">اللغة</span>
+                <span class="list-row__subtitle">العربية (من اليمين إلى اليسار)</span>
+              </span>
+              <span class="pill-tag">العربية</span>
+            </button>
+
+            <div class="list-row list-row--static">
+              <span class="list-row__content">
+                <span class="list-row__title">حفظ المحادثات محليًا</span>
+                <span class="list-row__subtitle">الاحتفاظ بالسجل على الهاتف فقط</span>
+              </span>
+              <label class="switch" aria-label="حفظ المحادثات محليًا">
+                <input type="checkbox" checked data-ui-only="true" />
+                <span class="switch__track"></span>
+              </label>
+            </div>
+
+            <button type="button" class="list-row" data-ui-only="true">
+              <span class="list-row__content">
+                <span class="list-row__title">حول التطبيق</span>
+                <span class="list-row__subtitle">الإصدار 4.1 • واجهة عربية منظمة</span>
+              </span>
+              <svg class="list-row__chevron" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <polyline points="15 18 9 12 15 6"></polyline>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </main>
+    </section>
+
+    <!-- =========================================================
+         الشاشة 5: النماذج
+         ========================================================= -->
+    <section class="screen" id="screen-models" data-screen="models" aria-label="إدارة النماذج" hidden>
+      <header class="top-bar glass-surface">
+        <button type="button" class="icon-btn" data-nav="settings" aria-label="رجوع إلى الإعدادات">
+          <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </button>
+        <h1 class="top-bar__title">النماذج</h1>
+        <button type="button" class="icon-btn" data-action="open-model-picker" aria-label="اختيار النموذج السريع">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="4" y1="21" x2="4" y2="14"></line>
+            <line x1="4" y1="10" x2="4" y2="3"></line>
+            <line x1="12" y1="21" x2="12" y2="12"></line>
+            <line x1="12" y1="8" x2="12" y2="3"></line>
+            <line x1="20" y1="21" x2="20" y2="16"></line>
+            <line x1="20" y1="12" x2="20" y2="3"></line>
+            <line x1="1" y1="14" x2="7" y2="14"></line>
+            <line x1="9" y1="8" x2="15" y2="8"></line>
+            <line x1="17" y1="16" x2="23" y2="16"></line>
+          </svg>
+        </button>
+      </header>
+
+      <main class="screen-body">
+        <!-- بطاقة النموذج النشط حاليًا (تفتح اختيار النموذج) -->
+        <div class="hero-card glass-surface">
+          <div class="hero-card__top">
+            <div>
+              <span class="pill-tag pill-tag--blue">النموذج النشط حاليًا</span>
+              <h2 class="hero-card__title" id="models-screen-active-name">نموذج برو 2.5</h2>
+              <p class="hero-card__desc">
+                مستوى التفكير الحالي: <strong id="models-screen-active-thinking">تفكير متوسط</strong>
+              </p>
+            </div>
+            <button type="button" class="primary-btn" data-action="open-model-picker">تغيير</button>
+          </div>
+        </div>
+
+        <!-- المزودون السحابيون (شكلي فقط) -->
+        <div class="settings-group">
+          <div class="section-label">المزوّدون السحابيون</div>
+          <div class="list-card glass-surface">
+            <div class="list-row list-row--static">
+              <span class="list-row__content">
+                <span class="list-row__title">المزوّد السحابي الأساسي</span>
+                <span class="list-row__subtitle">متصل • مفتاح API محفوظ بأمان</span>
+              </span>
+              <button type="button" class="soft-btn" data-ui-only="true">إعداد</button>
+            </div>
+
+            <div class="list-row list-row--static">
+              <span class="list-row__content">
+                <span class="list-row__title">بوابة نماذج إضافية</span>
+                <span class="list-row__subtitle">غير مفعّل • يدعم نماذج متعددة</span>
+              </span>
+              <button type="button" class="soft-btn" data-ui-only="true">ربط</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- النماذج المحلية على الهاتف (شكلية فقط) -->
+        <div class="settings-group">
+          <div class="section-label">النماذج المحلية على الجهاز</div>
+          <div class="list-card glass-surface">
+            <div class="list-row list-row--static">
+              <span class="list-row__content">
+                <span class="list-row__title">نموذج محلي 1.7B</span>
+                <span class="list-row__subtitle">1.1 جيجابايت • جاهز للعمل بدون إنترنت</span>
+              </span>
+              <span class="status-dot-label status-dot-label--green">مثبّت</span>
+            </div>
+
+            <div class="list-row list-row--static">
+              <span class="list-row__content">
+                <span class="list-row__title">نموذج محلي 0.6B</span>
+                <span class="list-row__subtitle">420 ميجابايت • سريع وموفر للبطارية</span>
+              </span>
+              <span class="status-dot-label status-dot-label--green">مثبّت</span>
+            </div>
+
+            <div class="list-row list-row--static">
+              <span class="list-row__content">
+                <span class="list-row__title">إضافة نموذج محلي جديد</span>
+                <span class="list-row__subtitle">استيراد ملف نموذج من التخزين</span>
+              </span>
+              <button type="button" class="soft-btn" data-ui-only="true">استيراد</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- إعدادات الاستجابة (شكلية فقط) -->
+        <div class="settings-group">
+          <div class="section-label">خيارات الاستجابة</div>
+          <div class="list-card glass-surface">
+            <div class="list-row list-row--static">
+              <span class="list-row__content">
+                <span class="list-row__title">عرض الرد بشكل متتابع</span>
+                <span class="list-row__subtitle">إظهار النص فور توليده لتقليل الانتظار</span>
+              </span>
+              <label class="switch" aria-label="عرض الرد بشكل متتابع">
+                <input type="checkbox" checked data-ui-only="true" />
+                <span class="switch__track"></span>
+              </label>
+            </div>
+
+            <div class="list-row list-row--static">
+              <span class="list-row__content">
+                <span class="list-row__title">وضع توفير البيانات والبطارية</span>
+                <span class="list-row__subtitle">تفضيل النماذج الخفيفة للأسئلة القصيرة</span>
+              </span>
+              <label class="switch" aria-label="وضع توفير البيانات والبطارية">
+                <input type="checkbox" checked data-ui-only="true" />
+                <span class="switch__track"></span>
+              </label>
+            </div>
+          </div>
+        </div>
+      </main>
+    </section>
+
+    <!-- =========================================================
+         اللوحة السفلية 6: اختيار النموذج (بطاقات النماذج + مستوى التفكير)
+         ========================================================= -->
+    <div class="sheet-backdrop" id="sheet-model-picker" role="dialog" aria-modal="true" aria-labelledby="model-picker-title" hidden>
+      <div class="bottom-sheet glass-surface--elevated">
+        <div class="sheet-handle" aria-hidden="true"></div>
+
+        <div class="sheet-header">
+          <h2 class="sheet-title" id="model-picker-title">اختيار النموذج</h2>
+          <button type="button" class="icon-btn icon-btn--sm" data-close-overlay="sheet-model-picker" aria-label="إغلاق">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <!-- بطاقات النماذج (تعمل لتحديث النموذج المختار بالواجهة) -->
+        <div class="model-cards-grid" role="radiogroup" aria-label="بطاقات النماذج">
+          <button type="button" class="model-card is-selected" data-select-model="نموذج برو 2.5" aria-checked="true">
+            <div class="model-card__top">
+              <span class="model-card__name">نموذج برو 2.5</span>
+              <span class="pill-tag pill-tag--blue">الأقوى</span>
+            </div>
+            <p class="model-card__desc">تحليل دقيق، برمجة، وتخطيط للمهام المتعددة الخطوات.</p>
+            <div class="model-card__meta">سحابي • سياق طويل</div>
+          </button>
+
+          <button type="button" class="model-card" data-select-model="نموذج فلاش 2.5" aria-checked="false">
+            <div class="model-card__top">
+              <span class="model-card__name">نموذج فلاش 2.5</span>
+              <span class="pill-tag pill-tag--cyan">سريع</span>
+            </div>
+            <p class="model-card__desc">ردود فورية وخفيفة للمحادثات اليومية والبحث السريع.</p>
+            <div class="model-card__meta">سحابي • زمن استجابة منخفض</div>
+          </button>
+
+          <button type="button" class="model-card" data-select-model="نموذج محلي 1.7B" aria-checked="false">
+            <div class="model-card__top">
+              <span class="model-card__name">نموذج محلي 1.7B</span>
+              <span class="pill-tag pill-tag--green">على الجهاز</span>
+            </div>
+            <p class="model-card__desc">خصوصية كاملة وعمل مستمر حتى بدون اتصال بالإنترنت.</p>
+            <div class="model-card__meta">محلي • استهلاك متوازن</div>
+          </button>
+
+          <button type="button" class="model-card" data-select-model="نموذج محلي 0.6B" aria-checked="false">
+            <div class="model-card__top">
+              <span class="model-card__name">نموذج محلي 0.6B</span>
+              <span class="pill-tag">خفيف</span>
+            </div>
+            <p class="model-card__desc">استجابة فورية جدًا مع أقل استهلاك ممكن للبطارية.</p>
+            <div class="model-card__meta">محلي • خفيف وسريع</div>
+          </button>
+        </div>
+
+        <div class="sheet-divider"></div>
+
+        <!-- مستوى التفكير (يعمل لتحديث المستوى المختار بالواجهة) -->
+        <div class="thinking-block">
+          <div class="thinking-block__head">
+            <span class="thinking-block__title">مستوى التفكير</span>
+            <span class="thinking-block__hint">يتحكم في عمق التحليل قبل الرد</span>
+          </div>
+
+          <div class="segmented-control" role="radiogroup" aria-label="مستوى التفكير">
+            <button type="button" class="segmented-control__item" data-select-thinking="تفكير منخفض" aria-checked="false">
+              <span class="segmented-control__label">منخفض</span>
+              <span class="segmented-control__sub">مباشر وسريع</span>
+            </button>
+            <button type="button" class="segmented-control__item is-selected" data-select-thinking="تفكير متوسط" aria-checked="true">
+              <span class="segmented-control__label">متوسط</span>
+              <span class="segmented-control__sub">متوازن</span>
+            </button>
+            <button type="button" class="segmented-control__item" data-select-thinking="تفكير عالٍ" aria-checked="false">
+              <span class="segmented-control__label">عالٍ</span>
+              <span class="segmented-control__sub">تحليل عميق</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="sheet-footer">
+          <button type="button" class="primary-btn primary-btn--full" data-close-overlay="sheet-model-picker">
+            اعتماد الاختيار
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- [نهاية الجزء 2 من index.html — سيستكمل الجزء 3 شاشة التأكيد، التحكم بالهاتف، الأذونات، بحث الويب، والإضافات] -->
+<!-- =========================================================
+         الشاشة 8: التحكم بالهاتف (مع سياسة التأكيد «دايمًا اسأل»)
+         ========================================================= -->
+    <section class="screen" id="screen-phone-control" data-screen="phone-control" aria-label="التحكم بالهاتف" hidden>
+      <header class="top-bar glass-surface">
+        <button type="button" class="icon-btn" data-nav="settings" aria-label="رجوع إلى الإعدادات">
+          <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </button>
+        <h1 class="top-bar__title">التحكم بالهاتف</h1>
+        <button type="button" class="icon-btn" data-nav="permissions" aria-label="الأذونات">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+          </svg>
+        </button>
+      </header>
+
+      <main class="screen-body">
+        <!-- بطاقة التفعيل الرئيسية -->
+        <div class="hero-card glass-surface">
+          <div class="hero-card__top">
+            <div>
+              <span class="pill-tag pill-tag--amber">حماية تفاعلية نشطة</span>
+              <h2 class="hero-card__title">تنفيذ الأوامر على الجهاز</h2>
+              <p class="hero-card__desc">
+                يسمح للمساعد بقراءة الشاشة وتنفيذ خطوات داخل التطبيقات وفق سياسة التأكيد المختارة.
+              </p>
+            </div>
+            <label class="switch" aria-label="تفعيل التحكم بالهاتف">
+              <input type="checkbox" checked data-ui-only="true" />
+              <span class="switch__track"></span>
+            </label>
+          </div>
+        </div>
+
+        <!-- سياسة التأكيد (الزر يعمل ويفتح شاشة التأكيد) -->
+        <div class="settings-group">
+          <div class="section-label">سياسة التأكيد والأمان</div>
+          <div class="list-card glass-surface">
+            <button type="button" class="list-row" data-action="open-confirm-policy">
+              <span class="list-row__icon list-row__icon--amber">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                  <line x1="12" y1="9" x2="12" y2="13"></line>
+                  <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                </svg>
+              </span>
+              <span class="list-row__content">
+                <span class="list-row__title">تأكيد التحكم بالهاتف</span>
+                <span class="list-row__subtitle">اختر متى يتوقف المساعد لطلب موافقتك</span>
+              </span>
+              <span class="pill-tag pill-tag--amber" id="phone-control-policy-label">دايمًا اسأل</span>
+              <svg class="list-row__chevron" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <polyline points="15 18 9 12 15 6"></polyline>
+              </svg>
+            </button>
+
+            <div class="list-row list-row--static">
+              <span class="list-row__content">
+                <span class="list-row__title">تأكيد إلزامي للإجراءات الحساسة</span>
+                <span class="list-row__subtitle">إرسال الرسائل، الحذف، أو تعديل إعدادات النظام</span>
+              </span>
+              <label class="switch" aria-label="تأكيد إلزامي للإجراءات الحساسة">
+                <input type="checkbox" checked data-ui-only="true" />
+                <span class="switch__track"></span>
+              </label>
+            </div>
+
+            <div class="list-row list-row--static">
+              <span class="list-row__content">
+                <span class="list-row__title">إبراز العنصر قبل النقر</span>
+                <span class="list-row__subtitle">عرض إطار مرئي حول الزر المستهدف قبل التفاعل</span>
+              </span>
+              <label class="switch" aria-label="إبراز العنصر قبل النقر">
+                <input type="checkbox" checked data-ui-only="true" />
+                <span class="switch__track"></span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- حالة محركات التنفيذ -->
+        <div class="settings-group">
+          <div class="section-label">حالة النظام والخدمات</div>
+          <div class="list-card glass-surface">
+            <div class="list-row list-row--static">
+              <span class="list-row__content">
+                <span class="list-row__title">خدمة إمكانية الوصول</span>
+                <span class="list-row__subtitle">قراءة عناصر الشاشة والتنقل بدون روت</span>
+              </span>
+              <span class="status-dot-label status-dot-label--green">متصلة</span>
+            </div>
+
+            <div class="list-row list-row--static">
+              <span class="list-row__content">
+                <span class="list-row__title">وضع الفحص المتقدم (اختياري)</span>
+                <span class="list-row__subtitle">تشخيص أعمق للأوامر بدون صلاحيات جذر</span>
+              </span>
+              <button type="button" class="soft-btn" data-ui-only="true">تهيئة</button>
+            </div>
+
+            <button type="button" class="list-row" data-nav="permissions">
+              <span class="list-row__content">
+                <span class="list-row__title">مراجعة الأذونات المطلوبة</span>
+                <span class="list-row__subtitle">4 من 5 أذونات مفعّلة حاليًا</span>
+              </span>
+              <svg class="list-row__chevron" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <polyline points="15 18 9 12 15 6"></polyline>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- آخر الأوامر المنفّذة (عرض شكلي فقط) -->
+        <div class="settings-group">
+          <div class="section-label">سجل التفاعلات الأخيرة</div>
+          <div class="list-card glass-surface">
+            <div class="list-row list-row--static">
+              <span class="list-row__content">
+                <span class="list-row__title">قراءة محتوى الشاشة الحالية</span>
+                <span class="list-row__subtitle">اليوم • 10:42 ص • بموافقة المستخدم</span>
+              </span>
+              <span class="pill-tag pill-tag--green">ناجح</span>
+            </div>
+
+            <div class="list-row list-row--static">
+              <span class="list-row__content">
+                <span class="list-row__title">فتح إعدادات الشبكة والواي فاي</span>
+                <span class="list-row__subtitle">اليوم • 09:15 ص • بموافقة المستخدم</span>
+              </span>
+              <span class="pill-tag pill-tag--green">ناجح</span>
+            </div>
+          </div>
+        </div>
+      </main>
+    </section>
+
+    <!-- =========================================================
+         النافذة 3: شاشة التأكيد (دايمًا اسأل / المهمة دي / دايمًا تخطي)
+         ========================================================= -->
+    <div class="sheet-backdrop sheet-backdrop--center" id="modal-confirm-policy" role="dialog" aria-modal="true" aria-labelledby="confirm-policy-title" hidden>
+      <div class="confirm-modal glass-surface--elevated">
+        <div class="confirm-modal__header">
+          <span class="confirm-modal__shield" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+              <line x1="12" y1="8" x2="12" y2="12"></line>
+              <line x1="12" y1="16" x2="12.01" y2="16"></line>
+            </svg>
+          </span>
+          <div class="confirm-modal__titles">
+            <h2 class="sheet-title" id="confirm-policy-title">تأكيد التحكم بالهاتف</h2>
+            <p class="confirm-modal__subtitle">حدّد طريقة الموافقة قبل تنفيذ الخطوات على جهازك</p>
+          </div>
+          <button type="button" class="icon-btn icon-btn--sm" data-close-overlay="modal-confirm-policy" aria-label="إغلاق">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <!-- خيارات التأكيد الثلاثة (تعمل لتحديث الحالة وإغلاق النافذة) -->
+        <div class="policy-options" role="radiogroup" aria-label="خيارات سياسة التأكيد">
+          <button type="button" class="policy-option is-selected" data-select-policy="دايمًا اسأل" aria-checked="true">
+            <span class="policy-option__radio" aria-hidden="true"></span>
+            <span class="policy-option__body">
+              <span class="policy-option__top">
+                <strong class="policy-option__title">دايمًا اسأل</strong>
+                <span class="pill-tag pill-tag--green">موصى به</span>
+              </span>
+              <span class="policy-option__desc">
+                يظهر لك طلب موافقة واضح قبل كل إجراء أو نقرة على شاشة الهاتف.
+              </span>
+            </span>
+          </button>
+
+          <button type="button" class="policy-option" data-select-policy="المهمة دي" aria-checked="false">
+            <span class="policy-option__radio" aria-hidden="true"></span>
+            <span class="policy-option__body">
+              <span class="policy-option__top">
+                <strong class="policy-option__title">المهمة دي</strong>
+                <span class="pill-tag pill-tag--blue">مؤقت</span>
+              </span>
+              <span class="policy-option__desc">
+                يواصل تنفيذ خطوات المهمة الحالية فقط، ثم يعود تلقائيًا إلى «دايمًا اسأل».
+              </span>
+            </span>
+          </button>
+
+          <button type="button" class="policy-option policy-option--warn" data-select-policy="دايمًا تخطي" aria-checked="false">
+            <span class="policy-option__radio" aria-hidden="true"></span>
+            <span class="policy-option__body">
+              <span class="policy-option__top">
+                <strong class="policy-option__title">دايمًا تخطي</strong>
+                <span class="pill-tag pill-tag--amber">تحذير</span>
+              </span>
+              <span class="policy-option__desc">
+                ينفّذ خطوات التحكم مباشرة دون توقف لطلب إذن؛ استخدمه بحذر.
+              </span>
+            </span>
+          </button>
+        </div>
+
+        <div class="sheet-footer">
+          <button type="button" class="primary-btn primary-btn--full" data-close-overlay="modal-confirm-policy">
+            حفظ الاختيار
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         الشاشة 9: الأذونات
+         ========================================================= -->
+    <section class="screen" id="screen-permissions" data-screen="permissions" aria-label="الأذونات" hidden>
+      <header class="top-bar glass-surface">
+        <button type="button" class="icon-btn" data-nav="settings" aria-label="رجوع إلى الإعدادات">
+          <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </button>
+        <h1 class="top-bar__title">الأذونات</h1>
+        <span class="top-bar__spacer" aria-hidden="true"></span>
+      </header>
+
+      <main class="screen-body">
+        <!-- ملخص حالة الأذونات -->
+        <div class="hero-card glass-surface">
+          <div class="hero-card__top">
+            <div>
+              <span class="pill-tag pill-tag--green">4 من 5 أذونات مفعّلة</span>
+              <h2 class="hero-card__title">صلاحيات الجهاز والخصوصية</h2>
+              <p class="hero-card__desc">
+                يستخدم التطبيق هذه الأذونات محليًا فقط عند طلبك لمهمة تحتاجها.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- الأذونات الأساسية للتحكم والصوت (أزرار الإدارة شكلية فقط) -->
+        <div class="settings-group">
+          <div class="section-label">الأذونات الأساسية</div>
+          <div class="list-card glass-surface">
+            <div class="list-row list-row--static">
+              <span class="list-row__icon list-row__icon--green">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="5" r="2"></circle>
+                  <path d="M5 9h14"></path>
+                  <path d="M12 9v11"></path>
+                  <path d="M8 20l4-6 4 6"></path>
+                </svg>
+              </span>
+              <span class="list-row__content">
+                <span class="list-row__title">إمكانية الوصول (Accessibility)</span>
+                <span class="list-row__subtitle">فهم عناصر الشاشة وتنفيذ الخطوات</span>
+              </span>
+              <div class="perm-actions">
+                <span class="status-dot-label status-dot-label--green">ممنوح</span>
+                <button type="button" class="soft-btn" data-ui-only="true">إدارة</button>
+              </div>
+            </div>
+
+            <div class="list-row list-row--static">
+              <span class="list-row__icon list-row__icon--blue">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="3" width="18" height="14" rx="2"></rect>
+                  <rect x="11" y="9" width="10" height="8" rx="1.5"></rect>
+                </svg>
+              </span>
+              <span class="list-row__content">
+                <span class="list-row__title">الظهور فوق التطبيقات</span>
+                <span class="list-row__subtitle">عرض نافذة التأكيد ومؤشر المهام المصغّر</span>
+              </span>
+              <div class="perm-actions">
+                <span class="status-dot-label status-dot-label--green">ممنوح</span>
+                <button type="button" class="soft-btn" data-ui-only="true">إدارة</button>
+              </div>
+            </div>
+
+            <div class="list-row list-row--static">
+              <span class="list-row__icon list-row__icon--cyan">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+                  <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                </svg>
+              </span>
+              <span class="list-row__content">
+                <span class="list-row__title">الميكروفون</span>
+                <span class="list-row__subtitle">المكالمات الصوتية والإملاء الصوتي</span>
+              </span>
+              <div class="perm-actions">
+                <span class="status-dot-label status-dot-label--green">ممنوح</span>
+                <button type="button" class="soft-btn" data-ui-only="true">إدارة</button>
+              </div>
+            </div>
+
+            <div class="list-row list-row--static">
+              <span class="list-row__icon list-row__icon--purple">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                  <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                </svg>
+              </span>
+              <span class="list-row__content">
+                <span class="list-row__title">الوصول للإشعارات</span>
+                <span class="list-row__subtitle">تلخيص التنبيهات ومتابعة حالة المهام</span>
+              </span>
+              <div class="perm-actions">
+                <span class="status-dot-label status-dot-label--green">ممنوح</span>
+                <button type="button" class="soft-btn" data-ui-only="true">إدارة</button>
+              </div>
+            </div>
+
+            <div class="list-row list-row--static">
+              <span class="list-row__icon list-row__icon--amber">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+                </svg>
+              </span>
+              <span class="list-row__content">
+                <span class="list-row__title">الملفات والتخزين</span>
+                <span class="list-row__subtitle">إرفاق المستندات وحفظ تقارير المهام</span>
+              </span>
+              <div class="perm-actions">
+                <span class="status-dot-label status-dot-label--amber">غير ممنوح</span>
+                <button type="button" class="primary-btn primary-btn--xs" data-ui-only="true">منح</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <p class="screen-footnote">
+          يمكنك تعديل أو إلغاء أي إذن في أي وقت من إعدادات النظام دون التأثير على استخدام المحادثة النصية.
+        </p>
+      </main>
+    </section>
+
+    <!-- =========================================================
+         الشاشة 10: بحث الويب
+         ========================================================= -->
+    <section class="screen" id="screen-web-search" data-screen="web-search" aria-label="بحث الويب" hidden>
+      <header class="top-bar glass-surface">
+        <button type="button" class="icon-btn" data-nav="settings" aria-label="رجوع إلى الإعدادات">
+          <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </button>
+        <h1 class="top-bar__title">بحث الويب</h1>
+        <span class="top-bar__spacer" aria-hidden="true"></span>
+      </header>
+
+      <main class="screen-body">
+        <!-- تفعيل بحث الويب (شكلي فقط) -->
+        <div class="hero-card glass-surface">
+          <div class="hero-card__top">
+            <div>
+              <span class="pill-tag pill-tag--cyan">مصادر محدثة</span>
+              <h2 class="hero-card__title">البحث المباشر على الإنترنت</h2>
+              <p class="hero-card__desc">
+                يجلب معلومات حديثة ومصادر موثقة عند طرح أسئلة تحتاج بيانات آنية.
+              </p>
+            </div>
+            <label class="switch" aria-label="تفعيل بحث الويب">
+              <input type="checkbox" checked data-ui-only="true" />
+              <span class="switch__track"></span>
+            </label>
+          </div>
+        </div>
+
+        <!-- نمط ومحرك البحث (شكلي فقط) -->
+        <div class="settings-group">
+          <div class="section-label">محرك ونمط البحث</div>
+          <div class="list-card glass-surface">
+            <button type="button" class="list-row" data-ui-only="true">
+              <span class="list-row__content">
+                <span class="list-row__title">البحث السريع الافتراضي</span>
+                <span class="list-row__subtitle">توازن ممتاز بين السرعة ودقة المصادر</span>
+              </span>
+              <span class="pill-tag pill-tag--blue">نشط</span>
+            </button>
+
+            <button type="button" class="list-row" data-ui-only="true">
+              <span class="list-row__content">
+                <span class="list-row__title">بحث عميق متعدد الصفحات</span>
+                <span class="list-row__subtitle">يقارن عدة مراجع للتقارير والأسئلة التقنية</span>
+              </span>
+              <span class="radio-dot" aria-hidden="true"></span>
+            </button>
+
+            <button type="button" class="list-row" data-ui-only="true">
+              <span class="list-row__content">
+                <span class="list-row__title">البحث المقتصد للبيانات</span>
+                <span class="list-row__subtitle">يجلب المقتطفات الأساسية فقط لتقليل استهلاك الباقة</span>
+              </span>
+              <span class="radio-dot" aria-hidden="true"></span>
+            </button>
+          </div>
+        </div>
+
+        <!-- خيارات العرض والنتائج (شكلية فقط) -->
+        <div class="settings-group">
+          <div class="section-label">خيارات النتائج</div>
+          <div class="list-card glass-surface">
+            <button type="button" class="list-row" data-ui-only="true">
+              <span class="list-row__content">
+                <span class="list-row__title">الحد الأقصى للنتائج</span>
+                <span class="list-row__subtitle">عدد المصادر التي يراجعها المساعد في كل بحث</span>
+              </span>
+              <span class="pill-tag">5 نتائج</span>
+            </button>
+
+            <div class="list-row list-row--static">
+              <span class="list-row__content">
+                <span class="list-row__title">إظهار المصادر والروابط</span>
+                <span class="list-row__subtitle">إرفاق بطاقات المراجع أسفل الإجابة</span>
+              </span>
+              <label class="switch" aria-label="إظهار المصادر والروابط">
+                <input type="checkbox" checked data-ui-only="true" />
+                <span class="switch__track"></span>
+              </label>
+            </div>
+
+            <div class="list-row list-row--static">
+              <span class="list-row__content">
+                <span class="list-row__title">الوضع المختصر</span>
+                <span class="list-row__subtitle">تلخيص النتيجة في نقاط مركزة ومباشرة</span>
+              </span>
+              <label class="switch" aria-label="الوضع المختصر">
+                <input type="checkbox" data-ui-only="true" />
+                <span class="switch__track"></span>
+              </label>
+            </div>
+          </div>
+        </div>
+      </main>
+    </section>
+
+    <!-- =========================================================
+         الشاشة 11: الإضافات
+         ========================================================= -->
+    <section class="screen" id="screen-extensions" data-screen="extensions" aria-label="الإضافات" hidden>
+      <header class="top-bar glass-surface">
+        <button type="button" class="icon-btn" data-nav="settings" aria-label="رجوع إلى الإعدادات">
+          <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </button>
+        <h1 class="top-bar__title">الإضافات</h1>
+        <button type="button" class="icon-btn" data-ui-only="true" aria-label="إضافة أداة جديدة">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+        </button>
+      </header>
+
+      <main class="screen-body">
+        <!-- الإضافات المثبتة (مفاتيح شكلية فقط) -->
+        <div class="settings-group">
+          <div class="section-label">الإضافات المثبّتة</div>
+          <div class="list-card glass-surface">
+            <div class="list-row list-row--static">
+              <span class="list-row__icon list-row__icon--blue">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                  <polyline points="14 2 14 8 20 8"></polyline>
+                </svg>
+              </span>
+              <span class="list-row__content">
+                <span class="list-row__title">قارئ الملفات والمستندات</span>
+                <span class="list-row__subtitle">تحليل ملفات PDF والنصوص والجداول محليًا</span>
+              </span>
+              <label class="switch" aria-label="تفعيل قارئ الملفات">
+                <input type="checkbox" checked data-ui-only="true" />
+                <span class="switch__track"></span>
+              </label>
+            </div>
+
+            <div class="list-row list-row--static">
+              <span class="list-row__icon list-row__icon--green">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                  <line x1="16" y1="2" x2="16" y2="6"></line>
+                  <line x1="8" y1="2" x2="8" y2="6"></line>
+                  <line x1="3" y1="10" x2="21" y2="10"></line>
+                </svg>
+              </span>
+              <span class="list-row__content">
+                <span class="list-row__title">التقويم والتذكيرات</span>
+                <span class="list-row__subtitle">عرض المواعيد القادمة وتنظيم الجدول اليومي</span>
+              </span>
+              <label class="switch" aria-label="تفعيل التقويم والتذكيرات">
+                <input type="checkbox" checked data-ui-only="true" />
+                <span class="switch__track"></span>
+              </label>
+            </div>
+
+            <div class="list-row list-row--static">
+              <span class="list-row__icon list-row__icon--amber">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                </svg>
+              </span>
+              <span class="list-row__content">
+                <span class="list-row__title">الرسائل والتواصل</span>
+                <span class="list-row__subtitle">تجهيز مسودات الردود مع تأكيد قبل الإرسال</span>
+              </span>
+              <label class="switch" aria-label="تفعيل الرسائل والتواصل">
+                <input type="checkbox" data-ui-only="true" />
+                <span class="switch__track"></span>
+              </label>
+            </div>
+
+            <div class="list-row list-row--static">
+              <span class="list-row__icon list-row__icon--cyan">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+                  <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+                </svg>
+              </span>
+              <span class="list-row__content">
+                <span class="list-row__title">ملخّص الروابط والصفحات</span>
+                <span class="list-row__subtitle">استخراج النقاط المهمة من المقالات الطويلة</span>
+              </span>
+              <label class="switch" aria-label="تفعيل ملخص الروابط">
+                <input type="checkbox" checked data-ui-only="true" />
+                <span class="switch__track"></span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- إضافات متاحة للتثبيت (أزرار شكلية فقط) -->
+        <div class="settings-group">
+          <div class="section-label">إضافات متاحة</div>
+          <div class="list-card glass-surface">
+            <div class="list-row list-row--static">
+              <span class="list-row__icon list-row__icon--purple">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="16 18 22 12 16 6"></polyline>
+                  <polyline points="8 6 2 12 8 18"></polyline>
+                </svg>
+              </span>
+              <span class="list-row__content">
+                <span class="list-row__title">جسر الأدوات المحلي (MCP)</span>
+                <span class="list-row__subtitle">ربط أوامر وخدمات محلية مخصصة بأمان</span>
+              </span>
+              <button type="button" class="soft-btn" data-ui-only="true">تثبيت</button>
+            </div>
+
+            <div class="list-row list-row--static">
+              <span class="list-row__icon list-row__icon--neutral">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                  <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                </svg>
+              </span>
+              <span class="list-row__content">
+                <span class="list-row__title">الملاحظات السريعة</span>
+                <span class="list-row__subtitle">حفظ الأفكار والملخصات في دفتر مرتب</span>
+              </span>
+              <button type="button" class="soft-btn" data-ui-only="true">تثبيت</button>
+            </div>
+
+            <div class="list-row list-row--static">
+              <span class="list-row__icon list-row__icon--blue">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                  <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+                </svg>
+              </span>
+              <span class="list-row__content">
+                <span class="list-row__title">تفريغ التسجيلات الصوتية</span>
+                <span class="list-row__subtitle">تحويل المقاطع الصوتية إلى نص عربي منسّق</span>
+              </span>
+              <button type="button" class="soft-btn" data-ui-only="true">تثبيت</button>
+            </div>
+          </div>
+        </div>
+      </main>
+    </section>
+
+    <!-- [نهاية الجزء 3 من index.html — سيستكمل الجزء 4 المكالمة الصوتية وإعداداتها ونصها المكتوب، وتنفيذ المهمة وتفاصيلها، وشاشة الطرفية وإغلاق index.html] -->
+<!-- =========================================================
+         الشاشة 12: شاشة المكالمة الصوتية
+         (كرة صوتية، كتم / إنهاء / سماعة، زر الإعدادات، زر النص المكتوب)
+         ========================================================= -->
+    <section class="screen screen--voice" id="screen-voice-call" data-screen="voice-call" aria-label="المكالمة الصوتية" hidden>
+      <header class="top-bar top-bar--transparent">
+        <button type="button" class="icon-btn" data-nav="call-settings" aria-label="إعدادات المكالمة">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+        </button>
+
+        <div class="voice-header-meta">
+          <span class="voice-header-meta__title">مكالمة صوتية مباشرة</span>
+          <span class="voice-header-meta__timer" id="voice-call-timer">00:18</span>
+        </div>
+
+        <button type="button" class="icon-btn" data-nav="call-transcript" aria-label="عرض النص المكتوب أثناء المكالمة">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+            <line x1="8" y1="9" x2="16" y2="9"></line>
+            <line x1="8" y1="13" x2="13" y2="13"></line>
+          </svg>
+        </button>
+      </header>
+
+      <main class="voice-stage">
+        <!-- الكرة الصوتية التفاعلية -->
+        <div class="voice-orb-wrap" id="voice-orb-wrap">
+          <span class="voice-orb__ring voice-orb__ring--outer" aria-hidden="true"></span>
+          <span class="voice-orb__ring voice-orb__ring--mid" aria-hidden="true"></span>
+          <div class="voice-orb" aria-hidden="true">
+            <div class="voice-orb__glow"></div>
+          </div>
+        </div>
+
+        <div class="voice-status">
+          <h1 class="voice-status__label" id="voice-status-label">جارٍ الاستماع إليك...</h1>
+          <p class="voice-status__sub">نموذج الصوت الفوري • استجابة طبيعية منخفضة التأخير</p>
+        </div>
+
+        <!-- معاينة مختصرة للنص المكتوب (تنقل لشاشة النص الكامل) -->
+        <button type="button" class="voice-caption-preview glass-surface" data-nav="call-transcript">
+          <span class="voice-caption-preview__tag">النص المكتوب</span>
+          <span class="voice-caption-preview__text">«أهلًا، جاهز أرتب لك خطوات المهمة أو أجاوبك مباشرة…»</span>
+        </button>
+      </main>
+
+      <!-- أزرار التحكم السفلية: كتم / إنهاء / سماعة -->
+      <footer class="voice-controls">
+        <button type="button" class="voice-btn" id="btn-voice-mute" data-toggle-state="muted" aria-pressed="false" aria-label="كتم الميكروفون">
+          <span class="voice-btn__circle glass-surface">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+              <line x1="12" y1="19" x2="12" y2="23"></line>
+            </svg>
+          </span>
+          <span class="voice-btn__label">كتم</span>
+        </button>
+
+        <button type="button" class="voice-btn voice-btn--danger" data-action="end-call" aria-label="إنهاء المكالمة">
+          <span class="voice-btn__circle">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7 2 2 0 0 1 1.72 2v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.42 19.42 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91"></path>
+              <line x1="23" y1="1" x2="1" y2="23"></line>
+            </svg>
+          </span>
+          <span class="voice-btn__label">إنهاء</span>
+        </button>
+
+        <button type="button" class="voice-btn is-active" id="btn-voice-speaker" data-toggle-state="speaker" aria-pressed="true" aria-label="تبديل السماعة">
+          <span class="voice-btn__circle glass-surface">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+            </svg>
+          </span>
+          <span class="voice-btn__label">سماعة</span>
+        </button>
+      </footer>
+    </section>
+
+    <!-- =========================================================
+         الشاشة 13: إعدادات المكالمة
+         ========================================================= -->
+    <section class="screen" id="screen-call-settings" data-screen="call-settings" aria-label="إعدادات المكالمة" hidden>
+      <header class="top-bar glass-surface">
+        <button type="button" class="icon-btn" data-back="voice-call" aria-label="رجوع">
+          <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </button>
+        <h1 class="top-bar__title">إعدادات المكالمة</h1>
+        <span class="top-bar__spacer" aria-hidden="true"></span>
+      </header>
+
+      <main class="screen-body">
+        <!-- اختيار الصوت (شكلي فقط) -->
+        <div class="settings-group">
+          <div class="section-label">نبرة الصوت</div>
+          <div class="voice-presets-grid">
+            <button type="button" class="preset-card glass-surface is-selected" data-ui-only="true">
+              <span class="preset-card__name">نسيم</span>
+              <span class="preset-card__desc">هادئ ومتزن</span>
+            </button>
+            <button type="button" class="preset-card glass-surface" data-ui-only="true">
+              <span class="preset-card__name">أفق</span>
+              <span class="preset-card__desc">واضح وعملي</span>
+            </button>
+            <button type="button" class="preset-card glass-surface" data-ui-only="true">
+              <span class="preset-card__name">صدى</span>
+              <span class="preset-card__desc">دافئ وودود</span>
+            </button>
+            <button type="button" class="preset-card glass-surface" data-ui-only="true">
+              <span class="preset-card__name">سراج</span>
+              <span class="preset-card__desc">سريع ومباشر</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- خيارات الصوت والتفاعل (شكلية فقط) -->
+        <div class="settings-group">
+          <div class="section-label">التحكم بالاستماع والتحدث</div>
+          <div class="list-card glass-surface">
+            <button type="button" class="list-row" data-ui-only="true">
+              <span class="list-row__content">
+                <span class="list-row__title">سرعة التحدث</span>
+                <span class="list-row__subtitle">السرعة الطبيعية للرد الصوتي</span>
+              </span>
+              <span class="pill-tag">1.0x</span>
+            </button>
+
+            <button type="button" class="list-row" data-ui-only="true">
+              <span class="list-row__content">
+                <span class="list-row__title">لغة الاستماع</span>
+                <span class="list-row__subtitle">التعرّف التلقائي على العربية والإنجليزية</span>
+              </span>
+              <span class="pill-tag">تلقائي (عربي)</span>
+            </button>
+
+            <div class="list-row list-row--static">
+              <span class="list-row__content">
+                <span class="list-row__title">المقاطعة التلقائية</span>
+                <span class="list-row__subtitle">يتوقف المساعد فور بدئك بالتحدث</span>
+              </span>
+              <label class="switch" aria-label="تفعيل المقاطعة التلقائية">
+                <input type="checkbox" checked data-ui-only="true" />
+                <span class="switch__track"></span>
+              </label>
+            </div>
+
+            <div class="list-row list-row--static">
+              <span class="list-row__content">
+                <span class="list-row__title">عزل الضوضاء المحيطة</span>
+                <span class="list-row__subtitle">تحسين وضوح الصوت في الأماكن المزدحمة</span>
+              </span>
+              <label class="switch" aria-label="عزل الضوضاء">
+                <input type="checkbox" checked data-ui-only="true" />
+                <span class="switch__track"></span>
+              </label>
+            </div>
+
+            <div class="list-row list-row--static">
+              <span class="list-row__content">
+                <span class="list-row__title">حفظ النص المكتوب بعد المكالمة</span>
+                <span class="list-row__subtitle">إضافة ملخص نصي تلقائيًا للمحادثة</span>
+              </span>
+              <label class="switch" aria-label="حفظ النص المكتوب">
+                <input type="checkbox" checked data-ui-only="true" />
+                <span class="switch__track"></span>
+              </label>
+            </div>
+          </div>
+        </div>
+      </main>
+    </section>
+
+    <!-- =========================================================
+         الشاشة 14: النص المكتوب أثناء المكالمة
+         ========================================================= -->
+    <section class="screen" id="screen-call-transcript" data-screen="call-transcript" aria-label="النص المكتوب أثناء المكالمة" hidden>
+      <header class="top-bar glass-surface">
+        <button type="button" class="icon-btn" data-nav="voice-call" aria-label="رجوع إلى شاشة المكالمة">
+          <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </button>
+        <div class="top-bar__center-stack">
+          <h1 class="top-bar__title">النص المكتوب</h1>
+          <span class="top-bar__sub">مكالمة نشطة • 00:18</span>
+        </div>
+        <button type="button" class="icon-btn" data-ui-only="true" aria-label="نسخ النص">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+          </svg>
+        </button>
+      </header>
+
+      <main class="screen-body transcript-feed">
+        <article class="transcript-item transcript-item--user glass-surface">
+          <div class="transcript-item__meta">
+            <strong>أنت</strong>
+            <span>00:03</span>
+          </div>
+          <p class="transcript-item__text">
+            محتاج أراجع خطوات المهمة قبل ما تبدأ، وتأكد عليّ قبل أي تعديل في الإعدادات.
+          </p>
+        </article>
+
+        <article class="transcript-item transcript-item--ai glass-surface">
+          <div class="transcript-item__meta">
+            <strong>المساعد</strong>
+            <span>00:08</span>
+          </div>
+          <p class="transcript-item__text">
+            تمام، سياسة التأكيد مضبوطة حاليًا على «دايمًا اسأل». سأعرض لك كل خطوة بوضوح وأنتظر موافقتك قبل تنفيذ أي إجراء على الهاتف.
+          </p>
+        </article>
+
+        <article class="transcript-item transcript-item--user glass-surface">
+          <div class="transcript-item__meta">
+            <strong>أنت</strong>
+            <span>00:14</span>
+          </div>
+          <p class="transcript-item__text">
+            ممتاز، اعرض لي حالة المهمة الحالية والملفات التي تم فحصها.
+          </p>
+        </article>
+
+        <article class="transcript-item transcript-item--ai transcript-item--live glass-surface">
+          <div class="transcript-item__meta">
+            <strong>المساعد</strong>
+            <span class="live-badge">يتحدث الآن</span>
+          </div>
+          <p class="transcript-item__text">
+            تم إنجاز 3 خطوات من أصل 4 حتى الآن، ويمكنك فتح شاشة تفاصيل المهمة لمراجعة الوقت والملفات مباشرة…
+          </p>
+        </article>
+      </main>
+
+      <!-- شريط تحكم مصغر أسفل شاشة النص المكتوب -->
+      <footer class="mini-call-bar glass-surface--elevated">
+        <button type="button" class="soft-btn" data-nav="voice-call">العودة للكرة الصوتية</button>
+        <div class="mini-call-bar__actions">
+          <button type="button" class="icon-btn" data-toggle-state="muted" aria-label="كتم الميكروفون">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+            </svg>
+          </button>
+          <button type="button" class="icon-btn icon-btn--danger" data-action="end-call" aria-label="إنهاء المكالمة">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7 2 2 0 0 1 1.72 2v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.42 19.42 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91"></path>
+              <line x1="23" y1="1" x2="1" y2="23"></line>
+            </svg>
+          </button>
+        </div>
+      </footer>
+    </section>
+
+    <!-- =========================================================
+         الشاشة 15: تنفيذ مهمة بخطوات
+         ========================================================= -->
+    <section class="screen" id="screen-task-run" data-screen="task-run" aria-label="تنفيذ مهمة بخطوات" hidden>
+      <header class="top-bar glass-surface">
+        <button type="button" class="icon-btn" data-nav="home" aria-label="رجوع إلى الرئيسية">
+          <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </button>
+        <h1 class="top-bar__title">تنفيذ المهمة</h1>
+        <button type="button" class="text-btn" data-nav="task-details">التفاصيل</button>
+      </header>
+
+      <main class="screen-body">
+        <!-- بطاقة التقدم الرئيسية -->
+        <div class="hero-card glass-surface">
+          <div class="task-hero__top">
+            <span class="pill-tag pill-tag--blue">قيد التنفيذ • 75%</span>
+            <button type="button" class="pill-tag pill-tag--amber" data-action="open-confirm-policy" id="task-policy-label">
+              دايمًا اسأل
+            </button>
+          </div>
+          <h2 class="hero-card__title">تنظيم ملفات المشروع وتوليد تقرير سريع</h2>
+          <p class="hero-card__desc">الخطوة 3 من 4 • الوقت المنقضي 00:42 ثانية</p>
+
+          <div class="progress-bar" role="progressbar" aria-valuenow="75" aria-valuemin="0" aria-valuemax="100">
+            <span class="progress-bar__fill" style="width: 75%;"></span>
+          </div>
+        </div>
+
+        <!-- قائمة خطوات التنفيذ -->
+        <div class="settings-group">
+          <div class="section-label">خطوات التنفيذ</div>
+          <ol class="steps-list">
+            <li class="step-card glass-surface step-card--done">
+              <span class="step-card__badge" aria-hidden="true">✓</span>
+              <div class="step-card__body">
+                <div class="step-card__head">
+                  <strong class="step-card__title">1. قراءة بنية المجلد وفحص الملفات</strong>
+                  <span class="step-card__time">00:06 ث</span>
+                </div>
+                <p class="step-card__desc">تمت قراءة 3 ملفات والتحقق من عدم وجود تعارضات.</p>
+              </div>
+            </li>
+
+            <li class="step-card glass-surface step-card--done">
+              <span class="step-card__badge" aria-hidden="true">✓</span>
+              <div class="step-card__body">
+                <div class="step-card__head">
+                  <strong class="step-card__title">2. استخراج الملخص وتنسيق العناصر</strong>
+                  <span class="step-card__time">00:18 ث</span>
+                </div>
+                <p class="step-card__desc">تم تجهيز مسودة التقرير باللغة العربية وترتيب الأولويات.</p>
+              </div>
+            </li>
+
+            <li class="step-card glass-surface step-card--active">
+              <span class="step-card__badge" aria-hidden="true">3</span>
+              <div class="step-card__body">
+                <div class="step-card__head">
+                  <strong class="step-card__title">3. التحقق قبل حفظ التعديلات النهائية</strong>
+                  <span class="step-card__time">جارٍ الآن</span>
+                </div>
+                <p class="step-card__desc">بانتظار مراجعة التغييرات وفق سياسة التأكيد النشطة.</p>
+
+                <!-- بطاقة موافقة مصغّرة داخل الخطوة (شكلية فقط) -->
+                <div class="inline-approval">
+                  <button type="button" class="primary-btn primary-btn--xs" data-ui-only="true">موافقة ومتابعة</button>
+                  <button type="button" class="soft-btn" data-ui-only="true">تخطي الخطوة</button>
+                </div>
+              </div>
+            </li>
+
+            <li class="step-card glass-surface step-card--pending">
+              <span class="step-card__badge" aria-hidden="true">4</span>
+              <div class="step-card__body">
+                <div class="step-card__head">
+                  <strong class="step-card__title">4. كتابة الملخص النهائي وإغلاق المهمة</strong>
+                  <span class="step-card__time">في الانتظار</span>
+                </div>
+                <p class="step-card__desc">حفظ النتيجة وإشعارك فور اكتمال التنفيذ.</p>
+              </div>
+            </li>
+          </ol>
+        </div>
+
+        <!-- أزرار الإجراءات السفلية -->
+        <div class="action-bar-grid">
+          <button type="button" class="primary-btn" data-nav="task-details">تفاصيل المهمة</button>
+          <button type="button" class="soft-btn" data-nav="terminal">فتح الطرفية</button>
+          <button type="button" class="soft-btn soft-btn--danger" data-ui-only="true">إيقاف مؤقت</button>
+        </div>
+      </main>
+    </section>
+
+    <!-- =========================================================
+         الشاشة 16: تفاصيل المهمة (الوقت / الخطوات / الملفات)
+         ========================================================= -->
+    <section class="screen" id="screen-task-details" data-screen="task-details" aria-label="تفاصيل المهمة" hidden>
+      <header class="top-bar glass-surface">
+        <button type="button" class="icon-btn" data-nav="task-run" aria-label="رجوع إلى تنفيذ المهمة">
+          <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </button>
+        <h1 class="top-bar__title">تفاصيل المهمة</h1>
+        <button type="button" class="icon-btn" data-nav="terminal" aria-label="عرض في الطرفية">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="4 17 10 11 4 5"></polyline>
+            <line x1="12" y1="19" x2="20" y2="19"></line>
+          </svg>
+        </button>
+      </header>
+
+      <main class="screen-body">
+        <!-- بطاقات الإحصائيات الثلاث: الوقت / الخطوات / الملفات -->
+        <div class="metrics-grid">
+          <div class="metric-card glass-surface">
+            <span class="metric-card__label">الوقت المستغرق</span>
+            <strong class="metric-card__value">00:42 ث</strong>
+            <span class="metric-card__sub">بداية 10:41 ص</span>
+          </div>
+
+          <div class="metric-card glass-surface">
+            <span class="metric-card__label">الخطوات</span>
+            <strong class="metric-card__value">3 / 4</strong>
+            <span class="metric-card__sub">1 خطوة متبقية</span>
+          </div>
+
+          <div class="metric-card glass-surface">
+            <span class="metric-card__label">الملفات</span>
+            <strong class="metric-card__value">3 ملفات</strong>
+            <span class="metric-card__sub">قراءة + تعديل</span>
+          </div>
+        </div>
+
+        <!-- ملخص التنفيذ والزمن -->
+        <div class="settings-group">
+          <div class="section-label">ملخص التنفيذ</div>
+          <div class="list-card glass-surface">
+            <div class="list-row list-row--static">
+              <span class="list-row__content">
+                <span class="list-row__title">النموذج المستخدم</span>
+                <span class="list-row__subtitle">نموذج برو 2.5 • تفكير متوسط</span>
+              </span>
+              <span class="pill-tag pill-tag--blue">نشط</span>
+            </div>
+
+            <div class="list-row list-row--static">
+              <span class="list-row__content">
+                <span class="list-row__title">حالة التحقق والأمان</span>
+                <span class="list-row__subtitle">تمت القراءة قبل الكتابة مع إخفاء الأسرار</span>
+              </span>
+              <span class="pill-tag pill-tag--green">آمن</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- الملفات المتأثرة (الأزرار شكلية فقط) -->
+        <div class="settings-group">
+          <div class="section-label">الملفات المتأثرة (3)</div>
+          <div class="list-card glass-surface">
+            <div class="list-row list-row--static">
+              <span class="list-row__icon list-row__icon--blue">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                  <polyline points="14 2 14 8 20 8"></polyline>
+                </svg>
+              </span>
+              <span class="list-row__content">
+                <span class="list-row__title mono-inline">daily-plan.md</span>
+                <span class="list-row__subtitle">قراءة • 4.2 كيلوبايت</span>
+              </span>
+              <button type="button" class="soft-btn" data-ui-only="true">معاينة</button>
+            </div>
+
+            <div class="list-row list-row--static">
+              <span class="list-row__icon list-row__icon--green">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                  <polyline points="14 2 14 8 20 8"></polyline>
+                </svg>
+              </span>
+              <span class="list-row__content">
+                <span class="list-row__title mono-inline">summary-report.md</span>
+                <span class="list-row__subtitle">إنشاء جديد • 2.8 كيلوبايت</span>
+              </span>
+              <button type="button" class="soft-btn" data-ui-only="true">معاينة</button>
+            </div>
+
+            <div class="list-row list-row--static">
+              <span class="list-row__icon list-row__icon--amber">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                  <polyline points="14 2 14 8 20 8"></polyline>
+                </svg>
+              </span>
+              <span class="list-row__content">
+                <span class="list-row__title mono-inline">tasks-config.json</span>
+                <span class="list-row__subtitle">تعديل معلق • بانتظار التأكيد</span>
+              </span>
+              <button type="button" class="soft-btn" data-ui-only="true">الفروقات</button>
+            </div>
+          </div>
+        </div>
+
+        <button type="button" class="primary-btn primary-btn--full" data-nav="terminal">
+          فتح سجل الأوامر في الطرفية
+        </button>
+      </main>
+    </section>
+
+    <!-- =========================================================
+         الشاشة 17: شاشة الطرفية
+         ========================================================= -->
+    <section class="screen screen--terminal" id="screen-terminal" data-screen="terminal" aria-label="شاشة الطرفية" hidden>
+      <header class="top-bar glass-surface">
+        <button type="button" class="icon-btn" data-back="home" aria-label="رجوع">
+          <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </button>
+        <div class="top-bar__center-stack">
+          <h1 class="top-bar__title">الطرفية</h1>
+          <span class="top-bar__sub">جلسة محلية • وضع القراءة الآمنة</span>
+        </div>
+        <button type="button" class="icon-btn" data-ui-only="true" aria-label="مسح الشاشة">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="3 6 5 6 21 6"></polyline>
+            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+            <path d="M10 11v6"></path>
+            <path d="M14 11v6"></path>
+          </svg>
+        </button>
+      </header>
+
+      <!-- شريط معلومات الجلسة -->
+      <div class="terminal-meta-bar">
+        <span class="status-dot-label status-dot-label--green">متصل</span>
+        <span class="terminal-meta-bar__sep">•</span>
+        <span class="mono-inline" dir="ltr">~/workspace</span>
+        <span class="terminal-meta-bar__sep">•</span>
+        <span>مهلة الأمر: 15ث</span>
+      </div>
+
+      <!-- نافذة مخرجات الطرفية -->
+      <main class="terminal-viewport" dir="ltr" aria-label="سجل أوامر الطرفية">
+        <div class="term-line term-line--muted"># Local Agent Shell • Safe Read-Before-Write Mode</div>
+
+        <div class="term-block">
+          <div class="term-cmd"><span class="term-prompt">agent@phone:~/workspace$</span> ls -la</div>
+          <div class="term-out">drwxr-xr-x  4 user staff   128 Dec 15 10:40 .</div>
+          <div class="term-out">-rw-r--r--  1 user staff  4312 Dec 15 10:41 daily-plan.md</div>
+          <div class="term-out">-rw-r--r--  1 user staff  2840 Dec 15 10:41 summary-report.md</div>
+          <div class="term-out">-rw-r--r--  1 user staff   614 Dec 15 10:41 tasks-config.json</div>
+        </div>
+
+        <div class="term-block">
+          <div class="term-cmd"><span class="term-prompt">agent@phone:~/workspace$</span> check-task --status</div>
+          <div class="term-out term-line--ok">[OK] Step 1/4: Workspace scan completed (6ms)</div>
+          <div class="term-out term-line--ok">[OK] Step 2/4: Summary generated -> summary-report.md</div>
+          <div class="term-out term-line--warn">[WAIT] Step 3/4: Awaiting user approval (Policy: Always Ask)</div>
+        </div>
+
+        <div class="term-block">
+          <div class="term-cmd"><span class="term-prompt">agent@phone:~/workspace$</span> <span class="term-cursor" aria-hidden="true"></span></div>
+        </div>
+      </main>
+
+      <!-- شريط أوامر سريعة وحقل إدخال شكلي فقط -->
+      <footer class="terminal-footer glass-surface">
+        <div class="terminal-chips" aria-label="أوامر سريعة">
+          <button type="button" class="term-chip" data-ui-only="true" dir="ltr">ls -la</button>
+          <button type="button" class="term-chip" data-ui-only="true" dir="ltr">git status</button>
+          <button type="button" class="term-chip" data-ui-only="true" dir="ltr">uptime</button>
+          <button type="button" class="term-chip" data-ui-only="true" dir="ltr">clear</button>
+        </div>
+
+        <div class="terminal-input-row">
+          <span class="term-input-prefix" dir="ltr">$</span>
+          <input
+            type="text"
+            class="terminal-input"
+            dir="ltr"
+            placeholder="اكتب أمرًا هنا (للعرض فقط)..."
+            data-ui-only="true"
+            readonly
+          />
+          <button type="button" class="primary-btn primary-btn--xs" data-ui-only="true">تشغيل</button>
+        </div>
+      </footer>
+    </section>
+
+    <!-- إشعار خفيف يظهر عند الضغط على الأزرار الشكلية فقط -->
+    <div class="ui-toast" id="ui-toast" role="status" aria-live="polite" hidden></div>
+  </div><!-- /#app-shell -->
+
+  <!-- تم ربط styles.css في <head> ضمن الجزء 1، وهنا ربط منطق الواجهة app.js -->
+  <script src="app.js"></script>
+</body>
+</html>

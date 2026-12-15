@@ -1,0 +1,487 @@
+/* =========================================================
+   الحالة العامة للواجهة (تُستخدم في الجزء 6أ وتكملتها في 6ب)
+   ========================================================= */
+const appState = {
+  currentScreen: "home",
+  previousScreen: "home",
+  model: "نموذج برو 2.5",
+  thinking: "تفكير متوسط",
+  policy: "دايمًا اسأل",
+  isMuted: false,
+  isSpeaker: true,
+  callSeconds: 18,
+  callTimerId: null,
+};
+
+const screens = document.querySelectorAll(".screen");
+const chatViewport = document.getElementById("chat-viewport");
+const welcomeState = document.getElementById("welcome-state");
+const chatMessages = document.getElementById("chat-messages");
+const chatForm = document.getElementById("chat-form");
+const chatInput = document.getElementById("chat-input");
+
+/* =========================================================
+   إدارة التنقل بين الشاشات والنوافذ المنبثقة
+   ========================================================= */
+function openOverlay(id) {
+  const el = document.getElementById(id);
+  if (el) el.hidden = false;
+}
+
+function closeOverlay(id) {
+  const el = document.getElementById(id);
+  if (el) el.hidden = true;
+}
+
+function navigateTo(targetName) {
+  const nextScreen = document.getElementById(`screen-${targetName}`);
+  if (!nextScreen) return;
+
+  if (appState.currentScreen !== targetName) {
+    appState.previousScreen = appState.currentScreen;
+    appState.currentScreen = targetName;
+  }
+
+  screens.forEach((screen) => {
+    const isTarget = screen === nextScreen;
+    screen.hidden = !isTarget;
+    screen.classList.toggle("screen--active", isTarget);
+  });
+
+  const body = nextScreen.querySelector(".screen-body");
+  if (body) body.scrollTop = 0;
+
+  if (typeof window.onScreenEntered === "function") {
+    window.onScreenEntered(targetName);
+  }
+}
+
+/* =========================================================
+   منطق المحادثة (إرسال، رد تجريبي، ومحادثة جديدة)
+   ========================================================= */
+function getNowTime() {
+  return new Date().toLocaleTimeString("ar-EG", {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+function appendMessage(role, text, metaText) {
+  const wrapper = document.createElement("div");
+  wrapper.className = `msg msg--${role}`;
+
+  const bubble = document.createElement("div");
+  bubble.className = "msg__bubble";
+  bubble.textContent = text;
+
+  const meta = document.createElement("div");
+  meta.className = "msg__meta";
+  meta.textContent = metaText;
+
+  wrapper.append(bubble, meta);
+  chatMessages.appendChild(wrapper);
+  chatViewport.scrollTop = chatViewport.scrollHeight;
+}
+
+function buildDemoReply(userText) {
+  if (userText.includes("مهمة") || userText.includes("خطوات")) {
+    return (
+      `تم استلام طلبك. سأجهّز خطة تنفيذ مرتبة خطوة بخطوة مع الالتزام بسياسة التأكيد الحالية («${appState.policy}»).\n` +
+      `يمكنك الضغط على «عرض مهمة تجريبية» بالأعلى لمعاينة شاشة الخطوات والتفاصيل.`
+    );
+  }
+
+  if (userText.includes("خطة") || userText.includes("يومي")) {
+    return (
+      "إليك ترتيب مقترح وسريع ليومك:\n" +
+      "1. إنهاء المهمة الأهم خلال أول 90 دقيقة.\n" +
+      "2. مراجعة الرسائل والملاحظات في وقت محدد.\n" +
+      "3. تخصيص 20 دقيقة آخر اليوم لتلخيص ما أُنجز وتجهيز الغد."
+    );
+  }
+
+  return (
+    `وصلت رسالتك: «${userText}».\n` +
+    `هذا رد تجريبي من الواجهة باستخدام (${appState.model} • ${appState.thinking}).`
+  );
+}
+
+function sendChatMessage(rawText) {
+  const text = rawText.trim();
+  if (!text) return;
+
+  if (welcomeState) welcomeState.hidden = true;
+  appendMessage("user", text, `أنت • ${getNowTime()}`);
+
+  chatInput.value = "";
+  chatInput.style.height = "auto";
+
+  setTimeout(() => {
+    const reply = buildDemoReply(text);
+    appendMessage("ai", reply, `${appState.model} • ${getNowTime()}`);
+  }, 420);
+}
+
+function startNewChat() {
+  chatMessages.innerHTML = "";
+  if (welcomeState) welcomeState.hidden = false;
+  chatInput.value = "";
+  chatInput.style.height = "auto";
+  navigateTo("home");
+  chatInput.focus();
+}
+
+/* =========================================================
+   أحداث المحادثة، التنقل، الشريط الجانبي، وقائمة الزائد
+   ========================================================= */
+chatForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  sendChatMessage(chatInput.value);
+});
+
+chatInput.addEventListener("input", () => {
+  chatInput.style.height = "auto";
+  chatInput.style.height = `${Math.min(chatInput.scrollHeight, 112)}px`;
+});
+
+chatInput.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey) {
+    e.preventDefault();
+    sendChatMessage(chatInput.value);
+  }
+});
+
+document.addEventListener("click", (e) => {
+  // إغلاق الشريط الجانبي أو اللوحة السفلية عند الضغط على الخلفية المعتمة
+  if (
+    e.target.classList.contains("drawer-backdrop") ||
+    e.target.classList.contains("sheet-backdrop")
+  ) {
+    e.target.hidden = true;
+    return;
+  }
+
+  const closeBtn = e.target.closest("[data-close-overlay]");
+  if (closeBtn) closeOverlay(closeBtn.dataset.closeOverlay);
+
+  const navBtn = e.target.closest("[data-nav]");
+  if (navBtn) {
+    navigateTo(navBtn.dataset.nav);
+    return;
+  }
+
+  const backBtn = e.target.closest("[data-back]");
+  if (backBtn) {
+    const fallback = backBtn.dataset.back || "home";
+    const dest =
+      appState.previousScreen && appState.previousScreen !== appState.currentScreen
+        ? appState.previousScreen
+        : fallback;
+    navigateTo(dest);
+    return;
+  }
+
+  const promptBtn = e.target.closest("[data-prompt]");
+  if (promptBtn) {
+    sendChatMessage(promptBtn.dataset.prompt);
+    return;
+  }
+
+  const actionBtn = e.target.closest("[data-action]");
+  if (!actionBtn) return;
+
+  const action = actionBtn.dataset.action;
+  if (action === "open-sidebar") openOverlay("drawer-sidebar");
+  else if (action === "open-plus-menu") openOverlay("sheet-plus-menu");
+  else if (action === "new-chat") startNewChat();
+});
+
+// [نهاية الجزء 6أ — سيستكمل الجزء 6ب اختيار النموذج ومستوى التفكير، شاشة التأكيد، والمكالمة الصوتية وإغلاق app.js]
+/* =========================================================
+   تحديث واجهة النموذج النشط ومستوى التفكير
+   ========================================================= */
+function syncModelUI() {
+  const topModel = document.getElementById("active-model-label");
+  const topThinking = document.getElementById("active-thinking-label");
+  const settingsSub = document.getElementById("settings-active-model-sub");
+  const modelsName = document.getElementById("models-screen-active-name");
+  const modelsThinking = document.getElementById("models-screen-active-thinking");
+
+  if (topModel) topModel.textContent = appState.model;
+  if (topThinking) topThinking.textContent = appState.thinking;
+  if (settingsSub) settingsSub.textContent = `${appState.model} • ${appState.thinking}`;
+  if (modelsName) modelsName.textContent = appState.model;
+  if (modelsThinking) modelsThinking.textContent = appState.thinking;
+
+  document.querySelectorAll("[data-select-model]").forEach((btn) => {
+    const selected = btn.dataset.selectModel === appState.model;
+    btn.classList.toggle("is-selected", selected);
+    btn.setAttribute("aria-checked", String(selected));
+  });
+
+  document.querySelectorAll("[data-select-thinking]").forEach((btn) => {
+    const selected = btn.dataset.selectThinking === appState.thinking;
+    btn.classList.toggle("is-selected", selected);
+    btn.setAttribute("aria-checked", String(selected));
+  });
+}
+
+/* =========================================================
+   تحديث واجهة سياسة تأكيد التحكم بالهاتف
+   (دايمًا اسأل / المهمة دي / دايمًا تخطي — حالة واجهة فقط)
+   ========================================================= */
+function syncPolicyUI() {
+  const homeLabel = document.getElementById("home-confirm-policy-label");
+  const plusLabel = document.getElementById("plus-confirm-policy-label");
+  const settingsSub = document.getElementById("settings-policy-sub");
+  const phoneLabel = document.getElementById("phone-control-policy-label");
+  const taskLabel = document.getElementById("task-policy-label");
+
+  if (homeLabel) homeLabel.textContent = appState.policy;
+  if (plusLabel) plusLabel.textContent = appState.policy;
+  if (settingsSub) settingsSub.textContent = `التأكيد: ${appState.policy}`;
+  if (phoneLabel) phoneLabel.textContent = appState.policy;
+  if (taskLabel) taskLabel.textContent = appState.policy;
+
+  document.querySelectorAll("[data-select-policy]").forEach((btn) => {
+    const selected = btn.dataset.selectPolicy === appState.policy;
+    btn.classList.toggle("is-selected", selected);
+    btn.setAttribute("aria-checked", String(selected));
+  });
+}
+
+/* =========================================================
+   أحداث فتح وتحديث اختيار النموذج، مستوى التفكير، وسياسة التأكيد
+   ========================================================= */
+document.addEventListener("click", (e) => {
+  const actionBtn = e.target.closest("[data-action]");
+  if (actionBtn) {
+    const action = actionBtn.dataset.action;
+    if (action === "open-model-picker") {
+      syncModelUI();
+      openOverlay("sheet-model-picker");
+      return;
+    }
+    if (action === "open-confirm-policy") {
+      closeOverlay("sheet-plus-menu");
+      syncPolicyUI();
+      openOverlay("modal-confirm-policy");
+      return;
+    }
+  }
+
+  const modelBtn = e.target.closest("[data-select-model]");
+  if (modelBtn) {
+    appState.model = modelBtn.dataset.selectModel;
+    syncModelUI();
+    return;
+  }
+
+  const thinkingBtn = e.target.closest("[data-select-thinking]");
+  if (thinkingBtn) {
+    appState.thinking = thinkingBtn.dataset.selectThinking;
+    syncModelUI();
+    return;
+  }
+
+  const policyBtn = e.target.closest("[data-select-policy]");
+  if (policyBtn) {
+    appState.policy = policyBtn.dataset.selectPolicy;
+    syncPolicyUI();
+  }
+});
+
+syncModelUI();
+syncPolicyUI();
+
+// [نهاية الجزء 6ب-1 — سيستكمل الجزء 6ب-2 منطق المكالمة الصوتية وإشعار الأزرار الشكلية وإغلاق app.js]
+/* =========================================================
+   واجهة المكالمة الصوتية (المؤقّت + كتم / سماعة / إنهاء)
+   ========================================================= */
+const voiceTimerEl = document.getElementById("voice-call-timer");
+const voiceOrbWrap = document.getElementById("voice-orb-wrap");
+const voiceStatusLabel = document.getElementById("voice-status-label");
+const transcriptSubEl = document.querySelector("#screen-call-transcript .top-bar__sub");
+
+function formatCallTime(totalSeconds) {
+  const mins = String(Math.floor(totalSeconds / 60)).padStart(2, "0");
+  const secs = String(totalSeconds % 60).padStart(2, "0");
+  return `${mins}:${secs}`;
+}
+
+function updateCallTimerUI() {
+  const formatted = formatCallTime(appState.callSeconds);
+  if (voiceTimerEl) voiceTimerEl.textContent = formatted;
+  if (transcriptSubEl) transcriptSubEl.textContent = `مكالمة نشطة • ${formatted}`;
+}
+
+function startCallTimer() {
+  if (appState.callTimerId) return;
+  updateCallTimerUI();
+  appState.callTimerId = setInterval(() => {
+    appState.callSeconds += 1;
+    updateCallTimerUI();
+  }, 1000);
+}
+
+function stopCallTimer(reset = false) {
+  if (appState.callTimerId) {
+    clearInterval(appState.callTimerId);
+    appState.callTimerId = null;
+  }
+  if (reset) {
+    appState.callSeconds = 0;
+    updateCallTimerUI();
+  }
+}
+
+function syncVoiceCallUI() {
+  if (voiceOrbWrap) {
+    voiceOrbWrap.classList.toggle("is-muted", appState.isMuted);
+  }
+  if (voiceStatusLabel) {
+    voiceStatusLabel.textContent = appState.isMuted
+      ? "الميكروفون مكتوم"
+      : "جارٍ الاستماع إليك...";
+  }
+
+  document.querySelectorAll('[data-toggle-state="muted"]').forEach((btn) => {
+    btn.classList.toggle("is-active", appState.isMuted);
+    btn.setAttribute("aria-pressed", String(appState.isMuted));
+  });
+
+  document.querySelectorAll('[data-toggle-state="speaker"]').forEach((btn) => {
+    btn.classList.toggle("is-active", appState.isSpeaker);
+    btn.setAttribute("aria-pressed", String(appState.isSpeaker));
+  });
+}
+
+function endVoiceCall() {
+  stopCallTimer(true);
+  appState.isMuted = false;
+  appState.isSpeaker = true;
+  syncVoiceCallUI();
+  navigateTo("home");
+}
+
+window.onScreenEntered = (screenName) => {
+  const inCallFlow =
+    screenName === "voice-call" ||
+    screenName === "call-transcript" ||
+    screenName === "call-settings";
+
+  if (screenName === "voice-call") {
+    syncVoiceCallUI();
+    startCallTimer();
+  } else if (!inCallFlow) {
+    stopCallTimer(false);
+  }
+};
+
+document.addEventListener("click", (e) => {
+  const toggleBtn = e.target.closest("[data-toggle-state]");
+  if (toggleBtn) {
+    const kind = toggleBtn.dataset.toggleState;
+    if (kind === "muted") appState.isMuted = !appState.isMuted;
+    if (kind === "speaker") appState.isSpeaker = !appState.isSpeaker;
+    syncVoiceCallUI();
+    return;
+  }
+
+  const endBtn = e.target.closest('[data-action="end-call"]');
+  if (endBtn) endVoiceCall();
+});
+
+syncVoiceCallUI();
+updateCallTimerUI();
+
+// [نهاية الجزء 6ب-2 — سيستكمل الجزء الأخير إشعار الأزرار الشكلية ومفاتيح الاختصار وإغلاق app.js]
+/* =========================================================
+   مزامنة واجهة تنفيذ المهمة وتفاصيلها + الطرفية (شكل فقط)
+   ========================================================= */
+const uiToastEl = document.getElementById("ui-toast");
+let toastTimerId = null;
+
+function showUiOnlyToast(message = "عنصر شكلي للعرض فقط") {
+  if (!uiToastEl) return;
+  uiToastEl.textContent = message;
+  uiToastEl.hidden = false;
+  clearTimeout(toastTimerId);
+  toastTimerId = setTimeout(() => {
+    uiToastEl.hidden = true;
+  }, 1600);
+}
+
+function syncTaskScreensUI() {
+  const detailsModelSub = document.querySelector(
+    "#screen-task-details .list-card .list-row__subtitle"
+  );
+  if (detailsModelSub) {
+    detailsModelSub.textContent = `${appState.model} • ${appState.thinking}`;
+  }
+
+  const taskPolicyBadge = document.getElementById("task-policy-label");
+  if (taskPolicyBadge) {
+    taskPolicyBadge.textContent = appState.policy;
+  }
+
+  const termViewport = document.querySelector("#screen-terminal .terminal-viewport");
+  if (termViewport) {
+    termViewport.scrollTop = termViewport.scrollHeight;
+  }
+}
+
+/* توسيع معالج الدخول للشاشات دون إلغاء منطق المكالمة في الجزء 6ب-2 */
+const prevOnScreenEntered = window.onScreenEntered;
+window.onScreenEntered = (screenName) => {
+  if (typeof prevOnScreenEntered === "function") {
+    prevOnScreenEntered(screenName);
+  }
+  if (
+    screenName === "task-run" ||
+    screenName === "task-details" ||
+    screenName === "terminal"
+  ) {
+    syncTaskScreensUI();
+  }
+};
+
+/* إبقاء أزرار الطرفية وباقي الأزرار الشكلية بدون تنفيذ فعلي */
+document.addEventListener("click", (e) => {
+  const uiOnlyEl = e.target.closest('[data-ui-only="true"]');
+  if (!uiOnlyEl) return;
+
+  if (uiOnlyEl.tagName === "INPUT" && uiOnlyEl.type === "checkbox") {
+    showUiOnlyToast("مفتاح شكلي للعرض فقط");
+    return;
+  }
+
+  e.preventDefault();
+  const inTerminal = Boolean(uiOnlyEl.closest("#screen-terminal"));
+  showUiOnlyToast(inTerminal ? "الطرفية للعرض الشكلي فقط" : "زر شكلي للعرض فقط");
+});
+
+/* إغلاق أي نافذة أو قائمة مفتوحة بزر Escape */
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape") return;
+  ["drawer-sidebar", "sheet-plus-menu", "sheet-model-picker", "modal-confirm-policy"].forEach(
+    (id) => closeOverlay(id)
+  );
+});
+
+/* =========================================================
+   تهيئة التطبيق عند التحميل
+   ========================================================= */
+function initApp() {
+  syncModelUI();
+  syncPolicyUI();
+  syncVoiceCallUI();
+  syncTaskScreensUI();
+  navigateTo("home");
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", initApp);
+} else {
+  initApp();
+}

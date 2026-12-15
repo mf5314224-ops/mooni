@@ -878,3 +878,134 @@ document.addEventListener("click", (e) => {
     setActiveHistoryItem(null);
   }
 });
+
+/* =========================================================
+   تشغيل بطاقة ونافذة «حساب المستخدم» (تعديل + حفظ في localStorage)
+   ========================================================= */
+const ACCOUNT_STORAGE_KEY = "mooni_user_account";
+const VALID_ACCOUNT_MODES = ["محلي فقط", "سحابي فقط", "محلي + سحابي"];
+const DEFAULT_ACCOUNT = {
+  name: "حساب المستخدم",
+  mode: "محلي + سحابي",
+};
+
+function readSavedAccount() {
+  try {
+    const raw = localStorage.getItem(ACCOUNT_STORAGE_KEY);
+    if (!raw) return { ...DEFAULT_ACCOUNT };
+    const parsed = JSON.parse(raw);
+    const name =
+      typeof parsed.name === "string" && parsed.name.trim()
+        ? parsed.name.trim()
+        : DEFAULT_ACCOUNT.name;
+    const mode = VALID_ACCOUNT_MODES.includes(parsed.mode)
+      ? parsed.mode
+      : DEFAULT_ACCOUNT.mode;
+    return { name, mode };
+  } catch (_) {
+    return { ...DEFAULT_ACCOUNT };
+  }
+}
+
+function saveAccount(account) {
+  try {
+    localStorage.setItem(ACCOUNT_STORAGE_KEY, JSON.stringify(account));
+  } catch (_) {
+    // تجاهل الخطأ إذا كان التخزين المحلي غير متاح
+  }
+}
+
+function getAvatarLetter(name) {
+  const clean = (name || "").trim();
+  return clean ? Array.from(clean)[0] : "ح";
+}
+
+appState.account = readSavedAccount();
+let draftAccountMode = appState.account.mode;
+
+const accountForm = document.getElementById("account-form");
+const accountNameInput = document.getElementById("account-name-input");
+const accountModalAvatar = document.getElementById("account-modal-avatar");
+const sidebarUserAvatar = document.getElementById("sidebar-user-avatar");
+const sidebarUserName = document.getElementById("sidebar-user-name");
+const sidebarUserMode = document.getElementById("sidebar-user-mode");
+
+function syncAccountCardUI() {
+  const { name, mode } = appState.account;
+  const letter = getAvatarLetter(name);
+
+  if (sidebarUserAvatar) sidebarUserAvatar.textContent = letter;
+  if (sidebarUserName) sidebarUserName.textContent = name;
+  if (sidebarUserMode) sidebarUserMode.textContent = `الوضع: ${mode}`;
+}
+
+function syncAccountModalModes(selectedMode) {
+  document.querySelectorAll("[data-account-mode]").forEach((btn) => {
+    const isSelected = btn.dataset.accountMode === selectedMode;
+    btn.classList.toggle("is-selected", isSelected);
+    btn.setAttribute("aria-checked", String(isSelected));
+  });
+}
+
+function openAccountModal() {
+  draftAccountMode = appState.account.mode;
+  if (accountNameInput) accountNameInput.value = appState.account.name;
+  if (accountModalAvatar) {
+    accountModalAvatar.textContent = getAvatarLetter(appState.account.name);
+  }
+  syncAccountModalModes(draftAccountMode);
+  openOverlay("modal-user-account");
+  if (accountNameInput) accountNameInput.focus();
+}
+
+if (accountNameInput) {
+  accountNameInput.addEventListener("input", () => {
+    if (accountModalAvatar) {
+      accountModalAvatar.textContent = getAvatarLetter(
+        accountNameInput.value || DEFAULT_ACCOUNT.name
+      );
+    }
+  });
+}
+
+if (accountForm) {
+  accountForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const nextName =
+      (accountNameInput ? accountNameInput.value : "").trim() ||
+      DEFAULT_ACCOUNT.name;
+    const nextMode = VALID_ACCOUNT_MODES.includes(draftAccountMode)
+      ? draftAccountMode
+      : DEFAULT_ACCOUNT.mode;
+
+    appState.account = { name: nextName, mode: nextMode };
+    saveAccount(appState.account);
+    syncAccountCardUI();
+    closeOverlay("modal-user-account");
+    showUiOnlyToast("تم حفظ بيانات الحساب");
+  });
+}
+
+document.addEventListener("click", (e) => {
+  const openBtn = e.target.closest(
+    '#btn-open-account, [data-action="open-account"]'
+  );
+  if (openBtn) {
+    openAccountModal();
+    return;
+  }
+
+  const modeBtn = e.target.closest("[data-account-mode]");
+  if (modeBtn) {
+    draftAccountMode = modeBtn.dataset.accountMode;
+    syncAccountModalModes(draftAccountMode);
+  }
+});
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    closeOverlay("modal-user-account");
+  }
+});
+
+syncAccountCardUI();

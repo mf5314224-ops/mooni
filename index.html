@@ -396,13 +396,13 @@
           </nav>
         </div>
 
-        <!-- بطاقة المستخدم السفلية (شكلية فقط) -->
+        <!-- بطاقة المستخدم السفلية -->
         <div class="drawer-footer">
-          <button type="button" class="user-card" data-ui-only="true">
-            <span class="user-card__avatar">م</span>
+          <button type="button" class="user-card" id="btn-open-account" data-action="open-account" aria-label="إعدادات حساب المستخدم">
+            <span class="user-card__avatar" id="sidebar-user-avatar">ح</span>
             <span class="user-card__info">
-              <strong class="user-card__name">حساب المستخدم</strong>
-              <span class="user-card__plan">الوضع المحلي + السحابي</span>
+              <strong class="user-card__name" id="sidebar-user-name">حساب المستخدم</strong>
+              <span class="user-card__plan" id="sidebar-user-mode">الوضع: محلي + سحابي</span>
             </span>
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
               <circle cx="12" cy="12" r="1"></circle>
@@ -2008,6 +2008,61 @@
             إغلاق
           </button>
         </div>
+      </div>
+    </div>
+
+    <!-- نافذة حساب المستخدم -->
+    <div class="sheet-backdrop sheet-backdrop--center" id="modal-user-account" role="dialog" aria-modal="true" aria-labelledby="user-account-title" hidden>
+      <div class="confirm-modal account-modal glass-surface--elevated">
+        <div class="confirm-modal__header">
+          <span class="account-modal__avatar" id="account-modal-avatar" aria-hidden="true">ح</span>
+          <div class="confirm-modal__titles">
+            <h2 class="sheet-title" id="user-account-title">حساب المستخدم</h2>
+            <p class="confirm-modal__subtitle">عدّل اسمك واختر وضع التشغيل المفضّل</p>
+          </div>
+          <button type="button" class="icon-btn icon-btn--sm" data-close-overlay="modal-user-account" aria-label="إغلاق">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <form class="account-form" id="account-form" autocomplete="off">
+          <div class="account-field">
+            <label class="account-label" for="account-name-input">الاسم</label>
+            <input
+              type="text"
+              id="account-name-input"
+              class="account-input"
+              maxlength="40"
+              placeholder="اكتب اسمك هنا..."
+            />
+          </div>
+
+          <div class="account-field">
+            <span class="account-label">وضع التشغيل</span>
+            <div class="segmented-control account-modes" role="radiogroup" aria-label="اختيار وضع التشغيل">
+              <button type="button" class="segmented-control__item" data-account-mode="محلي فقط" aria-checked="false">
+                <span class="segmented-control__label">محلي فقط</span>
+                <span class="segmented-control__sub">على الجهاز</span>
+              </button>
+              <button type="button" class="segmented-control__item" data-account-mode="سحابي فقط" aria-checked="false">
+                <span class="segmented-control__label">سحابي فقط</span>
+                <span class="segmented-control__sub">عبر الإنترنت</span>
+              </button>
+              <button type="button" class="segmented-control__item is-selected" data-account-mode="محلي + سحابي" aria-checked="true">
+                <span class="segmented-control__label">محلي + سحابي</span>
+                <span class="segmented-control__sub">الوضع المرن</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="account-modal__actions">
+            <button type="submit" class="primary-btn" id="btn-save-account">حفظ</button>
+            <button type="button" class="soft-btn" data-close-overlay="modal-user-account">إلغاء</button>
+          </div>
+        </form>
       </div>
     </div>
 

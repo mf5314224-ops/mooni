@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">mooni</string>
+    <string name="accessibility_service_description">خدمة إمكانية الوصول لتطبيق mooni لقراءة عناصر الشاشة وتنفيذ اللمس أو الكتابة بعد موافقتك.</string>
+</resources>

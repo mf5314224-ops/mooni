@@ -4752,3 +4752,90 @@ document.addEventListener("click", async (e) => {
 });
 
 syncSearchAndCopyUI();
+
+/* =========================================================
+   تشغيل شريط التنقل السفلي الثابت (4 تبويبات رئيسية)
+   ========================================================= */
+const BOTTOM_NAV_MAIN_SCREENS = ["home", "task-run", "phone-control", "settings"];
+
+const BOTTOM_NAV_LABELS = {
+  home: { ar: "المحادثة", en: "Chat" },
+  "task-run": { ar: "المهام", en: "Tasks" },
+  "phone-control": { ar: "الأجهزة", en: "Devices" },
+  settings: { ar: "الإعدادات", en: "Settings" },
+};
+
+const appShellEl = document.getElementById("app-shell") || document.querySelector(".app-shell");
+const bottomNavEl = document.getElementById("bottom-nav");
+
+function getCurrentVisibleScreenId() {
+  if (appState && typeof appState.currentScreen === "string" && appState.currentScreen) {
+    return appState.currentScreen;
+  }
+  const activeScreen = document.querySelector(".screen.is-active, .screen:not([hidden])");
+  if (activeScreen && activeScreen.id && activeScreen.id.startsWith("screen-")) {
+    return activeScreen.id.slice("screen-".length);
+  }
+  return "home";
+}
+
+function syncBottomNavUI() {
+  if (!bottomNavEl) return;
+
+  const isEn = appState.lang === "en";
+  const currentId = getCurrentVisibleScreenId();
+  const shouldShow = BOTTOM_NAV_MAIN_SCREENS.includes(currentId);
+
+  bottomNavEl.hidden = !shouldShow;
+  bottomNavEl.setAttribute("aria-label", isEn ? "Main Navigation" : "التنقل الرئيسي");
+
+  if (appShellEl) {
+    appShellEl.classList.toggle("has-bottom-nav", shouldShow);
+  }
+
+  bottomNavEl.querySelectorAll("[data-bottom-tab]").forEach((btn) => {
+    const tabScreen = btn.dataset.bottomTab;
+    const isActive = shouldShow && tabScreen === currentId;
+    const meta = BOTTOM_NAV_LABELS[tabScreen];
+
+    btn.classList.toggle("is-active", isActive);
+    btn.setAttribute("aria-current", isActive ? "page" : "false");
+
+    const labelEl = btn.querySelector(".bottom-nav__label");
+    if (labelEl && meta) {
+      labelEl.textContent = isEn ? meta.en : meta.ar;
+    }
+  });
+}
+
+document.addEventListener("click", (e) => {
+  const tabBtn = e.target.closest("[data-bottom-tab]");
+  if (tabBtn) {
+    const targetScreen = tabBtn.dataset.bottomTab;
+    if (!BOTTOM_NAV_MAIN_SCREENS.includes(targetScreen)) return;
+    if (getCurrentVisibleScreenId() !== targetScreen) {
+      navigateTo(targetScreen);
+    }
+    syncBottomNavUI();
+    return;
+  }
+
+  const langBtn = e.target.closest('#btn-toggle-lang, [data-action="toggle-lang"]');
+  if (langBtn) {
+    syncBottomNavUI();
+  }
+});
+
+// مراقبة تغيّر الشاشة تلقائيًا عند التنقل من أي زر أو شريط جانبي أو زر رجوع
+const screenVisibilityObserver = new MutationObserver(() => {
+  syncBottomNavUI();
+});
+
+document.querySelectorAll(".screen").forEach((screenEl) => {
+  screenVisibilityObserver.observe(screenEl, {
+    attributes: true,
+    attributeFilter: ["class", "hidden"],
+  });
+});
+
+syncBottomNavUI();

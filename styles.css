@@ -3487,3 +3487,94 @@ input:focus-visible {
 [data-theme="light"] .history-empty {
   background: rgba(15, 23, 42, 0.03);
 }
+
+/* =========================================================
+   شريط التنقل السفلي الثابت (4 تبويبات رئيسية — داكن/فاتح + RTL/LTR)
+   ========================================================= */
+:root {
+  --bottom-nav-height: 66px;
+}
+
+.bottom-nav {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 15;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  align-items: center;
+  gap: 4px;
+  min-height: var(--bottom-nav-height);
+  padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+  background: var(--glass-bg-elevated);
+  border-top: 1px solid var(--glass-border-strong);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.24);
+}
+
+.bottom-nav[hidden] {
+  display: none;
+}
+
+.bottom-nav__item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 50px;
+  padding: 6px 4px;
+  border-radius: var(--radius-md);
+  color: var(--text-muted);
+  background: transparent;
+  border: 1px solid transparent;
+  transition: color 0.16s ease, background 0.16s ease, border-color 0.16s ease, transform 0.14s ease;
+}
+
+.bottom-nav__item:active {
+  transform: scale(0.95);
+}
+
+.bottom-nav__item.is-active {
+  color: var(--accent-blue);
+  background: var(--accent-blue-soft);
+  border-color: rgba(91, 155, 255, 0.28);
+}
+
+.bottom-nav__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 0;
+}
+
+.bottom-nav__label {
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+/* إفساح مساحة للشريط السفلي في الشاشات الرئيسية الأربعة حتى لا يغطي خانة الكتابة أو الأزرار السفلية */
+.app-shell.has-bottom-nav #screen-home,
+.app-shell.has-bottom-nav #screen-task-run,
+.app-shell.has-bottom-nav #screen-phone-control,
+.app-shell.has-bottom-nav #screen-settings {
+  padding-bottom: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom, 0px));
+}
+
+.app-shell.has-bottom-nav .ui-toast {
+  bottom: calc(var(--bottom-nav-height) + 84px);
+}
+
+[data-theme="light"] .bottom-nav {
+  background: rgba(255, 255, 255, 0.92);
+  border-top-color: rgba(15, 23, 42, 0.1);
+  box-shadow: 0 -6px 20px rgba(15, 23, 42, 0.08);
+}
+
+[data-theme="light"] .bottom-nav__item.is-active {
+  border-color: rgba(37, 99, 235, 0.24);
+}

@@ -280,6 +280,38 @@
          الشريط الجانبي (Drawer Sidebar)
          ========================================================= -->
     <!-- شريط التنقل السفلي الثابت (يظهر في الشاشات الرئيسية الأربعة فقط) -->
+    <!-- شاشة مؤقتة موحدة للأقسام القادمة (الوكلاء / الذاكرة والملفات / سجل التدقيق) -->
+    <section class="screen" id="screen-coming-soon" hidden aria-labelledby="coming-soon-top-title">
+      <header class="top-bar glass-surface">
+        <button type="button" class="icon-btn coming-soon-back-btn" id="btn-coming-soon-back" data-action="coming-soon-back" aria-label="رجوع">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </button>
+        <div class="top-bar__center">
+          <h1 class="top-bar__title" id="coming-soon-top-title">قريبًا</h1>
+        </div>
+        <span class="top-bar__spacer" aria-hidden="true"></span>
+      </header>
+
+      <main class="screen-body">
+        <div class="hero-card glass-surface coming-soon-card">
+          <span class="coming-soon-card__icon" id="coming-soon-icon" aria-hidden="true"></span>
+          <span class="pill-tag pill-tag--purple" id="coming-soon-badge">قريبًا • خطوة قادمة</span>
+          <h2 class="hero-card__title" id="coming-soon-heading">الوكلاء</h2>
+          <p class="hero-card__desc" id="coming-soon-desc"></p>
+
+          <div class="provider-note coming-soon-card__note" id="coming-soon-note">
+            ملحوظة: هذا القسم شاشة مؤقتة حاليًا وسيتم تفعيله بالكامل في خطوة قادمة من مخطط التطوير.
+          </div>
+
+          <button type="button" class="primary-btn primary-btn--full" id="btn-coming-soon-return" data-action="coming-soon-back">
+            العودة
+          </button>
+        </div>
+      </main>
+    </section>
+
     <nav class="bottom-nav glass-surface" id="bottom-nav" aria-label="التنقل الرئيسي">
       <button type="button" class="bottom-nav__item is-active" data-bottom-tab="home" aria-current="page">
         <span class="bottom-nav__icon" aria-hidden="true">
@@ -339,139 +371,241 @@
             </svg>
           </button>
         </div>
+<!-- جسم القائمة الجانبية القابل للتمرير (6 أقسام وظيفية) -->
+        <div class="drawer-scroll" id="drawer-scroll">
+          <!-- 1. المحادثات -->
+          <div class="drawer-section">
+            <div class="drawer-section-label" id="drawer-label-chats">المحادثات</div>
 
-        <!-- شريط البحث (شكلي فقط) وزر المحادثة الجديدة (يعمل) -->
-        <div class="drawer-actions">
-          <div class="search-field">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="11" cy="11" r="8"></circle>
-              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-            </svg>
-            <input
-              type="text"
-              id="sidebar-chat-search"
-              class="search-field__input"
-              placeholder="بحث في المحادثات..."
-              autocomplete="off"
-              aria-label="بحث في المحادثات"
-            />
-            <button
-              type="button"
-              class="search-field__clear"
-              id="btn-clear-chat-search"
-              aria-label="مسح البحث"
-              hidden
-            >✕</button>
-          </div>
+            <div class="drawer-actions">
+              <div class="search-field">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="11" cy="11" r="8"></circle>
+                  <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <input
+                  type="text"
+                  id="sidebar-chat-search"
+                  class="search-field__input"
+                  placeholder="بحث في المحادثات..."
+                  autocomplete="off"
+                  aria-label="بحث في المحادثات"
+                />
+                <button
+                  type="button"
+                  class="search-field__clear"
+                  id="btn-clear-chat-search"
+                  aria-label="مسح البحث"
+                  hidden
+                >✕</button>
+              </div>
 
-          <button type="button" class="primary-btn primary-btn--full" data-action="new-chat" data-close-overlay="drawer-sidebar">
-            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
-              <line x1="12" y1="5" x2="12" y2="19"></line>
-              <line x1="5" y1="12" x2="19" y2="12"></line>
-            </svg>
-            <span>محادثة جديدة</span>
-          </button>
-        </div>
+              <button type="button" class="primary-btn primary-btn--full" data-action="new-chat" data-close-overlay="drawer-sidebar">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                  <line x1="12" y1="5" x2="12" y2="19"></line>
+                  <line x1="5" y1="12" x2="19" y2="12"></line>
+                </svg>
+                <span>محادثة جديدة</span>
+              </button>
+            </div>
 
-        <!-- سجل المحادثات الأخيرة (شكلي فقط) -->
-        <div class="drawer-section">
-          <div class="section-label">المحادثات الأخيرة</div>
-          <div class="chat-history-list" id="chat-history-list">
-            <button type="button" class="history-item" data-history-id="daily-plan" aria-current="false">
-              <span class="history-item__title">ترتيب مهام اليوم والأولويات</span>
-              <span class="history-item__meta">الآن</span>
-            </button>
-            <button type="button" class="history-item" data-history-id="phone-control" aria-current="false">
-              <span class="history-item__title">مراجعة إعدادات التحكم بالهاتف</span>
-              <span class="history-item__meta">منذ ساعتين</span>
-            </button>
-            <button type="button" class="history-item" data-history-id="models-compare" aria-current="false">
-              <span class="history-item__title">مقارنة النماذج المحلية والسحابية</span>
-              <span class="history-item__meta">أمس</span>
-            </button>
-            <button type="button" class="history-item" data-history-id="voice-summary" aria-current="false">
-              <span class="history-item__title">ملخص مكالمة صوتية قصيرة</span>
-              <span class="history-item__meta">الأسبوع الماضي</span>
-            </button>
-          </div>
+            <div class="chat-history-list" id="chat-history-list">
+              <button type="button" class="history-item" data-history-id="daily-plan" aria-current="false">
+                <span class="history-item__title">ترتيب مهام اليوم والأولويات</span>
+                <span class="history-item__meta">الآن</span>
+              </button>
+              <button type="button" class="history-item" data-history-id="phone-control" aria-current="false">
+                <span class="history-item__title">مراجعة إعدادات التحكم بالهاتف</span>
+                <span class="history-item__meta">منذ ساعتين</span>
+              </button>
+              <button type="button" class="history-item" data-history-id="models-compare" aria-current="false">
+                <span class="history-item__title">مقارنة النماذج المحلية والسحابية</span>
+                <span class="history-item__meta">أمس</span>
+              </button>
+              <button type="button" class="history-item" data-history-id="voice-summary" aria-current="false">
+                <span class="history-item__title">ملخص مكالمة صوتية قصيرة</span>
+                <span class="history-item__meta">الأسبوع الماضي</span>
+              </button>
+            </div>
+
             <div class="history-empty" id="chat-history-empty" role="status" aria-live="polite" hidden>
-            لا توجد محادثات مطابقة لبحثك.
+              لا توجد محادثات مطابقة لبحثك.
+            </div>
+          </div>
+
+          <!-- 2. الوكلاء -->
+          <div class="drawer-section">
+            <div class="drawer-section-label" id="drawer-label-agents">الوكلاء</div>
+            <nav class="drawer-nav" aria-label="الوكلاء">
+              <button type="button" class="drawer-nav__item" id="drawer-item-agents" data-coming-soon="agents">
+                <span class="drawer-nav__icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="4" y="8" width="16" height="12" rx="3"></rect>
+                    <path d="M12 2v6"></path>
+                    <circle cx="9" cy="14" r="1"></circle>
+                    <circle cx="15" cy="14" r="1"></circle>
+                  </svg>
+                </span>
+                <span class="drawer-nav__text">الوكلاء</span>
+                <span class="drawer-nav__soon" data-soon-pill>قريبًا</span>
+              </button>
+
+              <button type="button" class="drawer-nav__item" data-nav="models" data-close-overlay="drawer-sidebar">
+                <span class="drawer-nav__icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="4" y="4" width="16" height="16" rx="2"></rect>
+                    <rect x="9" y="9" width="6" height="6"></rect>
+                    <line x1="9" y1="1" x2="9" y2="4"></line>
+                    <line x1="15" y1="1" x2="15" y2="4"></line>
+                    <line x1="9" y1="20" x2="9" y2="23"></line>
+                    <line x1="15" y1="20" x2="15" y2="23"></line>
+                  </svg>
+                </span>
+                <span class="drawer-nav__text">النماذج</span>
+              </button>
+
+              <button type="button" class="drawer-nav__item" data-nav="task-run" data-close-overlay="drawer-sidebar">
+                <span class="drawer-nav__icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M9 11l3 3L22 4"></path>
+                    <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+                  </svg>
+                </span>
+                <span class="drawer-nav__text">تنفيذ المهمة</span>
+              </button>
+            </nav>
+          </div>
+
+          <!-- 3. الأدوات والإضافات -->
+          <div class="drawer-section">
+            <div class="drawer-section-label" id="drawer-label-tools">الأدوات والإضافات</div>
+            <nav class="drawer-nav" aria-label="الأدوات والإضافات">
+              <button type="button" class="drawer-nav__item" id="sidebar-nav-extensions" data-nav="extensions" data-close-overlay="drawer-sidebar">
+                <span class="drawer-nav__icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path>
+                  </svg>
+                </span>
+                <span class="drawer-nav__text" id="sidebar-extensions-label">الإضافات</span>
+                <span class="drawer-nav__badge" id="sidebar-extensions-badge">4</span>
+              </button>
+
+              <button type="button" class="drawer-nav__item" data-nav="terminal" data-close-overlay="drawer-sidebar">
+                <span class="drawer-nav__icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="4 17 10 11 4 5"></polyline>
+                    <line x1="12" y1="19" x2="20" y2="19"></line>
+                  </svg>
+                </span>
+                <span class="drawer-nav__text">الطرفية</span>
+              </button>
+
+              <button type="button" class="drawer-nav__item" id="drawer-item-web-search" data-nav="web-search" data-close-overlay="drawer-sidebar">
+                <span class="drawer-nav__icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <line x1="2" y1="12" x2="22" y2="12"></line>
+                    <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+                  </svg>
+                </span>
+                <span class="drawer-nav__text">بحث الويب</span>
+              </button>
+            </nav>
+          </div>
+
+          <!-- 4. الذاكرة والملفات -->
+          <div class="drawer-section">
+            <div class="drawer-section-label" id="drawer-label-memory">الذاكرة والملفات</div>
+            <nav class="drawer-nav" aria-label="الذاكرة والملفات">
+              <button type="button" class="drawer-nav__item" id="drawer-item-memory" data-coming-soon="memory">
+                <span class="drawer-nav__icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+                  </svg>
+                </span>
+                <span class="drawer-nav__text">الذاكرة والملفات</span>
+                <span class="drawer-nav__soon" data-soon-pill>قريبًا</span>
+              </button>
+            </nav>
+          </div>
+
+          <!-- 5. النشاط والأمان -->
+          <div class="drawer-section">
+            <div class="drawer-section-label" id="drawer-label-activity">النشاط والأمان</div>
+            <nav class="drawer-nav" aria-label="النشاط والأمان">
+              <button type="button" class="drawer-nav__item" data-nav="phone-control" data-close-overlay="drawer-sidebar">
+                <span class="drawer-nav__icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="6" y="2" width="12" height="20" rx="2.5"></rect>
+                    <line x1="12" y1="18" x2="12.01" y2="18"></line>
+                  </svg>
+                </span>
+                <span class="drawer-nav__text">التحكم بالهاتف</span>
+                <span class="drawer-nav__pill">مفعّل</span>
+              </button>
+
+              <button type="button" class="drawer-nav__item" id="drawer-item-permissions" data-nav="permissions" data-close-overlay="drawer-sidebar">
+                <span class="drawer-nav__icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                  </svg>
+                </span>
+                <span class="drawer-nav__text">الأذونات</span>
+              </button>
+
+              <button type="button" class="drawer-nav__item" id="drawer-item-audit" data-coming-soon="audit">
+                <span class="drawer-nav__icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                    <polyline points="14 2 14 8 20 8"></polyline>
+                    <line x1="16" y1="13" x2="8" y2="13"></line>
+                    <line x1="16" y1="17" x2="8" y2="17"></line>
+                  </svg>
+                </span>
+                <span class="drawer-nav__text">سجل التدقيق</span>
+                <span class="drawer-nav__soon" data-soon-pill>قريبًا</span>
+              </button>
+            </nav>
+          </div>
+
+          <!-- 6. الدعم -->
+          <div class="drawer-section">
+            <div class="drawer-section-label" id="drawer-label-support">الدعم</div>
+            <nav class="drawer-nav" aria-label="الدعم">
+              <button type="button" class="drawer-nav__item" id="drawer-item-about" data-action="open-about" data-close-overlay="drawer-sidebar">
+                <span class="drawer-nav__icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <line x1="12" y1="16" x2="12" y2="12"></line>
+                    <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                  </svg>
+                </span>
+                <span class="drawer-nav__text">حول التطبيق</span>
+              </button>
+            </nav>
           </div>
         </div>
 
-        <!-- التنقل السريع إلى الشاشات (يعمل للتنقل) -->
-        <div class="drawer-section">
-          <div class="section-label">أدوات النظام</div>
-          <nav class="drawer-nav" aria-label="التنقل بين الشاشات">
-            <button type="button" class="drawer-nav__item" data-nav="models" data-close-overlay="drawer-sidebar">
-              <span class="drawer-nav__icon">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                  <rect x="4" y="4" width="16" height="16" rx="2"></rect>
-                  <rect x="9" y="9" width="6" height="6"></rect>
-                  <line x1="9" y1="1" x2="9" y2="4"></line>
-                  <line x1="15" y1="1" x2="15" y2="4"></line>
-                  <line x1="9" y1="20" x2="9" y2="23"></line>
-                  <line x1="15" y1="20" x2="15" y2="23"></line>
-                </svg>
-              </span>
-              <span class="drawer-nav__text">النماذج</span>
-              <span class="drawer-nav__badge">4</span>
-            </button>
-            <button type="button" class="drawer-nav__item" id="sidebar-nav-extensions" data-nav="extensions" data-close-overlay="drawer-sidebar">
-              <span class="drawer-nav__icon">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path>
-                </svg>
-              </span>
-              <span class="drawer-nav__text" id="sidebar-extensions-label">الإضافات</span>
-              <span class="drawer-nav__badge" id="sidebar-extensions-badge">4</span>
-            </button>
-
-            <button type="button" class="drawer-nav__item" data-nav="phone-control" data-close-overlay="drawer-sidebar">
-              <span class="drawer-nav__icon">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                  <rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect>
-                  <line x1="12" y1="18" x2="12.01" y2="18"></line>
-                </svg>
-              </span>
-              <span class="drawer-nav__text">التحكم بالهاتف</span>
-              <span class="drawer-nav__pill">مفعّل</span>
-            </button>
-
-            <button type="button" class="drawer-nav__item" data-nav="task-run" data-close-overlay="drawer-sidebar">
-              <span class="drawer-nav__icon">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                  <polyline points="9 11 12 14 22 4"></polyline>
-                  <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
-                </svg>
-              </span>
-              <span class="drawer-nav__text">تنفيذ مهمة</span>
-            </button>
-
-            <button type="button" class="drawer-nav__item" data-nav="terminal" data-close-overlay="drawer-sidebar">
-              <span class="drawer-nav__icon">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                  <polyline points="4 17 10 11 4 5"></polyline>
-                  <line x1="12" y1="19" x2="20" y2="19"></line>
-                </svg>
-              </span>
-              <span class="drawer-nav__text">الطرفية</span>
-            </button>
-
-            <button type="button" class="drawer-nav__item" data-nav="settings" data-close-overlay="drawer-sidebar">
-              <span class="drawer-nav__icon">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                  <circle cx="12" cy="12" r="3"></circle>
-                  <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-                </svg>
-              </span>
-              <span class="drawer-nav__text">الإعدادات</span>
-            </button>
-          </nav>
-        </div>
-
-        <!-- بطاقة المستخدم السفلية -->
+        <!-- أسفل القائمة: حالة محرك التشغيل + الإعدادات + بطاقة المستخدم -->
         <div class="drawer-footer">
+          <div class="drawer-engine-status" id="drawer-engine-status">
+            <span class="drawer-engine-status__dot" aria-hidden="true"></span>
+            <div class="drawer-engine-status__info">
+              <span class="drawer-engine-status__label" id="drawer-engine-label">محرك التشغيل</span>
+              <strong class="drawer-engine-status__value" id="drawer-engine-value">يعمل — هذا الهاتف</strong>
+            </div>
+          </div>
+
+          <button type="button" class="drawer-nav__item" data-nav="settings" data-close-overlay="drawer-sidebar">
+            <span class="drawer-nav__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="3"></circle>
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+              </svg>
+            </span>
+            <span class="drawer-nav__text">الإعدادات</span>
+          </button>
+
           <button type="button" class="user-card" id="btn-open-account" data-action="open-account" aria-label="إعدادات حساب المستخدم">
             <span class="user-card__avatar" id="sidebar-user-avatar">ح</span>
             <span class="user-card__info">

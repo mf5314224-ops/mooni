@@ -4839,3 +4839,168 @@ document.querySelectorAll(".screen").forEach((screenEl) => {
 });
 
 syncBottomNavUI();
+
+/* =========================================================
+   تنظيم القائمة الجانبية (6 أقسام) + تشغيل الشاشة المؤقتة الموحدة
+   ========================================================= */
+const COMING_SOON_SECTIONS = {
+  agents: {
+    titleAr: "الوكلاء",
+    titleEn: "Agents",
+    descAr:
+      "هنا ستتمكن من إدارة الوكلاء المخصصين وإنشاء وكيل جديد وتحديد قدراته ونموذجه المفضل.",
+    descEn:
+      "Here you will manage custom agents, create new ones, and configure their preferred model and capabilities.",
+    iconSvg:
+      '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' +
+      '<rect x="4" y="8" width="16" height="12" rx="3"></rect>' +
+      '<path d="M12 2v6"></path>' +
+      '<circle cx="9" cy="14" r="1"></circle>' +
+      '<circle cx="15" cy="14" r="1"></circle>' +
+      "</svg>",
+  },
+  memory: {
+    titleAr: "الذاكرة والملفات",
+    titleEn: "Memory & Files",
+    descAr:
+      "هنا ستظهر الذاكرة المحفوظة للمساعد وملفات مساحة العمل لتتمكن من مراجعتها وتنظيمها بسهولة.",
+    descEn:
+      "Here you will browse and organize the assistant's saved memory and workspace files.",
+    iconSvg:
+      '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' +
+      '<path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>' +
+      "</svg>",
+  },
+  audit: {
+    titleAr: "سجل التدقيق",
+    titleEn: "Audit Log",
+    descAr:
+      "هنا سيظهر سجل الأنشطة والموافقات وزر الإيقاف الطارئ لمتابعة كل إجراء بأمان وشفافية.",
+    descEn:
+      "Here you will review the activity and approval log along with emergency stop controls.",
+    iconSvg:
+      '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' +
+      '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>' +
+      '<polyline points="14 2 14 8 20 8"></polyline>' +
+      '<line x1="16" y1="13" x2="8" y2="13"></line>' +
+      '<line x1="16" y1="17" x2="8" y2="17"></line>' +
+      "</svg>",
+  },
+};
+
+let activeComingSoonKey = "agents";
+let comingSoonReturnScreen = "home";
+
+function renderComingSoonScreen() {
+  const isEn = appState.lang === "en";
+  const meta =
+    COMING_SOON_SECTIONS[activeComingSoonKey] || COMING_SOON_SECTIONS.agents;
+
+  const topTitle = document.getElementById("coming-soon-top-title");
+  const backBtn = document.getElementById("btn-coming-soon-back");
+  const iconEl = document.getElementById("coming-soon-icon");
+  const badgeEl = document.getElementById("coming-soon-badge");
+  const headingEl = document.getElementById("coming-soon-heading");
+  const descEl = document.getElementById("coming-soon-desc");
+  const noteEl = document.getElementById("coming-soon-note");
+  const returnBtn = document.getElementById("btn-coming-soon-return");
+
+  const titleText = isEn ? meta.titleEn : meta.titleAr;
+  if (topTitle) topTitle.textContent = titleText;
+  if (backBtn) backBtn.setAttribute("aria-label", isEn ? "Back" : "رجوع");
+  if (iconEl) iconEl.innerHTML = meta.iconSvg;
+  if (badgeEl) {
+    badgeEl.textContent = isEn ? "Coming Soon • Next Step" : "قريبًا • خطوة قادمة";
+  }
+  if (headingEl) headingEl.textContent = titleText;
+  if (descEl) descEl.textContent = isEn ? meta.descEn : meta.descAr;
+  if (noteEl) {
+    noteEl.textContent = isEn
+      ? "Note: This is a temporary placeholder screen. This section will be implemented in an upcoming step of the plan."
+      : "ملحوظة: هذا القسم شاشة مؤقتة حاليًا وسيتم تفعيله بالكامل في خطوة قادمة من مخطط التطوير.";
+  }
+  if (returnBtn) returnBtn.textContent = isEn ? "Back" : "رجوع";
+}
+
+function syncSidebarSectionsUI() {
+  const isEn = appState.lang === "en";
+
+  const sectionTitles = {
+    "drawer-label-chats": ["المحادثات", "Chats"],
+    "drawer-label-agents": ["الوكلاء", "Agents"],
+    "drawer-label-tools": ["الأدوات والإضافات", "Tools & Extensions"],
+    "drawer-label-memory": ["الذاكرة والملفات", "Memory & Files"],
+    "drawer-label-activity": ["النشاط والأمان", "Activity & Safety"],
+    "drawer-label-support": ["الدعم", "Support"],
+  };
+
+  Object.entries(sectionTitles).forEach(([id, [ar, en]]) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = isEn ? en : ar;
+  });
+
+  const itemTexts = {
+    "drawer-item-agents": ["الوكلاء", "Agents"],
+    "drawer-item-web-search": ["بحث الويب", "Web Search"],
+    "drawer-item-memory": ["الذاكرة والملفات", "Memory & Files"],
+    "drawer-item-permissions": ["الأذونات", "Permissions"],
+    "drawer-item-audit": ["سجل التدقيق", "Audit Log"],
+    "drawer-item-about": ["حول التطبيق", "About App"],
+  };
+
+  Object.entries(itemTexts).forEach(([id, [ar, en]]) => {
+    const textEl = document.querySelector(`#${id} .drawer-nav__text`);
+    if (textEl) textEl.textContent = isEn ? en : ar;
+  });
+
+  document.querySelectorAll("#drawer-sidebar [data-soon-pill]").forEach((pill) => {
+    pill.textContent = isEn ? "Soon" : "قريبًا";
+  });
+
+  const engineLabel = document.getElementById("drawer-engine-label");
+  const engineValue = document.getElementById("drawer-engine-value");
+  if (engineLabel) {
+    engineLabel.textContent = isEn ? "Engine Status" : "محرك التشغيل";
+  }
+  if (engineValue) {
+    engineValue.textContent = isEn
+      ? "Running — This phone"
+      : "يعمل — هذا الهاتف";
+  }
+
+  renderComingSoonScreen();
+}
+
+document.addEventListener("click", (e) => {
+  const soonBtn = e.target.closest("[data-coming-soon]");
+  if (soonBtn) {
+    const key = soonBtn.dataset.comingSoon;
+    if (!COMING_SOON_SECTIONS[key]) return;
+
+    const current = getCurrentVisibleScreenId();
+    if (current && current !== "coming-soon") {
+      comingSoonReturnScreen = current;
+    }
+
+    activeComingSoonKey = key;
+    renderComingSoonScreen();
+    closeOverlay("drawer-sidebar");
+    navigateTo("coming-soon");
+    syncBottomNavUI();
+    return;
+  }
+
+  const backSoonBtn = e.target.closest('[data-action="coming-soon-back"]');
+  if (backSoonBtn) {
+    navigateTo(comingSoonReturnScreen || "home");
+    syncBottomNavUI();
+    return;
+  }
+
+  const langBtn = e.target.closest('#btn-toggle-lang, [data-action="toggle-lang"]');
+  if (langBtn) {
+    syncSidebarSectionsUI();
+  }
+});
+
+syncSidebarSectionsUI();

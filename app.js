@@ -10143,7 +10143,9 @@ function syncSelectedModelToModelsScreen(selected) {
     `<button type="button" class="soft-btn" data-action="open-model-picker">${isEn ? "Quick Switch" : "تبديل سريع"}</button>`;
 }
 
-function syncModelPickerAcrossApp() {
+let chatStripSyncTimerId = null;
+
+function applyChatStripModelOnly() {
   const isEn = appState.lang === "en";
   const selected = getPickerModelById(appState.modelPicker.selectedModelId);
   const displayName = isEn ? selected.nameEn : selected.nameAr;
@@ -10152,29 +10154,44 @@ function syncModelPickerAcrossApp() {
   const isCustom =
     selected.provider === "custom" && !selected.categories.includes("local");
 
-  isSyncingPickerModelName = true;
   const modelEl = document.getElementById("chat-active-model");
   const dotEl = document.getElementById("chat-agent-dot");
   const connEl = document.getElementById("chat-conn-badge");
 
-  if (modelEl) modelEl.textContent = displayName;
-  if (dotEl) dotEl.classList.toggle("chat-agent-strip__dot--local", isLocal);
-  if (connEl) {
-    if (isLocal) {
-      connEl.className = "pill-tag pill-tag--green chat-agent-strip__conn";
-      connEl.textContent = isEn ? "Local" : "محلي";
-    } else if (isCustom) {
-      connEl.className = "pill-tag pill-tag--purple chat-agent-strip__conn";
-      connEl.textContent = isEn ? "Custom" : "مخصص";
-    } else {
-      connEl.className = "pill-tag pill-tag--blue chat-agent-strip__conn";
-      connEl.textContent = isEn ? "Cloud" : "سحابي";
-    }
+  if (modelEl && modelEl.textContent !== displayName) {
+    modelEl.textContent = displayName;
   }
+  if (dotEl) {
+    dotEl.classList.toggle("chat-agent-strip__dot--local", isLocal);
+  }
+  if (connEl) {
+    const nextCls = isLocal
+      ? "pill-tag pill-tag--green chat-agent-strip__conn"
+      : isCustom
+        ? "pill-tag pill-tag--purple chat-agent-strip__conn"
+        : "pill-tag pill-tag--blue chat-agent-strip__conn";
+    const nextTxt = isLocal
+      ? isEn ? "Local" : "محلي"
+      : isCustom
+        ? isEn ? "Custom" : "مخصص"
+        : isEn ? "Cloud" : "سحابي";
+    if (connEl.className !== nextCls) connEl.className = nextCls;
+    if (connEl.textContent !== nextTxt) connEl.textContent = nextTxt;
+  }
+}
 
+function syncModelPickerAcrossApp() {
+  const isEn = appState.lang === "en";
+  const selected = getPickerModelById(appState.modelPicker.selectedModelId);
+  const displayName = isEn ? selected.nameEn : selected.nameAr;
+
+  applyChatStripModelOnly();
   updateHomeModelPillSafely(displayName);
   syncSelectedModelToModelsScreen(selected);
-  isSyncingPickerModelName = false;
+
+  // تثبيت اسم النموذج والشارة بعد انتهاء مراقب الخطوة 3 مرة واحدة بدون أي مراقب جديد
+  clearTimeout(chatStripSyncTimerId);
+  chatStripSyncTimerId = setTimeout(applyChatStripModelOnly, 0);
 }
 
 /* ---------- رسم محتوى النافذة السفلية (التبويبات الثلاثة) ---------- */
@@ -10684,19 +10701,5 @@ document.addEventListener("keydown", (e) => {
     closeOverlay("sheet-model-picker");
   }
 });
-
-// حماية اسم النموذج المختار في سطر المحادثة من أي تحديث غير متزامن
-const chatActiveModelEl = document.getElementById("chat-active-model");
-if (chatActiveModelEl) {
-  const pickerModelGuardObserver = new MutationObserver(() => {
-    if (isSyncingPickerModelName) return;
-    syncModelPickerAcrossApp();
-  });
-  pickerModelGuardObserver.observe(chatActiveModelEl, {
-    childList: true,
-    characterData: true,
-    subtree: true,
-  });
-}
 
 syncModelPickerAcrossApp();

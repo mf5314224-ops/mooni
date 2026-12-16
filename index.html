@@ -264,6 +264,14 @@
             </span>
             <span class="plus-tile__label">مكالمة صوتية</span>
           </button>
+        <button type="button" class="plus-tile" id="btn-plus-tools" data-nav="extensions" data-close-overlay="sheet-plus-menu">
+            <span class="plus-tile__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path>
+              </svg>
+            </span>
+            <span class="plus-tile__label" id="plus-tools-label">أدوات</span>
+          </button>
         </div>
 
         <div class="sheet-divider"></div>
@@ -704,6 +712,75 @@
 
         <div class="provider-note" id="dd-demo-note">
           ملحوظة: الطرفية والملفات وعمليات الرفع والتنزيل أعلاه تجريبية للعرض فقط؛ لا يتم الاتصال الفعلي بالجهاز أو نقل ملفات عبر الشبكة.
+        </div>
+      </main>
+    </section>
+
+    <!-- شاشة تفاصيل الأداة / الإضافة (الوظيفة + المطوّر + الأذونات الفردية + الوكلاء + سجل التغييرات) -->
+    <section class="screen" id="screen-tool-details" hidden aria-labelledby="td-top-title">
+      <header class="top-bar glass-surface">
+        <button type="button" class="icon-btn agents-back-btn" id="btn-td-back" data-nav="extensions" aria-label="رجوع">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </button>
+        <div class="top-bar__center">
+          <h1 class="top-bar__title" id="td-top-title">تفاصيل الأداة</h1>
+        </div>
+        <span class="pill-tag pill-tag--purple" id="td-group-badge">النظام</span>
+      </header>
+
+      <main class="screen-body">
+        <!-- البطاقة الرئيسية -->
+        <div class="hero-card glass-surface td-hero">
+          <div class="td-hero__badges">
+            <span class="pill-tag pill-tag--green" id="td-status-badge">مفعّلة</span>
+            <span class="pill-tag" id="td-version-badge" dir="ltr">v1.2.0</span>
+          </div>
+          <h2 class="hero-card__title" id="td-name">اسم الأداة</h2>
+          <p class="hero-card__desc" id="td-dev-line">المطوّر / المصدر: فريق mooni</p>
+
+          <div class="td-hero__actions">
+            <button type="button" class="primary-btn" id="btn-td-install" data-action="td-toggle-install">تثبيت</button>
+            <button type="button" class="soft-btn" id="btn-td-enable" data-action="td-toggle-enable" hidden>تفعيل</button>
+          </div>
+        </div>
+
+        <!-- الوظيفة -->
+        <div class="settings-group">
+          <div class="section-label" id="td-func-label">الوظيفة</div>
+          <div class="glass-surface agent-details-box">
+            <p class="agent-details-instructions" id="td-func-text"></p>
+          </div>
+        </div>
+
+        <!-- الأذونات المطلوبة (موافقة فردية لكل إذن على حدة — ممنوع المنح التلقائي) -->
+        <div class="settings-group">
+          <div class="section-label" id="td-perms-label">الأذونات المطلوبة</div>
+          <div class="tools-rule-banner tools-rule-banner--compact" id="td-perms-rule">
+            كل إذن يُمنح أو يُلغى بموافقة فردية منفصلة؛ التثبيت لا يمنح أي إذن تلقائيًا.
+          </div>
+          <div class="list-card glass-surface" id="td-perms-list"></div>
+        </div>
+
+        <!-- الوكلاء المسموح لهم -->
+        <div class="settings-group">
+          <div class="section-label" id="td-agents-label">الوكلاء المسموح لهم</div>
+          <div class="glass-surface agent-details-box">
+            <div class="td-agents-grid" id="td-agents-list"></div>
+          </div>
+        </div>
+
+        <!-- سجل التغييرات -->
+        <div class="settings-group">
+          <div class="section-label" id="td-changelog-label">سجل التغييرات</div>
+          <div class="glass-surface agent-details-box">
+            <ul class="td-changelog-list" id="td-changelog-list"></ul>
+          </div>
+        </div>
+
+        <div class="provider-note" id="td-demo-note">
+          ملحوظة: تثبيت الأداة ومنح أذوناتها الفردية وتخصيص الوكلاء تجريبي للعرض فقط؛ تُحفظ الاختيارات في المتصفح دون تشغيل فعلي على الهاتف.
         </div>
       </main>
     </section>
@@ -2127,6 +2204,62 @@
       </header>
 
       <main class="screen-body">
+<!-- مركز الأدوات والإضافات (4 مجموعات + متجر إضافات) -->
+        <div class="tools-hub" id="tools-hub">
+          <!-- قاعدة الأمان الصريحة -->
+          <div class="tools-rule-banner" id="tools-safety-rule" role="note">
+            <strong class="tools-rule-banner__title" id="tools-rule-title">قاعدة الأمان: الأذونات منفصلة عن التثبيت</strong>
+            <span class="tools-rule-banner__text" id="tools-rule-text">
+              تثبيت أي أداة أو إضافة لا يمنحها أي صلاحية تلقائيًا — كل إذن يتطلب موافقة فردية منفصلة من صفحة التفاصيل.
+            </span>
+          </div>
+
+          <!-- تبويبان: مجموعات الأدوات / متجر الإضافات -->
+          <div class="tasks-hub__tabs tools-hub-tabs" role="tablist" aria-label="أقسام الأدوات والإضافات">
+            <button type="button" class="tasks-tab-btn is-active" data-tools-tab="groups" id="tools-tab-groups" role="tab" aria-selected="true">مجموعات الأدوات</button>
+            <button type="button" class="tasks-tab-btn" data-tools-tab="store" id="tools-tab-store" role="tab" aria-selected="false">متجر الإضافات</button>
+          </div>
+
+          <!-- التبويب 1: 4 مجموعات أدوات -->
+          <div class="tools-panel" id="tools-panel-groups" data-tools-panel="groups">
+            <div class="tools-groups-list" id="tools-groups-container"></div>
+          </div>
+
+          <!-- التبويب 2: متجر الإضافات بالبحث والبطاقات -->
+          <div class="tools-panel" id="tools-panel-store" data-tools-panel="store" hidden>
+            <div class="search-field">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+              <input
+                type="text"
+                id="store-search-input"
+                class="search-field__input"
+                placeholder="ابحث في متجر الإضافات والأدوات..."
+                autocomplete="off"
+                aria-label="بحث في متجر الإضافات"
+              />
+              <button type="button" class="search-field__clear" id="btn-clear-store-search" aria-label="مسح البحث" hidden>✕</button>
+            </div>
+
+            <div class="store-cards-list" id="store-cards-list"></div>
+            <div class="history-empty" id="store-empty-state" role="status" aria-live="polite" hidden>
+              لا توجد أدوات أو إضافات مطابقة لبحثك.
+            </div>
+          </div>
+
+          <div class="provider-note" id="tools-hub-demo-note">
+            ملحوظة: مجموعات الأدوات ومتجر الإضافات والأذونات الفردية تجريبية للعرض فقط؛ تُحفظ محليًا في هذا المتصفح ولا يتم تشغيل أدوات حقيقية على الهاتف بعد.
+          </div>
+        </div>
+
+        <!-- غلاف قابل للطي يحافظ على الإضافات السابقة والأدوات المخصصة بدون أي كسر -->
+        <details class="task-legacy-demo glass-surface" id="extensions-legacy-wrap">
+          <summary class="task-legacy-demo__summary" id="extensions-legacy-summary">
+            الإضافات الكلاسيكية والأدوات المخصصة
+          </summary>
+          <div class="task-legacy-demo__body">
         <!-- الإضافات المثبتة (مفاتيح شكلية فقط) -->
         <div class="settings-group">
           <div class="section-label" id="installed-extensions-label">الإضافات المثبّتة (4)</div>
@@ -2259,6 +2392,8 @@
         <div class="provider-note" id="extensions-demo-note">
           ملحوظة: هذه واجهة تجريبية فقط؛ لا يتم تثبيت أو تشغيل أدوات حقيقية على الجهاز، وتُحفظ قائمة الإضافات محليًا في هذا المتصفح فقط.
         </div>
+</div>
+        </details>
       </main>
     </section>
 

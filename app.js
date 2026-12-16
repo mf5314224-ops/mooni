@@ -10703,3 +10703,773 @@ document.addEventListener("keydown", (e) => {
 });
 
 syncModelPickerAcrossApp();
+
+/* =========================================================
+   الخطوة 8: مجموعات الأدوات الأربعة + متجر الإضافات + صفحة التفاصيل والأذونات الفردية
+   ========================================================= */
+const TOOLS_HUB_STORAGE_KEY = "mooni_tools_hub_v8";
+
+const TOOL_GROUPS_META = [
+  { id: "phone", titleAr: "أدوات الهاتف", titleEn: "Phone Tools", badgeCls: "pill-tag--green" },
+  { id: "system", titleAr: "النظام", titleEn: "System", badgeCls: "pill-tag--blue" },
+  { id: "internet", titleAr: "الإنترنت", titleEn: "Internet", badgeCls: "pill-tag--cyan" },
+  { id: "connections", titleAr: "الاتصالات", titleEn: "Integrations", badgeCls: "pill-tag--purple" },
+];
+
+const TOOLS_CATALOG = [
+  // 1. أدوات الهاتف
+  {
+    id: "phone_screen_read", group: "phone", version: "1.4.0",
+    nameAr: "قراءة الشاشة", nameEn: "Screen Reader",
+    devAr: "فريق mooni • محلي", devEn: "mooni Core • Local",
+    descAr: "قراءة عناصر الشاشة الحالية ونصوصها لفهم السياق قبل تنفيذ أي خطوة.",
+    descEn: "Reads current screen elements and text to understand context before acting.",
+    defaultInstalled: true, defaultEnabled: true,
+    perms: [
+      { id: "p_a11y", nameAr: "خدمة إمكانية الوصول", nameEn: "Accessibility Service" },
+      { id: "p_screen", nameAr: "قراءة محتوى النافذة النشطة", nameEn: "Read Active Window" },
+    ],
+    changelog: [
+      { ver: "v1.4.0", ar: "تحسين قراءة القوائم الطويلة وتقليل استهلاك البطارية.", en: "Improved long-list reading and reduced battery usage." },
+      { ver: "v1.2.0", ar: "دعم أفضل للنصوص العربية واتجاه RTL.", en: "Better Arabic text and RTL layout support." },
+    ],
+  },
+  {
+    id: "phone_open_apps", group: "phone", version: "1.2.1",
+    nameAr: "فتح التطبيقات", nameEn: "Open Apps",
+    devAr: "فريق mooni • محلي", devEn: "mooni Core • Local",
+    descAr: "تشغيل التطبيقات المثبّتة على الهاتف والانتقال السريع بينها عند الطلب.",
+    descEn: "Launches installed phone apps and switches between them on request.",
+    defaultInstalled: true, defaultEnabled: true,
+    perms: [
+      { id: "p_launch", nameAr: "الاستعلام عن التطبيقات وفتحها", nameEn: "Query & Launch Apps" },
+    ],
+    changelog: [
+      { ver: "v1.2.1", ar: "إضافة تحقق من وجود التطبيق قبل الفتح.", en: "Added app existence check before launching." },
+    ],
+  },
+  {
+    id: "phone_tap_type", group: "phone", version: "1.3.0",
+    nameAr: "لمس وكتابة", nameEn: "Tap & Type",
+    devAr: "فريق mooni • محلي", devEn: "mooni Core • Local",
+    descAr: "النقر على الأزرار وكتابة النصوص داخل حقول التطبيقات مع تأكيد مسبق.",
+    descEn: "Taps buttons and types into app fields with prior confirmation.",
+    defaultInstalled: true, defaultEnabled: false,
+    perms: [
+      { id: "p_gesture", nameAr: "تنفيذ إيماءات اللمس", nameEn: "Perform Touch Gestures" },
+      { id: "p_input", nameAr: "إدخال النص في الحقول", nameEn: "Type Text into Fields" },
+    ],
+    changelog: [
+      { ver: "v1.3.0", ar: "إضافة إبراز بصري للعنصر قبل النقر.", en: "Added visual highlight before tapping elements." },
+    ],
+  },
+  {
+    id: "phone_notifications", group: "phone", version: "1.1.0",
+    nameAr: "إشعارات", nameEn: "Notifications",
+    devAr: "فريق mooni • محلي", devEn: "mooni Core • Local",
+    descAr: "قراءة التنبيهات الواردة لتلخيصها وتجهيز ردود مقترحة دون إرسال تلقائي.",
+    descEn: "Reads incoming alerts to summarize them and draft replies without auto-sending.",
+    defaultInstalled: false, defaultEnabled: false,
+    perms: [
+      { id: "p_notif_read", nameAr: "الوصول للإشعارات الواردة", nameEn: "Read Incoming Notifications" },
+    ],
+    changelog: [
+      { ver: "v1.1.0", ar: "دعم تجميع الإشعارات حسب التطبيق.", en: "Added grouping notifications by app." },
+    ],
+  },
+
+  // 2. النظام
+  {
+    id: "sys_files", group: "system", version: "2.0.0",
+    nameAr: "ملفات", nameEn: "Files",
+    devAr: "فريق mooni • محلي", devEn: "mooni Core • Local",
+    descAr: "تصفح وقراءة وتنظيم ملفات مساحة العمل مع القراءة قبل الكتابة.",
+    descEn: "Browse, read, and organize workspace files with read-before-write safety.",
+    defaultInstalled: true, defaultEnabled: true,
+    perms: [
+      { id: "p_fs_read", nameAr: "قراءة ملفات مساحة العمل", nameEn: "Read Workspace Files" },
+      { id: "p_fs_write", nameAr: "تعديل وإنشاء الملفات", nameEn: "Modify & Create Files" },
+    ],
+    changelog: [
+      { ver: "v2.0.0", ar: "إضافة معاينة الفروقات قبل حفظ أي تعديل.", en: "Added diff preview before saving edits." },
+    ],
+  },
+  {
+    id: "sys_terminal", group: "system", version: "1.5.0",
+    nameAr: "طرفية", nameEn: "Terminal",
+    devAr: "فريق mooni • محلي", devEn: "mooni Core • Local",
+    descAr: "تشغيل أوامر سطر الأوامر داخل بيئة معزولة بمهلة زمنية محددة.",
+    descEn: "Runs shell commands inside a bounded environment with timeout limits.",
+    defaultInstalled: true, defaultEnabled: true,
+    perms: [
+      { id: "p_shell_exec", nameAr: "تنفيذ أوامر الطرفية", nameEn: "Execute Shell Commands" },
+      { id: "p_shell_env", nameAr: "قراءة متغيرات الجلسة", nameEn: "Read Session Environment" },
+    ],
+    changelog: [
+      { ver: "v1.5.0", ar: "تفعيل مهلة 15 ثانية ووضع القراءة الآمنة.", en: "Enabled 15s timeout and safe read mode." },
+    ],
+  },
+  {
+    id: "sys_python", group: "system", version: "1.0.2",
+    nameAr: "بايثون", nameEn: "Python",
+    devAr: "مجتمع mooni • مفتوح المصدر", devEn: "mooni Community • Open Source",
+    descAr: "تنفيذ سكربتات بايثون خفيفة للحسابات وتحليل الجداول والبيانات.",
+    descEn: "Runs lightweight Python scripts for calculations and data analysis.",
+    defaultInstalled: false, defaultEnabled: false,
+    perms: [
+      { id: "p_py_run", nameAr: "تشغيل مفسّر بايثون المحلي", nameEn: "Run Local Python Runtime" },
+      { id: "p_py_tmp", nameAr: "كتابة ملفات مؤقتة للنتائج", nameEn: "Write Temporary Output Files" },
+    ],
+    changelog: [
+      { ver: "v1.0.2", ar: "دعم تنسيق الجداول وتصدير CSV.", en: "Added table formatting and CSV export." },
+    ],
+  },
+
+  // 3. الإنترنت
+  {
+    id: "net_search", group: "internet", version: "1.6.0",
+    nameAr: "بحث", nameEn: "Web Search",
+    devAr: "فريق mooni • سحابي", devEn: "mooni Core • Cloud",
+    descAr: "البحث في الإنترنت عن معلومات حديثة مع إرفاق المصادر والروابط.",
+    descEn: "Searches the web for recent information with cited links.",
+    defaultInstalled: true, defaultEnabled: true,
+    perms: [
+      { id: "p_net_query", nameAr: "إرسال استعلامات البحث عبر الإنترنت", nameEn: "Send Web Search Queries" },
+    ],
+    changelog: [
+      { ver: "v1.6.0", ar: "إضافة نمط البحث المقتصد لبيانات الهاتف.", en: "Added data-saver search mode." },
+    ],
+  },
+  {
+    id: "net_open_sites", group: "internet", version: "1.1.4",
+    nameAr: "فتح مواقع", nameEn: "Open Websites",
+    devAr: "فريق mooni • سحابي", devEn: "mooni Core • Cloud",
+    descAr: "فتح الروابط وصفحات الويب ومعاينة محتواها النصي بأمان.",
+    descEn: "Opens web URLs and safely previews their text content.",
+    defaultInstalled: true, defaultEnabled: false,
+    perms: [
+      { id: "p_http_get", nameAr: "جلب صفحات الويب (HTTP/HTTPS)", nameEn: "Fetch Web Pages (HTTP/HTTPS)" },
+    ],
+    changelog: [
+      { ver: "v1.1.4", ar: "حظر الروابط غير الآمنة تلقائيًا.", en: "Blocked unsafe URL schemes automatically." },
+    ],
+  },
+  {
+    id: "net_extract", group: "internet", version: "1.2.0",
+    nameAr: "استخراج", nameEn: "Web Extract",
+    devAr: "مجتمع mooni • سحابي", devEn: "mooni Community • Cloud",
+    descAr: "استخراج الجداول والنقاط الرئيسية من المقالات والصفحات الطويلة.",
+    descEn: "Extracts tables and structured key points from long web pages.",
+    defaultInstalled: false, defaultEnabled: false,
+    perms: [
+      { id: "p_dom_parse", nameAr: "قراءة وتحليل بنية الصفحة", nameEn: "Parse Page Structure" },
+      { id: "p_net_dl", nameAr: "استهلاك بيانات الشبكة للاستخراج", nameEn: "Use Network Data for Extraction" },
+    ],
+    changelog: [
+      { ver: "v1.2.0", ar: "تنظيف القوائم والإعلانات قبل التلخيص.", en: "Strips navigation clutter before summarizing." },
+    ],
+  },
+
+  // 4. الاتصالات
+  {
+    id: "conn_mcp", group: "connections", version: "1.3.2",
+    nameAr: "MCP", nameEn: "MCP Bridge",
+    devAr: "بروتوكول مفتوح • محلي/سحابي", devEn: "Open Protocol • Local/Cloud",
+    descAr: "ربط خوادم وأدوات Model Context Protocol المحلية أو البعيدة بأمان.",
+    descEn: "Connects local or remote Model Context Protocol tool servers securely.",
+    defaultInstalled: false, defaultEnabled: false,
+    perms: [
+      { id: "p_mcp_conn", nameAr: "الاتصال بخوادم MCP المصرّح بها", nameEn: "Connect to Approved MCP Servers" },
+      { id: "p_mcp_call", nameAr: "استدعاء أدوات خارجية عبر MCP", nameEn: "Invoke External MCP Tools" },
+    ],
+    changelog: [
+      { ver: "v1.3.2", ar: "دعم قوائم الأدوات الديناميكية وفحص الاتصال.", en: "Added dynamic tool discovery and health check." },
+    ],
+  },
+  {
+    id: "conn_email", group: "connections", version: "1.0.5",
+    nameAr: "بريد", nameEn: "Email",
+    devAr: "تكاملات mooni", devEn: "mooni Integrations",
+    descAr: "تلخيص الرسائل الواردة وتجهيز مسودات الردود مع تأكيد قبل الإرسال.",
+    descEn: "Summarizes inbox messages and drafts replies with send confirmation.",
+    defaultInstalled: false, defaultEnabled: false,
+    perms: [
+      { id: "p_mail_read", nameAr: "قراءة رسائل البريد", nameEn: "Read Email Messages" },
+      { id: "p_mail_send", nameAr: "إنشاء وإرسال الرسائل", nameEn: "Draft & Send Emails" },
+    ],
+    changelog: [
+      { ver: "v1.0.5", ar: "إلزام وضع المسودة قبل الإرسال النهائي.", en: "Enforced draft mode before final send." },
+    ],
+  },
+  {
+    id: "conn_calendar", group: "connections", version: "1.2.0",
+    nameAr: "تقويم", nameEn: "Calendar",
+    devAr: "تكاملات mooni", devEn: "mooni Integrations",
+    descAr: "عرض المواعيد القادمة واقتراح أوقات فراغ وتنظيم التذكيرات اليومية.",
+    descEn: "Views upcoming events, finds free slots, and organizes daily reminders.",
+    defaultInstalled: true, defaultEnabled: true,
+    perms: [
+      { id: "p_cal_read", nameAr: "قراءة المواعيد والتقويم", nameEn: "Read Calendar Events" },
+      { id: "p_cal_write", nameAr: "إضافة وتعديل التذكيرات", nameEn: "Add & Edit Reminders" },
+    ],
+    changelog: [
+      { ver: "v1.2.0", ar: "إضافة تنبيه تعارض المواعيد.", en: "Added schedule conflict detection." },
+    ],
+  },
+  {
+    id: "conn_cloud_storage", group: "connections", version: "1.1.0",
+    nameAr: "تخزين سحابي", nameEn: "Cloud Storage",
+    devAr: "تكاملات mooni", devEn: "mooni Integrations",
+    descAr: "الوصول لمستنداتك السحابية ومزامنة تقارير المهام عند الطلب.",
+    descEn: "Accesses your cloud documents and syncs task reports on demand.",
+    defaultInstalled: false, defaultEnabled: false,
+    perms: [
+      { id: "p_cloud_read", nameAr: "قراءة ملفات التخزين السحابي", nameEn: "Read Cloud Drive Files" },
+      { id: "p_cloud_upload", nameAr: "رفع ملفات جديدة للسحابة", nameEn: "Upload Files to Cloud" },
+    ],
+    changelog: [
+      { ver: "v1.1.0", ar: "تحسين تحديد المجلدات المسموح بالوصول لها.", en: "Improved scoped folder access." },
+    ],
+  },
+];
+
+function buildDefaultToolsHubState() {
+  const states = {};
+  TOOLS_CATALOG.forEach((t) => {
+    states[t.id] = {
+      installed: Boolean(t.defaultInstalled),
+      enabled: Boolean(t.defaultInstalled && t.defaultEnabled),
+      grantedPerms: {}, // ممنوع منح أي إذن تلقائيًا
+      allowedAgents: ["agent_main"],
+    };
+  });
+  return states;
+}
+
+function readSavedToolsHubState() {
+  const defaults = buildDefaultToolsHubState();
+  try {
+    const raw = localStorage.getItem(TOOLS_HUB_STORAGE_KEY);
+    if (!raw) return defaults;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object") return defaults;
+    TOOLS_CATALOG.forEach((t) => {
+      const saved = parsed[t.id];
+      if (saved && typeof saved === "object") {
+        defaults[t.id] = {
+          installed: Boolean(saved.installed),
+          enabled: Boolean(saved.installed && saved.enabled),
+          grantedPerms:
+            saved.grantedPerms && typeof saved.grantedPerms === "object"
+              ? saved.grantedPerms
+              : {},
+          allowedAgents: Array.isArray(saved.allowedAgents)
+            ? saved.allowedAgents
+            : ["agent_main"],
+        };
+      }
+    });
+  } catch (_) {}
+  return defaults;
+}
+
+function saveToolsHubState(stateMap) {
+  try {
+    localStorage.setItem(TOOLS_HUB_STORAGE_KEY, JSON.stringify(stateMap));
+  } catch (_) {}
+}
+
+appState.toolsHub = readSavedToolsHubState();
+let activeToolsHubTab = "groups"; // groups | store
+let storeSearchQuery = "";
+let activeToolDetailsId = TOOLS_CATALOG[0].id;
+
+function getToolById(id) {
+  return TOOLS_CATALOG.find((t) => t.id === id) || TOOLS_CATALOG[0];
+}
+
+function getToolGrantedCount(tool, state) {
+  return tool.perms.filter((p) => Boolean(state.grantedPerms[p.id])).length;
+}
+
+function buildToolCardElement(tool, isEn, showGroupBadge) {
+  const st = appState.toolsHub[tool.id];
+  const groupMeta = TOOL_GROUPS_META.find((g) => g.id === tool.group);
+  const grantedCnt = getToolGrantedCount(tool, st);
+  const totalPerms = tool.perms.length;
+
+  const card = document.createElement("article");
+  card.className = "tool-item-card glass-surface";
+
+  let statusCls = "pill-tag";
+  let statusTxt = isEn ? "Not Installed" : "غير مثبّتة";
+  if (st.installed && st.enabled) {
+    statusCls = "pill-tag pill-tag--green";
+    statusTxt = isEn ? "Active" : "مفعّلة";
+  } else if (st.installed) {
+    statusCls = "pill-tag pill-tag--amber";
+    statusTxt = isEn ? "Disabled" : "معطّلة";
+  }
+
+  const top = document.createElement("div");
+  top.className = "tool-item-card__top";
+
+  const infoBtn = document.createElement("button");
+  infoBtn.type = "button";
+  infoBtn.className = "tool-item-card__info";
+  infoBtn.dataset.openToolDetails = tool.id;
+  infoBtn.innerHTML =
+    `<strong class="tool-item-card__name">${isEn ? tool.nameEn : tool.nameAr}</strong>` +
+    `<span class="tool-item-card__desc">${isEn ? tool.descEn : tool.descAr}</span>`;
+
+  const statusPill = document.createElement("span");
+  statusPill.className = statusCls;
+  statusPill.textContent = statusTxt;
+
+  top.append(infoBtn, statusPill);
+
+  const meta = document.createElement("div");
+  meta.className = "tool-item-card__meta";
+
+  if (showGroupBadge && groupMeta) {
+    const grp = document.createElement("span");
+    grp.className = `pill-tag ${groupMeta.badgeCls}`;
+    grp.textContent = isEn ? groupMeta.titleEn : groupMeta.titleAr;
+    meta.appendChild(grp);
+  }
+
+  const permsPill = document.createElement("span");
+  permsPill.className = grantedCnt > 0 ? "pill-tag pill-tag--cyan" : "pill-tag";
+  permsPill.textContent = isEn
+    ? `Permissions: ${grantedCnt}/${totalPerms}`
+    : `الأذونات: ${grantedCnt}/${totalPerms}`;
+
+  const devPill = document.createElement("span");
+  devPill.className = "pill-tag";
+  devPill.textContent = isEn ? tool.devEn : tool.devAr;
+
+  meta.append(permsPill, devPill);
+
+  const actions = document.createElement("div");
+  actions.className = "tool-item-card__actions";
+
+  const detBtn = document.createElement("button");
+  detBtn.type = "button";
+  detBtn.className = "soft-btn";
+  detBtn.dataset.openToolDetails = tool.id;
+  detBtn.textContent = isEn ? "Details & Permissions" : "التفاصيل والأذونات";
+
+  const actBtn = document.createElement("button");
+  actBtn.type = "button";
+  if (!st.installed) {
+    actBtn.className = "primary-btn primary-btn--xs";
+    actBtn.dataset.toolQuickInstall = tool.id;
+    actBtn.textContent = isEn ? "Install" : "تثبيت";
+  } else {
+    actBtn.className = st.enabled ? "soft-btn soft-btn--danger" : "primary-btn primary-btn--xs";
+    actBtn.dataset.toolQuickToggle = tool.id;
+    actBtn.textContent = st.enabled
+      ? isEn ? "Disable" : "تعطيل"
+      : isEn ? "Enable" : "تفعيل";
+  }
+
+  actions.append(detBtn, actBtn);
+  card.append(top, meta, actions);
+  return card;
+}
+
+function renderToolsHubUI() {
+  const isEn = appState.lang === "en";
+  const setTxt = (id, ar, en) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = isEn ? en : ar;
+  };
+
+  setTxt("plus-tools-label", "أدوات", "Tools");
+  setTxt("tools-rule-title", "قاعدة الأمان: الأذونات منفصلة عن التثبيت", "Safety Rule: Permissions Are Separate from Install");
+  setTxt(
+    "tools-rule-text",
+    "تثبيت أي أداة أو إضافة لا يمنحها أي صلاحية تلقائيًا — كل إذن يتطلب موافقة فردية منفصلة من صفحة التفاصيل.",
+    "Installing a tool never grants permissions automatically — each permission requires individual approval on its details page."
+  );
+  setTxt("tools-tab-groups", "مجموعات الأدوات", "Tool Groups");
+  setTxt("tools-tab-store", "متجر الإضافات", "Extensions Store");
+  setTxt(
+    "tools-hub-demo-note",
+    "ملحوظة: مجموعات الأدوات ومتجر الإضافات والأذونات الفردية تجريبية للعرض فقط؛ تُحفظ محليًا في هذا المتصفح ولا يتم تشغيل أدوات حقيقية على الهاتف بعد.",
+    "Note: Tool groups, store items, and individual permissions are demo previews saved locally in this browser — no real device tools run yet."
+  );
+  setTxt(
+    "extensions-legacy-summary",
+    "الإضافات الكلاسيكية والأدوات المخصصة",
+    "Classic Extensions & Custom Tools"
+  );
+
+  document.querySelectorAll("[data-tools-tab]").forEach((btn) => {
+    const act = btn.dataset.toolsTab === activeToolsHubTab;
+    btn.classList.toggle("is-active", act);
+    btn.setAttribute("aria-selected", String(act));
+  });
+  document.querySelectorAll("[data-tools-panel]").forEach((panel) => {
+    panel.hidden = panel.dataset.toolsPanel !== activeToolsHubTab;
+  });
+
+  // التبويب 1: 4 مجموعات أدوات
+  const groupsContainer = document.getElementById("tools-groups-container");
+  if (groupsContainer) {
+    groupsContainer.innerHTML = "";
+    TOOL_GROUPS_META.forEach((grp) => {
+      const items = TOOLS_CATALOG.filter((t) => t.group === grp.id);
+      const block = document.createElement("div");
+      block.className = "tools-group-block";
+
+      const head = document.createElement("div");
+      head.className = "tools-group-head";
+      head.innerHTML =
+        `<div class="section-label">${isEn ? grp.titleEn : grp.titleAr}</div>` +
+        `<span class="pill-tag ${grp.badgeCls}">${items.length}</span>`;
+
+      block.appendChild(head);
+      items.forEach((tool) => {
+        block.appendChild(buildToolCardElement(tool, isEn, false));
+      });
+      groupsContainer.appendChild(block);
+    });
+  }
+
+  // التبويب 2: متجر الإضافات
+  const searchEl = document.getElementById("store-search-input");
+  const clearBtn = document.getElementById("btn-clear-store-search");
+  if (searchEl) {
+    searchEl.placeholder = isEn
+      ? "Search extensions & tools store..."
+      : "ابحث في متجر الإضافات والأدوات...";
+  }
+  if (clearBtn) clearBtn.hidden = !storeSearchQuery.length;
+
+  const storeList = document.getElementById("store-cards-list");
+  const storeEmpty = document.getElementById("store-empty-state");
+  if (storeList) {
+    const norm =
+      typeof normalizeSearchText === "function"
+        ? normalizeSearchText
+        : (s) => (s || "").toLowerCase().trim();
+    const q = norm(storeSearchQuery);
+
+    const matched = TOOLS_CATALOG.filter((t) => {
+      if (!q) return true;
+      const grp = TOOL_GROUPS_META.find((g) => g.id === t.group);
+      const hay = norm(
+        `${t.nameAr} ${t.nameEn} ${t.descAr} ${t.descEn} ${t.devAr} ${t.devEn} ${grp ? grp.titleAr + " " + grp.titleEn : ""}`
+      );
+      return hay.includes(q);
+    });
+
+    storeList.innerHTML = "";
+    matched.forEach((tool) => {
+      storeList.appendChild(buildToolCardElement(tool, isEn, true));
+    });
+
+    if (storeEmpty) {
+      storeEmpty.hidden = matched.length > 0;
+      storeEmpty.textContent = isEn
+        ? "No matching tools or extensions found."
+        : "لا توجد أدوات أو إضافات مطابقة لبحثك.";
+    }
+  }
+}
+
+/* ---------- شاشة تفاصيل الأداة / الإضافة ---------- */
+function renderToolDetailsScreen() {
+  const tool = getToolById(activeToolDetailsId);
+  const st = appState.toolsHub[tool.id];
+  const groupMeta = TOOL_GROUPS_META.find((g) => g.id === tool.group);
+  const isEn = appState.lang === "en";
+
+  const setTxt = (id, val) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = val;
+  };
+
+  setTxt("td-top-title", isEn ? "Tool Details" : "تفاصيل الأداة");
+  setTxt("td-name", isEn ? tool.nameEn : tool.nameAr);
+  setTxt("td-version-badge", `v${tool.version}`);
+  setTxt(
+    "td-dev-line",
+    isEn ? `Developer / Source: ${tool.devEn}` : `المطوّر / المصدر: ${tool.devAr}`
+  );
+  setTxt("td-func-label", isEn ? "Function" : "الوظيفة");
+  setTxt("td-func-text", isEn ? tool.descEn : tool.descAr);
+  setTxt("td-perms-label", isEn ? "Required Permissions" : "الأذونات المطلوبة");
+  setTxt(
+    "td-perms-rule",
+    isEn
+      ? "Each permission must be approved individually; installing never auto-grants any permission."
+      : "كل إذن يُمنح أو يُلغى بموافقة فردية منفصلة؛ التثبيت لا يمنح أي إذن تلقائيًا."
+  );
+  setTxt("td-agents-label", isEn ? "Allowed Agents" : "الوكلاء المسموح لهم");
+  setTxt("td-changelog-label", isEn ? "Changelog" : "سجل التغييرات");
+  setTxt(
+    "td-demo-note",
+    isEn
+      ? "Note: Tool installation, individual permissions, and allowed agents are demo previews saved in this browser only."
+      : "ملحوظة: تثبيت الأداة ومنح أذوناتها الفردية وتخصيص الوكلاء تجريبي للعرض فقط؛ تُحفظ الاختيارات في المتصفح دون تشغيل فعلي على الهاتف."
+  );
+
+  const grpBadge = document.getElementById("td-group-badge");
+  if (grpBadge && groupMeta) {
+    grpBadge.className = `pill-tag ${groupMeta.badgeCls}`;
+    grpBadge.textContent = isEn ? groupMeta.titleEn : groupMeta.titleAr;
+  }
+
+  const statusBadge = document.getElementById("td-status-badge");
+  if (statusBadge) {
+    if (!st.installed) {
+      statusBadge.className = "pill-tag";
+      statusBadge.textContent = isEn ? "Not Installed" : "غير مثبّتة";
+    } else if (st.enabled) {
+      statusBadge.className = "pill-tag pill-tag--green";
+      statusBadge.textContent = isEn ? "Installed • Active" : "مثبّتة • مفعّلة";
+    } else {
+      statusBadge.className = "pill-tag pill-tag--amber";
+      statusBadge.textContent = isEn ? "Installed • Disabled" : "مثبّتة • معطّلة";
+    }
+  }
+
+  const installBtn = document.getElementById("btn-td-install");
+  const enableBtn = document.getElementById("btn-td-enable");
+  if (installBtn) {
+    installBtn.className = st.installed ? "soft-btn soft-btn--danger" : "primary-btn";
+    installBtn.textContent = st.installed
+      ? isEn ? "Uninstall" : "إلغاء التثبيت"
+      : isEn ? "Install" : "تثبيت";
+  }
+  if (enableBtn) {
+    enableBtn.hidden = !st.installed;
+    enableBtn.className = st.enabled ? "soft-btn" : "primary-btn";
+    enableBtn.textContent = st.enabled
+      ? isEn ? "Disable" : "تعطيل"
+      : isEn ? "Enable" : "تفعيل";
+  }
+
+  // الأذونات المطلوبة — كل إذن بزر موافقة فردي لوحده
+  const permsList = document.getElementById("td-perms-list");
+  if (permsList) {
+    permsList.innerHTML = "";
+    tool.perms.forEach((p) => {
+      const granted = Boolean(st.grantedPerms[p.id]);
+      const row = document.createElement("div");
+      row.className = "list-row list-row--static";
+      row.innerHTML =
+        '<span class="list-row__content">' +
+          `<span class="list-row__title">${isEn ? p.nameEn : p.nameAr}</span>` +
+          `<span class="list-row__subtitle">${granted ? (isEn ? "Approved individually" : "ممنوح بموافقة فردية") : (isEn ? "Not granted — requires individual approval" : "غير ممنوح — يتطلب موافقة فردية")}</span>` +
+        "</span>" +
+        `<button type="button" class="${granted ? "soft-btn soft-btn--danger" : "primary-btn primary-btn--xs"}" data-td-perm-toggle="${p.id}">` +
+          `${granted ? (isEn ? "Revoke" : "إلغاء") : (isEn ? "Approve" : "موافقة")}` +
+        "</button>";
+      permsList.appendChild(row);
+    });
+  }
+
+  // الوكلاء المسموح لهم
+  const agentsListEl = document.getElementById("td-agents-list");
+  if (agentsListEl) {
+    agentsListEl.innerHTML = "";
+    const agents =
+      Array.isArray(appState.agents) && appState.agents.length
+        ? appState.agents
+        : [{ id: "agent_main", name: "المساعد الرئيسي", nameEn: "Main Assistant" }];
+
+    agents.forEach((ag) => {
+      const allowed = st.allowedAgents.includes(ag.id);
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = `td-agent-chip${allowed ? " is-allowed" : ""}`;
+      chip.dataset.tdAgentToggle = ag.id;
+      chip.setAttribute("aria-pressed", String(allowed));
+      const agName =
+        typeof getAgentDisplayName === "function"
+          ? getAgentDisplayName(ag)
+          : isEn && ag.nameEn ? ag.nameEn : ag.name;
+      chip.textContent = `${allowed ? "✓ " : "+ "}${agName}`;
+      agentsListEl.appendChild(chip);
+    });
+  }
+
+  // سجل التغييرات
+  const chList = document.getElementById("td-changelog-list");
+  if (chList) {
+    chList.innerHTML = "";
+    tool.changelog.forEach((entry) => {
+      const li = document.createElement("li");
+      li.className = "td-changelog-item";
+      li.innerHTML =
+        `<span class="td-changelog-item__ver" dir="ltr">${entry.ver}</span>` +
+        `<span class="td-changelog-item__note">${isEn ? entry.en : entry.ar}</span>`;
+      chList.appendChild(li);
+    });
+  }
+}
+
+/* ---------- ربط المدخلات والأحداث للخطوة 8 ---------- */
+const storeSearchInputEl = document.getElementById("store-search-input");
+const clearStoreSearchBtn = document.getElementById("btn-clear-store-search");
+
+if (storeSearchInputEl) {
+  storeSearchInputEl.addEventListener("input", () => {
+    storeSearchQuery = storeSearchInputEl.value;
+    if (clearStoreSearchBtn) clearStoreSearchBtn.hidden = !storeSearchQuery.length;
+    renderToolsHubUI();
+  });
+}
+
+if (clearStoreSearchBtn) {
+  clearStoreSearchBtn.addEventListener("click", () => {
+    storeSearchQuery = "";
+    if (storeSearchInputEl) {
+      storeSearchInputEl.value = "";
+      storeSearchInputEl.focus();
+    }
+    clearStoreSearchBtn.hidden = true;
+    renderToolsHubUI();
+  });
+}
+
+document.addEventListener("click", (e) => {
+  const isEn = appState.lang === "en";
+
+  const tabBtn = e.target.closest("[data-tools-tab]");
+  if (tabBtn) {
+    activeToolsHubTab = tabBtn.dataset.toolsTab;
+    renderToolsHubUI();
+    return;
+  }
+
+  // فتح صفحة تفاصيل أداة/إضافة
+  const openDetBtn = e.target.closest("[data-open-tool-details]");
+  if (openDetBtn) {
+    activeToolDetailsId = openDetBtn.dataset.openToolDetails;
+    renderToolDetailsScreen();
+    navigateTo("tool-details");
+    if (typeof syncBottomNavUI === "function") syncBottomNavUI();
+    return;
+  }
+
+  // تثبيت سريع (لا يمنح أي إذن تلقائيًا)
+  const quickInstBtn = e.target.closest("[data-tool-quick-install]");
+  if (quickInstBtn) {
+    const id = quickInstBtn.dataset.toolQuickInstall;
+    const st = appState.toolsHub[id];
+    if (!st) return;
+    st.installed = true;
+    st.enabled = true;
+    saveToolsHubState(appState.toolsHub);
+    renderToolsHubUI();
+    showUiOnlyToast(
+      isEn
+        ? "Installed (demo) — permissions remain off until approved individually"
+        : "تم التثبيت (تجريبي) — الأذونات تبقى مغلقة حتى توافق على كل إذن لوحده"
+    );
+    return;
+  }
+
+  // تفعيل / تعطيل سريع
+  const quickToggleBtn = e.target.closest("[data-tool-quick-toggle]");
+  if (quickToggleBtn) {
+    const id = quickToggleBtn.dataset.toolQuickToggle;
+    const st = appState.toolsHub[id];
+    if (!st || !st.installed) return;
+    st.enabled = !st.enabled;
+    saveToolsHubState(appState.toolsHub);
+    renderToolsHubUI();
+    showUiOnlyToast(
+      st.enabled
+        ? isEn ? "Tool enabled (demo)" : "تم تفعيل الأداة (تجريبي)"
+        : isEn ? "Tool disabled (demo)" : "تم تعطيل الأداة"
+    );
+    return;
+  }
+
+  // أزرار صفحة تفاصيل الأداة (تثبيت / إلغاء تثبيت / تفعيل / تعطيل)
+  if (e.target.closest('[data-action="td-toggle-install"]')) {
+    const st = appState.toolsHub[activeToolDetailsId];
+    if (!st) return;
+    if (st.installed) {
+      st.installed = false;
+      st.enabled = false;
+      st.grantedPerms = {};
+      showUiOnlyToast(isEn ? "Tool uninstalled & permissions cleared" : "تم إلغاء التثبيت وإلغاء الأذونات");
+    } else {
+      st.installed = true;
+      st.enabled = true;
+      showUiOnlyToast(
+        isEn
+          ? "Installed (demo) — approve each permission individually below"
+          : "تم التثبيت (تجريبي) — وافق على كل إذن بالأسفل على حدة"
+      );
+    }
+    saveToolsHubState(appState.toolsHub);
+    renderToolDetailsScreen();
+    renderToolsHubUI();
+    return;
+  }
+
+  if (e.target.closest('[data-action="td-toggle-enable"]')) {
+    const st = appState.toolsHub[activeToolDetailsId];
+    if (!st || !st.installed) return;
+    st.enabled = !st.enabled;
+    saveToolsHubState(appState.toolsHub);
+    renderToolDetailsScreen();
+    renderToolsHubUI();
+    showUiOnlyToast(
+      st.enabled
+        ? isEn ? "Tool enabled (demo)" : "تم تفعيل الأداة"
+        : isEn ? "Tool disabled (demo)" : "تم تعطيل الأداة"
+    );
+    return;
+  }
+
+  // موافقة / إلغاء فردي لإذن واحد فقط
+  const permBtn = e.target.closest("[data-td-perm-toggle]");
+  if (permBtn) {
+    const permId = permBtn.dataset.tdPermToggle;
+    const st = appState.toolsHub[activeToolDetailsId];
+    if (!st) return;
+    const nextVal = !st.grantedPerms[permId];
+    st.grantedPerms[permId] = nextVal;
+    saveToolsHubState(appState.toolsHub);
+    renderToolDetailsScreen();
+    renderToolsHubUI();
+    showUiOnlyToast(
+      nextVal
+        ? isEn ? "Permission approved individually (demo)" : "تمت الموافقة على هذا الإذن (تجريبي)"
+        : isEn ? "Permission revoked" : "تم إلغاء هذا الإذن"
+    );
+    return;
+  }
+
+  // تبديل الوكلاء المسموح لهم
+  const agentBtn = e.target.closest("[data-td-agent-toggle]");
+  if (agentBtn) {
+    const agId = agentBtn.dataset.tdAgentToggle;
+    const st = appState.toolsHub[activeToolDetailsId];
+    if (!st) return;
+    if (st.allowedAgents.includes(agId)) {
+      st.allowedAgents = st.allowedAgents.filter((id) => id !== agId);
+    } else {
+      st.allowedAgents.push(agId);
+    }
+    saveToolsHubState(appState.toolsHub);
+    renderToolDetailsScreen();
+    return;
+  }
+
+  // مزامنة الترجمة عند تبديل اللغة
+  if (e.target.closest('#btn-toggle-lang, [data-action="toggle-lang"]')) {
+    renderToolsHubUI();
+    renderToolDetailsScreen();
+  }
+});
+
+renderToolsHubUI();

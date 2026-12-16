@@ -5767,3 +5767,227 @@ input:focus-visible {
   background: rgba(37, 99, 235, 0.07);
   border-color: rgba(37, 99, 235, 0.28);
 }
+
+/* =========================================================
+   الخطوة 8: مجموعات الأدوات الأربعة + متجر الإضافات + صفحة التفاصيل
+   ========================================================= */
+.tools-hub {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.tools-rule-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: rgba(245, 166, 35, 0.1);
+  border: 1px solid rgba(245, 166, 35, 0.34);
+}
+
+.tools-rule-banner--compact {
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.tools-rule-banner__title {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--accent-amber);
+}
+
+.tools-rule-banner__text {
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.tools-hub-tabs .tasks-tab-btn {
+  flex: 1;
+  justify-content: center;
+}
+
+.tools-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.tools-panel[hidden] {
+  display: none;
+}
+
+.tools-groups-list,
+.store-cards-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.tools-group-block {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.tools-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tool-item-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 13px;
+  border-radius: var(--radius-lg);
+}
+
+.tool-item-card__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tool-item-card__info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  text-align: start;
+  background: transparent;
+  color: inherit;
+  padding: 0;
+}
+
+.tool-item-card__name {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.tool-item-card__desc {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.tool-item-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.tool-item-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.tool-item-card__actions button {
+  flex: 1 1 95px;
+}
+
+/* شاشة تفاصيل الأداة */
+.td-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.td-hero__badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.td-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.td-hero__actions button {
+  flex: 1 1 120px;
+}
+
+.td-agents-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.td-agent-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--glass-border);
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.td-agent-chip.is-allowed {
+  color: var(--accent-blue);
+  background: var(--accent-blue-soft);
+  border-color: rgba(91, 155, 255, 0.42);
+}
+
+.td-changelog-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.td-changelog-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--glass-border);
+}
+
+.td-changelog-item:last-child {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.td-changelog-item__ver {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent-cyan);
+}
+
+.td-changelog-item__note {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+/* توافق الوضع الفاتح */
+[data-theme="light"] .tools-rule-banner {
+  background: rgba(217, 119, 6, 0.08);
+  border-color: rgba(217, 119, 6, 0.28);
+}
+
+[data-theme="light"] .td-agent-chip:not(.is-allowed) {
+  background: rgba(15, 23, 42, 0.045);
+  border-color: rgba(15, 23, 42, 0.1);
+}

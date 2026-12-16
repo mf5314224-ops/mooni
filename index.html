@@ -51,6 +51,21 @@
       </header>
 
       <!-- شريط الحالة المصغر (يظهر سياسة التحكم بالهاتف والوصول السريع لتنفيذ مهمة) -->
+      <!-- سطر الوكيل الحالي والنموذج النشط وحالة الاتصال (ينقل لشاشة النماذج) -->
+      <button type="button" class="chat-agent-strip glass-surface" id="chat-agent-strip" data-nav="models" aria-label="تغيير النموذج النشط">
+        <span class="chat-agent-strip__main">
+          <span class="chat-agent-strip__dot" id="chat-agent-dot" aria-hidden="true"></span>
+          <span class="chat-agent-strip__agent" id="chat-agent-name">المساعد الرئيسي</span>
+          <span class="chat-agent-strip__sep" aria-hidden="true">•</span>
+          <span class="chat-agent-strip__model" id="chat-active-model">نموذج برو 2.5</span>
+        </span>
+        <span class="chat-agent-strip__end">
+          <span class="pill-tag pill-tag--blue chat-agent-strip__conn" id="chat-conn-badge">سحابي</span>
+          <svg class="chat-agent-strip__chevron" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+        </span>
+      </button>
       <div class="status-strip">
         <button type="button" class="status-chip" data-action="open-confirm-policy">
           <span class="status-chip__indicator status-chip__indicator--amber"></span>
@@ -104,6 +119,23 @@
       </main>
 
       <!-- شريط الإدخال السفلي -->
+      <!-- اقتراحات سريعة فوق خانة الكتابة + ملحوظة الردود التجريبية -->
+      <div class="chat-suggestions-wrap" id="chat-suggestions-wrap">
+        <div class="chat-suggestions-bar" id="chat-suggestions-bar" aria-label="اقتراحات سريعة">
+          <button type="button" class="chat-suggestion-chip" data-chat-suggestion="inspect-phone">
+            <span class="chat-suggestion-chip__label">افحص هاتفي</span>
+          </button>
+          <button type="button" class="chat-suggestion-chip" data-chat-suggestion="web-search">
+            <span class="chat-suggestion-chip__label">ابحث في الإنترنت</span>
+          </button>
+          <button type="button" class="chat-suggestion-chip" data-chat-suggestion="analyze-files">
+            <span class="chat-suggestion-chip__label">حلل ملفاتي</span>
+          </button>
+        </div>
+        <div class="chat-demo-hint" id="chat-demo-hint">
+          ملحوظة: الردود وإعادة التوليد والتلخيص تجريبية للعرض فقط.
+        </div>
+      </div>
       <footer class="composer-wrap">
         <!-- شريحة الصورة المرفقة فوق خانة الكتابة -->
         <div class="attachment-bar" id="attachment-bar" hidden>
@@ -2853,6 +2885,57 @@
     </div>
 
     <!-- إشعار خفيف يظهر عند الضغط على الأزرار الشكلية فقط -->
+    <!-- نافذة خيارات رسالة المستخدم (تعديل / نسخ / إعادة إرسال / حذف) -->
+    <div class="sheet-backdrop sheet-backdrop--center" id="modal-user-msg-actions" role="dialog" aria-modal="true" aria-labelledby="user-msg-modal-title" hidden>
+      <div class="confirm-modal user-msg-modal glass-surface--elevated">
+        <div class="confirm-modal__header">
+          <div class="confirm-modal__titles">
+            <h2 class="sheet-title" id="user-msg-modal-title">خيارات الرسالة</h2>
+            <p class="confirm-modal__subtitle user-msg-modal__preview" id="user-msg-modal-preview"></p>
+          </div>
+          <button type="button" class="icon-btn icon-btn--sm" data-close-overlay="modal-user-msg-actions" aria-label="إغلاق">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <div class="user-msg-actions-list">
+          <button type="button" class="list-row user-msg-action-row" data-user-msg-action="edit">
+            <span class="list-row__content">
+              <span class="list-row__title" id="uma-label-edit">تعديل</span>
+              <span class="list-row__subtitle" id="uma-sub-edit">وضع النص في خانة الكتابة لتعديله</span>
+            </span>
+          </button>
+
+          <button type="button" class="list-row user-msg-action-row" data-user-msg-action="copy">
+            <span class="list-row__content">
+              <span class="list-row__title" id="uma-label-copy">نسخ</span>
+              <span class="list-row__subtitle" id="uma-sub-copy">نسخ نص الرسالة إلى الحافظة</span>
+            </span>
+          </button>
+
+          <button type="button" class="list-row user-msg-action-row" data-user-msg-action="resend">
+            <span class="list-row__content">
+              <span class="list-row__title" id="uma-label-resend">إعادة إرسال</span>
+              <span class="list-row__subtitle" id="uma-sub-resend">إرسال الرسالة مرة أخرى الآن</span>
+            </span>
+          </button>
+
+          <button type="button" class="list-row user-msg-action-row user-msg-action-row--danger" data-user-msg-action="delete">
+            <span class="list-row__content">
+              <span class="list-row__title" id="uma-label-delete">حذف</span>
+              <span class="list-row__subtitle" id="uma-sub-delete">إزالة هذه الرسالة من المحادثة</span>
+            </span>
+          </button>
+        </div>
+
+        <div class="sheet-footer user-msg-modal__footer">
+          <button type="button" class="soft-btn primary-btn--full" id="btn-close-user-msg-actions" data-close-overlay="modal-user-msg-actions">إغلاق</button>
+        </div>
+      </div>
+    </div>
     <div class="ui-toast" id="ui-toast" role="status" aria-live="polite" hidden></div>
   </div><!-- /#app-shell -->
 

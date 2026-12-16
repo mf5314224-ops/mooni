@@ -3712,3 +3712,300 @@ input:focus-visible {
 [data-theme="light"] .coming-soon-card__icon {
   border-color: rgba(124, 58, 237, 0.22);
 }
+
+/* =========================================================
+   الخطوة 3: سطر الوكيل + اقتراحات الكتابة + أزرار الردود + خيارات رسالة المستخدم
+   ========================================================= */
+.chat-agent-strip {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 6px 14px 2px;
+  padding: 7px 11px;
+  border-radius: var(--radius-md);
+  color: var(--text-primary);
+  text-align: start;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.14s ease;
+}
+
+.chat-agent-strip:active {
+  transform: scale(0.985);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.chat-agent-strip__main {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
+  font-size: 12px;
+}
+
+.chat-agent-strip__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent-blue);
+  box-shadow: 0 0 8px rgba(91, 155, 255, 0.7);
+  flex-shrink: 0;
+}
+
+.chat-agent-strip__dot--local {
+  background: var(--accent-green);
+  box-shadow: 0 0 8px rgba(61, 220, 151, 0.7);
+}
+
+.chat-agent-strip__agent {
+  font-weight: 700;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.chat-agent-strip__sep {
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.chat-agent-strip__model {
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.chat-agent-strip__end {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.chat-agent-strip__conn {
+  font-size: 10.5px;
+  padding: 2px 8px;
+}
+
+.chat-agent-strip__chevron {
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+[dir="ltr"] .chat-agent-strip__chevron {
+  transform: scaleX(-1);
+}
+
+/* شريط الاقتراحات فوق خانة الكتابة */
+.chat-suggestions-wrap {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px 14px 4px;
+}
+
+.chat-suggestions-bar {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.chat-suggestions-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.chat-suggestion-chip {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border-strong);
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.14s ease;
+}
+
+.chat-suggestion-chip:hover {
+  border-color: rgba(91, 155, 255, 0.45);
+  color: var(--accent-blue);
+}
+
+.chat-suggestion-chip:active {
+  transform: scale(0.96);
+  background: var(--accent-blue-soft);
+  border-color: rgba(91, 155, 255, 0.45);
+  color: var(--accent-blue);
+}
+
+.chat-demo-hint {
+  font-size: 10.5px;
+  line-height: 1.4;
+  color: var(--text-muted);
+  padding: 0 2px;
+}
+
+/* ضمان عرض الأسطر الجديدة بوضوح داخل فقاعات الرسائل */
+.msg__bubble {
+  white-space: pre-wrap;
+}
+
+/* شريط الأزرار أسفل كل رد من المساعد */
+.ai-msg-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  margin-top: 6px;
+}
+
+.msg-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid var(--glass-border);
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+}
+
+.msg-action-btn:hover {
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.09);
+}
+
+.msg-action-btn:active {
+  transform: scale(0.95);
+}
+
+.msg-action-btn--icon {
+  padding: 4px 7px;
+}
+
+.msg-action-btn.is-active {
+  color: var(--accent-blue);
+  background: var(--accent-blue-soft);
+  border-color: rgba(91, 155, 255, 0.38);
+}
+
+.msg-action-btn.is-liked {
+  color: var(--accent-green);
+  background: var(--accent-green-soft);
+  border-color: rgba(61, 220, 151, 0.38);
+}
+
+.msg-action-btn.is-disliked {
+  color: var(--accent-danger);
+  background: var(--accent-danger-soft);
+  border-color: rgba(242, 95, 108, 0.38);
+}
+
+/* زر خيارات رسالة المستخدم */
+.user-msg-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.user-msg-opt-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--glass-border);
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.user-msg-opt-btn:hover,
+.user-msg-opt-btn:active {
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.1);
+}
+
+/* نافذة خيارات رسالة المستخدم */
+.user-msg-modal__preview {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.user-msg-actions-list {
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  border: 1px solid var(--glass-border);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.user-msg-action-row {
+  border-bottom: 1px solid var(--glass-border);
+}
+
+.user-msg-action-row:last-child {
+  border-bottom: none;
+}
+
+.user-msg-action-row--danger .list-row__title {
+  color: var(--accent-danger);
+}
+
+.user-msg-modal__footer {
+  margin-top: 2px;
+}
+
+/* توافق الوضع الفاتح */
+[data-theme="light"] .chat-agent-strip:active {
+  background: rgba(15, 23, 42, 0.07);
+}
+
+[data-theme="light"] .chat-agent-strip__dot,
+[data-theme="light"] .chat-agent-strip__dot--local {
+  box-shadow: none;
+}
+
+[data-theme="light"] .chat-suggestion-chip {
+  background: rgba(255, 255, 255, 0.85);
+  border-color: rgba(15, 23, 42, 0.11);
+}
+
+[data-theme="light"] .chat-suggestion-chip:hover,
+[data-theme="light"] .chat-suggestion-chip:active {
+  background: var(--accent-blue-soft);
+  border-color: rgba(37, 99, 235, 0.3);
+  color: var(--accent-blue);
+}
+
+[data-theme="light"] .msg-action-btn,
+[data-theme="light"] .user-msg-opt-btn {
+  background: rgba(15, 23, 42, 0.045);
+  border-color: rgba(15, 23, 42, 0.09);
+}
+
+[data-theme="light"] .msg-action-btn:hover,
+[data-theme="light"] .user-msg-opt-btn:hover {
+  background: rgba(15, 23, 42, 0.09);
+}
+
+[data-theme="light"] .user-msg-actions-list {
+  background: rgba(15, 23, 42, 0.025);
+}

@@ -5004,3 +5004,774 @@ document.addEventListener("click", (e) => {
 });
 
 syncSidebarSectionsUI();
+
+/* =========================================================
+   الخطوة 3: تطوير شاشة المحادثة الرئيسية
+   (سطر الوكيل والنموذج + الاقتراحات + أزرار الردود + خيارات رسالة المستخدم)
+   ========================================================= */
+const MSG_RATINGS_STORAGE_KEY = "mooni_msg_ratings";
+
+const CHAT_SUGGESTIONS_META = {
+  "inspect-phone": {
+    labelAr: "افحص هاتفي",
+    labelEn: "Check my phone",
+    promptAr: "افحص حالة هاتفي والإعدادات الأساسية الآن ووضح لي أي ملاحظات مهمة.",
+    promptEn: "Inspect my phone status and core settings now and highlight any key notes.",
+  },
+  "web-search": {
+    labelAr: "ابحث في الإنترنت",
+    labelEn: "Search the web",
+    promptAr: "ابحث في الإنترنت عن: ",
+    promptEn: "Search the web for: ",
+  },
+  "analyze-files": {
+    labelAr: "حلل ملفاتي",
+    labelEn: "Analyze my files",
+    promptAr: "حلّل ملفات مساحة العمل ولخّص لي أهم النقاط والتحديثات.",
+    promptEn: "Analyze my workspace files and summarize the key points and updates.",
+  },
+};
+
+function readSavedMsgRatings() {
+  try {
+    const raw = localStorage.getItem(MSG_RATINGS_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch (_) {
+    return {};
+  }
+}
+
+function saveMsgRatings(map) {
+  try {
+    localStorage.setItem(MSG_RATINGS_STORAGE_KEY, JSON.stringify(map));
+  } catch (_) {
+    // تجاهل الخطأ إذا كان التخزين المحلي غير متاح
+  }
+}
+
+appState.msgRatings = readSavedMsgRatings();
+let activeUserMsgTarget = null;
+let speakingMsgEl = null;
+let speakingBtnEl = null;
+
+function safeCopyText(text) {
+  if (typeof copyTextToClipboard === "function") {
+    return copyTextToClipboard(text);
+  }
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+    return navigator.clipboard.writeText(text).then(() => true).catch(() => false);
+  }
+  return Promise.resolve(false);
+}
+
+function getBubblePureText(msgEl) {
+  if (!msgEl) return "";
+  const bubble = msgEl.querySelector(".msg__bubble");
+  return (bubble ? bubble.textContent : "").trim();
+}
+
+function getStableMsgRatingKey(msgEl) {
+  const txt = getBubblePureText(msgEl).replace(/\s+/g, " ").slice(0, 90);
+  const historyPrefix = appState.activeHistoryId ? `${appState.activeHistoryId}:` : "chat:";
+  return `${historyPrefix}${txt}`;
+}
+
+function fillComposerAndFocus(text) {
+  if (!chatInput) return;
+  chatInput.value = text;
+  chatInput.style.height = "auto";
+  chatInput.style.height = `${Math.min(chatInput.scrollHeight, 112)}px`;
+  chatInput.dispatchEvent(new Event("input", { bubbles: true }));
+  chatInput.focus();
+  if (typeof chatInput.setSelectionRange === "function") {
+    chatInput.setSelectionRange(text.length, text.length);
+  }
+}
+
+/* ---------- (1) سطر الوكيل + النموذج النشط + حالة الاتصال (محلي/سحابي) ---------- */
+function detectActiveModelInfo() {
+  const isEn = appState.lang === "en";
+  let modelName = "";
+  let combinedContext = "";
+
+  const selectedCard =
+    document.querySelector("#screen-models .model-card.is-selected") ||
+    document.querySelector(".model-card.is-selected") ||
+    document.querySelector('[data-model-id].is-selected, [data-select-model].is-selected');
+
+  if (selectedCard) {
+    const titleEl =
+      selectedCard.querySelector(".model-card__title, .model-card__name, strong") ||
+      selectedCard;
+    modelName = (titleEl.textContent || "").replace(/\s+/g, " ").trim();
+    combinedContext = `${selectedCard.textContent || ""} ${selectedCard.dataset.modelType || ""} ${selectedCard.dataset.modelId || ""}`;
+  }
+
+  if (!modelName) {
+    const pill = document.querySelector("#screen-home .model-pill");
+    if (pill) {
+      const clone = pill.cloneNode(true);
+      clone.querySelectorAll(".model-pill__thinking, svg").forEach((n) => n.remove());
+      modelName = (clone.textContent || "").replace(/\s+/g, " ").trim();
+      combinedContext += ` ${modelName}`;
+    }
+  }
+
+  if (!modelName) {
+    modelName = isEn ? "Pro 2.5" : "نموذج برو 2.5";
+  }
+
+  const localPattern = /(محلي|على الجهاز|بدون إنترنت|local|on-device|offline|1\.7b|0\.6b|qwen|gguf)/i;
+  const isLocal = localPattern.test(`${modelName} ${combinedContext}`);
+
+  return { modelName, isLocal };
+}
+
+function syncChatAgentStripUI() {
+  const isEn = appState.lang === "en";
+  const { modelName, isLocal } = detectActiveModelInfo();
+
+  const stripEl = document.getElementById("chat-agent-strip");
+  const dotEl = document.getElementById("chat-agent-dot");
+  const agentEl = document.getElementById("chat-agent-name");
+  const modelEl = document.getElementById("chat-active-model");
+  const connEl = document.getElementById("chat-conn-badge");
+
+  if (stripEl) {
+    stripEl.setAttribute(
+      "aria-label",
+      isEn ? "Switch active model" : "تغيير النموذج النشط"
+    );
+  }
+  if (agentEl) {
+    agentEl.textContent = isEn ? "Main Assistant" : "المساعد الرئيسي";
+  }
+  if (modelEl) {
+    modelEl.textContent = modelName;
+  }
+  if (dotEl) {
+    dotEl.classList.toggle("chat-agent-strip__dot--local", isLocal);
+  }
+  if (connEl) {
+    connEl.className = isLocal
+      ? "pill-tag pill-tag--green chat-agent-strip__conn"
+      : "pill-tag pill-tag--blue chat-agent-strip__conn";
+    connEl.textContent = isLocal
+      ? isEn ? "Local" : "محلي"
+      : isEn ? "Cloud" : "سحابي";
+  }
+}
+
+/* ---------- (2) أزرار الاقتراحات فوق خانة الكتابة ---------- */
+function syncChatSuggestionsUI() {
+  const isEn = appState.lang === "en";
+  const barEl = document.getElementById("chat-suggestions-bar");
+  const hintEl = document.getElementById("chat-demo-hint");
+
+  if (barEl) {
+    barEl.setAttribute("aria-label", isEn ? "Quick suggestions" : "اقتراحات سريعة");
+  }
+  if (hintEl) {
+    hintEl.textContent = isEn
+      ? "Note: Replies, regeneration, and summaries are demo-only previews."
+      : "ملحوظة: الردود وإعادة التوليد والتلخيص تجريبية للعرض فقط.";
+  }
+
+  document.querySelectorAll("[data-chat-suggestion]").forEach((btn) => {
+    const meta = CHAT_SUGGESTIONS_META[btn.dataset.chatSuggestion];
+    if (!meta) return;
+    const labelEl = btn.querySelector(".chat-suggestion-chip__label");
+    if (labelEl) labelEl.textContent = isEn ? meta.labelEn : meta.labelAr;
+  });
+}
+
+/* ---------- (3) أزرار التفاعل أسفل كل رد من المساعد ---------- */
+function stopSpeechPlayback() {
+  if (typeof window.speechSynthesis !== "undefined") {
+    try {
+      window.speechSynthesis.cancel();
+    } catch (_) {}
+  }
+  if (speakingBtnEl) {
+    speakingBtnEl.classList.remove("is-active");
+    speakingBtnEl.setAttribute("aria-pressed", "false");
+    const lbl = speakingBtnEl.querySelector("[data-btn-label]");
+    if (lbl) lbl.textContent = appState.lang === "en" ? "Read" : "قراءة";
+  }
+  speakingMsgEl = null;
+  speakingBtnEl = null;
+}
+
+function syncAiActionBarLabels(barEl, msgEl) {
+  if (!barEl || !msgEl) return;
+  const isEn = appState.lang === "en";
+  const ratingKey = getStableMsgRatingKey(msgEl);
+  const savedRating = appState.msgRatings[ratingKey] || null;
+  const isThisSpeaking = speakingMsgEl === msgEl;
+
+  const map = {
+    copy: [isEn ? "Copy" : "نسخ", isEn ? "Copy reply" : "نسخ الرد"],
+    regenerate: [isEn ? "Regenerate" : "إعادة توليد", isEn ? "Regenerate demo reply" : "إعادة توليد رد تجريبي"],
+    speak: [
+      isThisSpeaking ? (isEn ? "Stop" : "إيقاف") : (isEn ? "Read" : "قراءة"),
+      isEn ? "Read aloud" : "قراءة بصوت عالٍ",
+    ],
+    share: [isEn ? "Share" : "مشاركة", isEn ? "Share reply" : "مشاركة الرد"],
+    like: ["", isEn ? "Like" : "إعجاب"],
+    dislike: ["", isEn ? "Dislike" : "عدم إعجاب"],
+    summarize: [isEn ? "Summarize" : "تلخيص", isEn ? "Summarize reply" : "تلخيص الرد"],
+  };
+
+  barEl.querySelectorAll("[data-ai-action]").forEach((btn) => {
+    const act = btn.dataset.aiAction;
+    const entry = map[act];
+    if (!entry) return;
+    btn.setAttribute("aria-label", entry[1]);
+    btn.title = entry[1];
+    const lbl = btn.querySelector("[data-btn-label]");
+    if (lbl && entry[0]) lbl.textContent = entry[0];
+
+    if (act === "like") {
+      btn.classList.toggle("is-liked", savedRating === "up");
+      btn.setAttribute("aria-pressed", String(savedRating === "up"));
+    } else if (act === "dislike") {
+      btn.classList.toggle("is-disliked", savedRating === "down");
+      btn.setAttribute("aria-pressed", String(savedRating === "down"));
+    } else if (act === "speak") {
+      btn.classList.toggle("is-active", isThisSpeaking);
+      btn.setAttribute("aria-pressed", String(isThisSpeaking));
+    }
+  });
+}
+
+function buildAiActionBar(msgEl) {
+  const bar = document.createElement("div");
+  bar.className = "ai-msg-actions";
+  bar.innerHTML =
+    '<button type="button" class="msg-action-btn" data-ai-action="copy">' +
+      '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>' +
+      '<span data-btn-label>نسخ</span>' +
+    "</button>" +
+    '<button type="button" class="msg-action-btn" data-ai-action="regenerate">' +
+      '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>' +
+      '<span data-btn-label>إعادة توليد</span>' +
+    "</button>" +
+    '<button type="button" class="msg-action-btn" data-ai-action="speak" aria-pressed="false">' +
+      '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>' +
+      '<span data-btn-label>قراءة</span>' +
+    "</button>" +
+    '<button type="button" class="msg-action-btn" data-ai-action="share">' +
+      '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>' +
+      '<span data-btn-label>مشاركة</span>' +
+    "</button>" +
+    '<button type="button" class="msg-action-btn msg-action-btn--icon" data-ai-action="like" aria-pressed="false">' +
+      '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"></path></svg>' +
+    "</button>" +
+    '<button type="button" class="msg-action-btn msg-action-btn--icon" data-ai-action="dislike" aria-pressed="false">' +
+      '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3zm7-13h2.67A2.31 2.31 0 0 1 22 4v7a2.31 2.31 0 0 1-2.33 2H17"></path></svg>' +
+    "</button>" +
+    '<button type="button" class="msg-action-btn" data-ai-action="summarize">' +
+      '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"></line><line x1="4" y1="12" x2="14" y2="12"></line><line x1="4" y1="18" x2="11" y2="18"></line></svg>' +
+      '<span data-btn-label>تلخيص</span>' +
+    "</button>";
+
+  syncAiActionBarLabels(bar, msgEl);
+  return bar;
+}
+
+function buildUserMsgOptionsRow() {
+  const isEn = appState.lang === "en";
+  const wrap = document.createElement("div");
+  wrap.className = "user-msg-tools";
+
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "user-msg-opt-btn";
+  btn.dataset.action = "open-user-msg-options";
+  btn.setAttribute("aria-label", isEn ? "Message options" : "خيارات الرسالة");
+  btn.innerHTML =
+    '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">' +
+      '<circle cx="12" cy="12" r="1.2"></circle>' +
+      '<circle cx="19" cy="12" r="1.2"></circle>' +
+      '<circle cx="5" cy="12" r="1.2"></circle>' +
+    "</svg>" +
+    `<span data-user-opt-label>${isEn ? "Options" : "خيارات"}</span>`;
+
+  wrap.appendChild(btn);
+  return wrap;
+}
+
+function enhanceChatMessage(msgEl) {
+  if (!msgEl || !msgEl.classList || !msgEl.classList.contains("msg")) return;
+  if (msgEl.dataset.enhanced === "true") return;
+  msgEl.dataset.enhanced = "true";
+
+  if (msgEl.classList.contains("msg--ai")) {
+    msgEl.appendChild(buildAiActionBar(msgEl));
+  } else if (msgEl.classList.contains("msg--user")) {
+    msgEl.appendChild(buildUserMsgOptionsRow());
+  }
+}
+
+function enhanceAllChatMessages() {
+  if (!chatMessages) return;
+  chatMessages.querySelectorAll(".msg").forEach(enhanceChatMessage);
+}
+
+function findPrecedingUserPrompt(aiMsgEl) {
+  let prev = aiMsgEl ? aiMsgEl.previousElementSibling : null;
+  while (prev) {
+    if (prev.classList && prev.classList.contains("msg--user")) {
+      return getBubblePureText(prev);
+    }
+    prev = prev.previousElementSibling;
+  }
+  return "";
+}
+
+function generateDemoRegenReply(userPrompt, variantIndex) {
+  const isEn = appState.lang === "en";
+  const topic = userPrompt
+    ? userPrompt.slice(0, 70) + (userPrompt.length > 70 ? "..." : "")
+    : "";
+
+  if (isEn) {
+    const variants = [
+      `${topic ? `Updated take on "${topic}":\n` : ""}1. Start with the highest-impact step first.\n2. Keep every sensitive action behind a clear confirmation check.\n3. Review the output summary before closing the task.`,
+      `${topic ? `Concise version for "${topic}":\n` : ""}• Identify the immediate goal and constraints.\n• Run a quick verification pass before making edits.\n• Keep a short checkpoint log for easy rollback.`,
+      `${topic ? `Alternative breakdown for "${topic}":\n` : ""}• Step 1: Gather current status and context.\n• Step 2: Apply one small verifiable change at a time.\n• Step 3: Confirm results in the interface.`,
+    ];
+    return `${variants[variantIndex % variants.length]}\n\n(Note: Regenerated demo reply for preview only — not generated by a live model.)`;
+  }
+
+  const variants = [
+    `${topic ? `صياغة بديلة بخصوص «${topic}»:\n` : ""}1. ابدأ بالخطوة الأعلى أولوية لتقليل التشتت.\n2. اجعل أي إجراء حساس يمر عبر تأكيد واضح قبل التنفيذ.\n3. راجع الملخص النهائي وتأكّد من النتيجة قبل الإنهاء.`,
+    `${topic ? `رد مختصر ومباشر حول «${topic}»:\n` : ""}• تحديد الهدف الأساسي والخطوة الأولى بوضوح.\n• التحقق من الحالة الحالية قبل أي تعديل.\n• حفظ ملخص قصير لتسهيل المراجعة لاحقًا.`,
+    `${topic ? `خطة سريعة مقترحة لـ «${topic}»:\n` : ""}• الخطوة 1: مراجعة البيانات والإعدادات الحالية.\n• الخطوة 2: تنفيذ تعديل واحد قابل للتحقق في كل مرة.\n• الخطوة 3: تأكيد النتيجة وحفظ التغييرات.`,
+  ];
+  return `${variants[variantIndex % variants.length]}\n\n(ملحوظة: هذا رد تجريبي مُعاد توليده للعرض فقط وليس ناتجًا عن نموذج حقيقي.)`;
+}
+
+function buildDemoSummaryText(sourceText) {
+  const isEn = appState.lang === "en";
+  const cleaned = sourceText
+    .split("\n")
+    .map((l) => l.trim())
+    .filter((l) => l && !/^\(?(ملحوظة|Note):/i.test(l));
+
+  const picked = cleaned.slice(0, 3).map((line) => {
+    const stripped = line.replace(/^([•\-*]|\d+\.)\s*/, "");
+    return stripped.length > 110 ? `${stripped.slice(0, 107)}...` : stripped;
+  });
+
+  if (!picked.length) {
+    picked.push(sourceText.slice(0, 110));
+  }
+
+  if (isEn) {
+    return (
+      "Quick Demo Summary:\n" +
+      picked.map((p) => `• ${p}`).join("\n") +
+      "\n\nNote: This is a demo summary for preview only, not generated by a real AI model."
+    );
+  }
+
+  return (
+    "ملخص سريع (تجريبي):\n" +
+    picked.map((p) => `• ${p}`).join("\n") +
+    "\n\nملحوظة: هذا تلخيص تجريبي للعرض فقط وليس ناتجًا عن نموذج ذكاء اصطناعي حقيقي."
+  );
+}
+
+async function handleAiMessageAction(action, btn, msgEl) {
+  const isEn = appState.lang === "en";
+  const text = getBubblePureText(msgEl);
+  if (!text) return;
+
+  if (action === "copy") {
+    const ok = await safeCopyText(text);
+    showUiOnlyToast(
+      ok
+        ? isEn ? "Reply copied to clipboard" : "تم نسخ الرد إلى الحافظة"
+        : isEn ? "Could not copy automatically" : "تعذّر النسخ التلقائي في هذا المتصفح"
+    );
+    return;
+  }
+
+  if (action === "regenerate") {
+    if (speakingMsgEl === msgEl) stopSpeechPlayback();
+    const nextVariant = Number(msgEl.dataset.regenCount || "0") + 1;
+    msgEl.dataset.regenCount = String(nextVariant);
+
+    const promptText = findPrecedingUserPrompt(msgEl);
+    const newReply = generateDemoRegenReply(promptText, nextVariant - 1);
+    const bubble = msgEl.querySelector(".msg__bubble");
+    if (bubble) bubble.textContent = newReply;
+
+    const metaEl = msgEl.querySelector(".msg__meta");
+    if (metaEl) {
+      const { modelName } = detectActiveModelInfo();
+      metaEl.textContent = isEn
+        ? `${modelName} • Regenerated (demo)`
+        : `${modelName} • أُعيد توليده (تجريبي)`;
+    }
+
+    const barEl = msgEl.querySelector(".ai-msg-actions");
+    syncAiActionBarLabels(barEl, msgEl);
+    showUiOnlyToast(
+      isEn ? "Generated a new demo reply" : "تم توليد رد تجريبي جديد"
+    );
+    return;
+  }
+
+  if (action === "speak") {
+    if (
+      typeof window.speechSynthesis === "undefined" ||
+      typeof window.SpeechSynthesisUtterance === "undefined"
+    ) {
+      showUiOnlyToast(
+        isEn
+          ? "Voice playback is not supported in this browser"
+          : "القراءة بصوت عالٍ غير مدعومة في هذا المتصفح"
+      );
+      return;
+    }
+
+    if (speakingMsgEl === msgEl) {
+      stopSpeechPlayback();
+      return;
+    }
+
+    stopSpeechPlayback();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = /[\u0600-\u06FF]/.test(text) ? "ar-SA" : "en-US";
+    const speedVal = parseFloat(appState.callSettings && appState.callSettings.speed);
+    if (Number.isFinite(speedVal) && speedVal >= 0.5 && speedVal <= 2) {
+      utterance.rate = speedVal;
+    }
+
+    speakingMsgEl = msgEl;
+    speakingBtnEl = btn;
+    btn.classList.add("is-active");
+    btn.setAttribute("aria-pressed", "true");
+    const lbl = btn.querySelector("[data-btn-label]");
+    if (lbl) lbl.textContent = isEn ? "Stop" : "إيقاف";
+
+    utterance.onend = () => {
+      if (speakingMsgEl === msgEl) stopSpeechPlayback();
+    };
+    utterance.onerror = () => {
+      if (speakingMsgEl === msgEl) stopSpeechPlayback();
+    };
+
+    try {
+      window.speechSynthesis.speak(utterance);
+    } catch (_) {
+      stopSpeechPlayback();
+      showUiOnlyToast(
+        isEn ? "Unable to start speech playback" : "تعذّر تشغيل القراءة الصوتية"
+      );
+    }
+    return;
+  }
+
+  if (action === "share") {
+    if (navigator.share && typeof navigator.share === "function") {
+      try {
+        await navigator.share({ title: "mooni", text });
+        return;
+      } catch (err) {
+        if (err && err.name === "AbortError") return;
+      }
+    }
+    const ok = await safeCopyText(text);
+    showUiOnlyToast(
+      ok
+        ? isEn ? "Copied reply for sharing" : "تم نسخ الرد لمشاركته"
+        : isEn ? "Share unavailable in this browser" : "تعذّرت المشاركة في هذا المتصفح"
+    );
+    return;
+  }
+
+  if (action === "like" || action === "dislike") {
+    const ratingKey = getStableMsgRatingKey(msgEl);
+    const targetVal = action === "like" ? "up" : "down";
+    const currentVal = appState.msgRatings[ratingKey] || null;
+
+    if (currentVal === targetVal) {
+      delete appState.msgRatings[ratingKey];
+    } else {
+      appState.msgRatings[ratingKey] = targetVal;
+    }
+
+    saveMsgRatings(appState.msgRatings);
+    syncAiActionBarLabels(msgEl.querySelector(".ai-msg-actions"), msgEl);
+    showUiOnlyToast(
+      appState.msgRatings[ratingKey] === "up"
+        ? isEn ? "Saved feedback: Liked" : "تم حفظ التقييم: إعجاب"
+        : appState.msgRatings[ratingKey] === "down"
+          ? isEn ? "Saved feedback: Disliked" : "تم حفظ التقييم: عدم إعجاب"
+          : isEn ? "Feedback cleared" : "تم إلغاء التقييم"
+    );
+    return;
+  }
+
+  if (action === "summarize") {
+    const summaryText = buildDemoSummaryText(text);
+    const { modelName } = detectActiveModelInfo();
+    const meta = isEn
+      ? `${modelName} • Demo Summary`
+      : `${modelName} • تلخيص تجريبي`;
+
+    if (typeof appendMessage === "function") {
+      appendMessage("ai", summaryText, meta);
+    }
+    if (chatMessages) {
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+    showUiOnlyToast(
+      isEn ? "Demo summary added" : "تمت إضافة رسالة تلخيص تجريبية"
+    );
+  }
+}
+
+/* ---------- (4) خيارات رسالة المستخدم (ضغط مطوّل + زر خيارات) ---------- */
+function syncUserMsgModalLabels() {
+  const isEn = appState.lang === "en";
+  const labels = {
+    "user-msg-modal-title": ["خيارات الرسالة", "Message Options"],
+    "uma-label-edit": ["تعديل", "Edit"],
+    "uma-sub-edit": ["وضع النص في خانة الكتابة لتعديله", "Fill the input box to edit this message"],
+    "uma-label-copy": ["نسخ", "Copy"],
+    "uma-sub-copy": ["نسخ نص الرسالة إلى الحافظة", "Copy message text to clipboard"],
+    "uma-label-resend": ["إعادة إرسال", "Resend"],
+    "uma-sub-resend": ["إرسال الرسالة مرة أخرى الآن", "Send this message again now"],
+    "uma-label-delete": ["حذف", "Delete"],
+    "uma-sub-delete": ["إزالة هذه الرسالة من المحادثة", "Remove this message from chat"],
+    "btn-close-user-msg-actions": ["إغلاق", "Close"],
+  };
+
+  Object.entries(labels).forEach(([id, [ar, en]]) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = isEn ? en : ar;
+  });
+
+  document.querySelectorAll("[data-user-opt-label]").forEach((el) => {
+    el.textContent = isEn ? "Options" : "خيارات";
+  });
+}
+
+function openUserMsgOptionsModal(msgEl) {
+  if (!msgEl) return;
+  activeUserMsgTarget = msgEl;
+  syncUserMsgModalLabels();
+
+  const previewEl = document.getElementById("user-msg-modal-preview");
+  if (previewEl) {
+    previewEl.textContent = getBubblePureText(msgEl);
+  }
+
+  openOverlay("modal-user-msg-actions");
+}
+
+function resendUserMessageText(text) {
+  if (!text) return;
+  fillComposerAndFocus(text);
+
+  const form = chatInput ? chatInput.closest("form") : null;
+  const sendBtn =
+    document.getElementById("btn-send") ||
+    document.querySelector(
+      '#screen-home [data-action="send"], #screen-home .composer__btn--send, #screen-home button[type="submit"]'
+    );
+
+  if (form && typeof form.requestSubmit === "function") {
+    form.requestSubmit();
+  } else if (sendBtn) {
+    sendBtn.click();
+  } else if (form) {
+    form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+  }
+}
+
+// دعم الضغط المطوّل على فقاعة رسالة المستخدم (مع إلغاء عند التمرير)
+let longPressTimerId = null;
+let longPressStartX = 0;
+let longPressStartY = 0;
+
+function cancelUserMsgLongPress() {
+  if (longPressTimerId) {
+    clearTimeout(longPressTimerId);
+    longPressTimerId = null;
+  }
+}
+
+if (chatMessages) {
+  chatMessages.addEventListener("pointerdown", (e) => {
+    const bubble = e.target.closest(".msg--user .msg__bubble");
+    if (!bubble) return;
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+
+    const msgEl = bubble.closest(".msg--user");
+    longPressStartX = e.clientX;
+    longPressStartY = e.clientY;
+    cancelUserMsgLongPress();
+
+    longPressTimerId = setTimeout(() => {
+      longPressTimerId = null;
+      if (navigator.vibrate) {
+        try { navigator.vibrate(15); } catch (_) {}
+      }
+      openUserMsgOptionsModal(msgEl);
+    }, 480);
+  });
+
+  chatMessages.addEventListener("pointermove", (e) => {
+    if (!longPressTimerId) return;
+    if (
+      Math.abs(e.clientX - longPressStartX) > 10 ||
+      Math.abs(e.clientY - longPressStartY) > 10
+    ) {
+      cancelUserMsgLongPress();
+    }
+  });
+
+  chatMessages.addEventListener("pointerup", cancelUserMsgLongPress);
+  chatMessages.addEventListener("pointercancel", cancelUserMsgLongPress);
+}
+
+/* ---------- ربط الأحداث والمراقبة التلقائية ---------- */
+function syncStep3ChatUI() {
+  syncChatAgentStripUI();
+  syncChatSuggestionsUI();
+  syncUserMsgModalLabels();
+
+  if (chatMessages) {
+    chatMessages.querySelectorAll(".msg--ai").forEach((msgEl) => {
+      const bar = msgEl.querySelector(".ai-msg-actions");
+      if (bar) syncAiActionBarLabels(bar, msgEl);
+    });
+  }
+}
+
+document.addEventListener("click", (e) => {
+  // اقتراحات فوق خانة الكتابة (تعبئة وتركيز بدون إرسال تلقائي)
+  const suggBtn = e.target.closest("[data-chat-suggestion]");
+  if (suggBtn) {
+    const meta = CHAT_SUGGESTIONS_META[suggBtn.dataset.chatSuggestion];
+    if (!meta) return;
+    fillComposerAndFocus(appState.lang === "en" ? meta.promptEn : meta.promptAr);
+    return;
+  }
+
+  // أزرار التفاعل أسفل رد المساعد
+  const aiActionBtn = e.target.closest("[data-ai-action]");
+  if (aiActionBtn) {
+    const msgEl = aiActionBtn.closest(".msg--ai");
+    if (msgEl) {
+      handleAiMessageAction(aiActionBtn.dataset.aiAction, aiActionBtn, msgEl);
+    }
+    return;
+  }
+
+  // زر خيارات رسالة المستخدم
+  const userOptBtn = e.target.closest('[data-action="open-user-msg-options"]');
+  if (userOptBtn) {
+    const msgEl = userOptBtn.closest(".msg--user");
+    if (msgEl) openUserMsgOptionsModal(msgEl);
+    return;
+  }
+
+  // تنفيذ خيار داخل نافذة خيارات رسالة المستخدم
+  const userModalAction = e.target.closest("[data-user-msg-action]");
+  if (userModalAction && activeUserMsgTarget) {
+    const action = userModalAction.dataset.userMsgAction;
+    const targetMsg = activeUserMsgTarget;
+    const msgText = getBubblePureText(targetMsg);
+    const isEn = appState.lang === "en";
+
+    closeOverlay("modal-user-msg-actions");
+    activeUserMsgTarget = null;
+
+    if (action === "edit") {
+      fillComposerAndFocus(msgText);
+      showUiOnlyToast(
+        isEn ? "Message placed in input to edit" : "تم وضع الرسالة في خانة الكتابة لتعديلها"
+      );
+    } else if (action === "copy") {
+      safeCopyText(msgText).then((ok) => {
+        showUiOnlyToast(
+          ok
+            ? isEn ? "Message copied" : "تم نسخ الرسالة"
+            : isEn ? "Could not copy automatically" : "تعذّر النسخ التلقائي"
+        );
+      });
+    } else if (action === "resend") {
+      resendUserMessageText(msgText);
+    } else if (action === "delete") {
+      targetMsg.remove();
+      if (chatMessages && chatMessages.querySelectorAll(".msg").length === 0) {
+        if (welcomeState) welcomeState.hidden = false;
+      }
+      showUiOnlyToast(isEn ? "Message deleted" : "تم حذف الرسالة");
+    }
+    return;
+  }
+
+  // إيقاف القراءة الصوتية عند بدء محادثة جديدة
+  if (e.target.closest('[data-action="new-chat"]')) {
+    stopSpeechPlayback();
+  }
+
+  // تحديث سطر النموذج عند اختيار نموذج من شاشة النماذج أو شيت النماذج
+  if (e.target.closest(".model-card, [data-select-model], [data-model], [data-model-id]")) {
+    requestAnimationFrame(syncChatAgentStripUI);
+  }
+
+  // تحديث الترجمة عند تبديل اللغة
+  if (e.target.closest('#btn-toggle-lang, [data-action="toggle-lang"]')) {
+    syncStep3ChatUI();
+  }
+});
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    closeOverlay("modal-user-msg-actions");
+  }
+});
+
+// مراقبة الرسائل الجديدة تلقائيًا لإضافة أزرار المساعد وخيارات المستخدم
+if (chatMessages) {
+  const chatMessagesObserver = new MutationObserver(() => {
+    enhanceAllChatMessages();
+  });
+  chatMessagesObserver.observe(chatMessages, { childList: true });
+}
+
+// مراقبة تغيّر النموذج النشط تلقائيًا في شاشة النماذج والشريط العلوي
+const modelSyncObserver = new MutationObserver(() => {
+  syncChatAgentStripUI();
+});
+
+const modelsScreenEl = document.getElementById("screen-models");
+if (modelsScreenEl) {
+  modelSyncObserver.observe(modelsScreenEl, {
+    subtree: true,
+    attributes: true,
+    attributeFilter: ["class"],
+  });
+}
+
+const homeModelPillEl = document.querySelector("#screen-home .model-pill");
+if (homeModelPillEl) {
+  modelSyncObserver.observe(homeModelPillEl, {
+    subtree: true,
+    childList: true,
+    characterData: true,
+  });
+}
+
+enhanceAllChatMessages();
+syncStep3ChatUI();

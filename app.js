@@ -13287,3 +13287,287 @@ document.addEventListener("keydown", (e) => {
 });
 
 renderAuditLogScreen();
+
+/* =========================================================
+   الخطوة 12: تعريف أول تشغيل (Onboarding — 4 خطوات + حفظ الإتمام + إعادة العرض)
+   ========================================================= */
+const ONBOARDING_STORAGE_KEY = "mooni_onboarding_v12";
+
+function getDefaultOnboardingState() {
+  return {
+    completed: false,
+    mode: "hybrid", // local | cloud | hybrid
+    aiChoice: "local_1_7b", // local_1_7b | cloud_pro
+  };
+}
+
+function readSavedOnboardingState() {
+  const def = getDefaultOnboardingState();
+  try {
+    const raw = localStorage.getItem(ONBOARDING_STORAGE_KEY);
+    if (!raw) return def;
+    const p = JSON.parse(raw);
+    if (!p || typeof p !== "object") return def;
+    return {
+      completed: Boolean(p.completed),
+      mode: ["local", "cloud", "hybrid"].includes(p.mode) ? p.mode : def.mode,
+      aiChoice: ["local_1_7b", "cloud_pro"].includes(p.aiChoice) ? p.aiChoice : def.aiChoice,
+    };
+  } catch (_) {
+    return def;
+  }
+}
+
+function saveOnboardingState(st) {
+  try {
+    localStorage.setItem(ONBOARDING_STORAGE_KEY, JSON.stringify(st));
+  } catch (_) {}
+}
+
+appState.onboarding = readSavedOnboardingState();
+let activeOnboardingStep = 1;
+
+function syncOnboardingVisibilityClass() {
+  const shell = document.getElementById("app-shell") || document.querySelector(".app-shell");
+  if (!shell) return;
+  const onScreen = getCurrentVisibleScreenId() === "onboarding";
+  shell.classList.toggle("is-onboarding-active", onScreen);
+}
+
+function renderOnboardingUI() {
+  const isEn = appState.lang === "en";
+  const st = appState.onboarding;
+  const step = activeOnboardingStep;
+  const setTxt = (id, ar, en) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = isEn ? en : ar;
+  };
+
+  setTxt("settings-replay-ob-title", "إعادة تعريف أول تشغيل", "Replay First-Run Onboarding");
+  setTxt(
+    "settings-replay-ob-sub",
+    "عرض خطوات التعريف التمهيدية الأربع من جديد",
+    "Show the 4 introductory onboarding steps again"
+  );
+  setTxt("settings-replay-ob-badge", "تعريف", "Guide");
+
+  setTxt("ob-top-title", "تعريف أول تشغيل", "First-Run Onboarding");
+  setTxt("ob-step-counter", `الخطوة ${step} من 4`, `Step ${step} of 4`);
+  setTxt("btn-ob-skip", "تخطي", "Skip");
+  setTxt("btn-ob-prev", "السابق", "Previous");
+  setTxt("btn-ob-next", "التالي", "Next");
+  setTxt("btn-ob-finish", "إنهاء وبدء الاستخدام", "Finish & Start");
+
+  const pct = step * 25;
+  const pBar = document.getElementById("ob-progress-bar");
+  const pFill = document.getElementById("ob-progress-fill");
+  if (pBar) pBar.setAttribute("aria-valuenow", String(pct));
+  if (pFill) pFill.style.width = `${pct}%`;
+
+  document.querySelectorAll("[data-ob-indicator]").forEach((chip) => {
+    const n = Number(chip.dataset.obIndicator);
+    chip.classList.toggle("is-active", n === step);
+    chip.classList.toggle("is-done", n < step);
+    chip.textContent = n < step ? "✓" : String(n);
+  });
+
+  document.querySelectorAll("[data-ob-panel]").forEach((panel) => {
+    panel.hidden = Number(panel.dataset.obPanel) !== step;
+  });
+
+  // الخطوة 1: ترحيب
+  setTxt("ob-s1-badge", "منصة وكلاء ذكاء اصطناعي على الهاتف", "On-Device AI Agent Platform");
+  setTxt("ob-s1-title", "مرحبًا بك في mooni", "Welcome to mooni");
+  setTxt(
+    "ob-s1-desc",
+    "mooni هي منصة وكلاء ذكاء اصطناعي على الهاتف تساعدك في المحادثة وتنظيم المهام والعمل مع الأجهزة والأدوات بخطوات واضحة وآمنة (عرض تجريبي).",
+    "mooni is a mobile AI agent platform that helps you chat, organize tasks, and work with devices and tools clearly and safely (demo preview)."
+  );
+
+  // الخطوة 2: وضع التشغيل
+  setTxt("ob-s2-title", "اختر وضع التشغيل", "Choose Execution Mode");
+  setTxt(
+    "ob-s2-sub",
+    "يمكنك تغيير الوضع لاحقًا في أي وقت من الإعدادات أو الحساب.",
+    "You can switch modes anytime later from Settings or Account."
+  );
+  setTxt("ob-m-local-title", "محلي على الهاتف", "Local on Phone");
+  setTxt("ob-m-local-tag", "خصوصية وتوفير", "Privacy & Savings");
+  setTxt(
+    "ob-m-local-desc",
+    "يعمل على هاتفك بدون الاعتماد على خوادم خارجية، ويحافظ على بياناتك ويوفّر الإنترنت.",
+    "Runs on your phone without relying on external servers, protecting privacy and saving data."
+  );
+  setTxt("ob-m-cloud-title", "سحابي", "Cloud");
+  setTxt("ob-m-cloud-tag", "قدرات أوسع", "Broader Power");
+  setTxt(
+    "ob-m-cloud-desc",
+    "يعتمد على نماذج سحابية للتحليل الأعمق والمهام المتعددة عند توفر الاتصال.",
+    "Uses cloud models for deeper analysis and multi-step tasks when connected."
+  );
+  setTxt("ob-m-hybrid-title", "مختلط", "Hybrid");
+  setTxt("ob-m-hybrid-tag", "متوازن", "Balanced");
+  setTxt(
+    "ob-m-hybrid-desc",
+    "يجمع بين السرعة والخصوصية المحلية على الهاتف وبين قوة النماذج السحابية حسب الحاجة.",
+    "Combines fast local privacy on your phone with cloud capabilities when needed."
+  );
+
+  document.querySelectorAll("[data-ob-mode]").forEach((btn) => {
+    const sel = btn.dataset.obMode === st.mode;
+    btn.classList.toggle("is-selected", sel);
+    btn.setAttribute("aria-checked", String(sel));
+  });
+
+  // الخطوة 3: إعداد الذكاء (بدون مفتاح حقيقي)
+  setTxt("ob-s3-title", "إعداد الذكاء (عرض تجريبي)", "AI Setup (Demo Preview)");
+  setTxt(
+    "ob-s3-sub",
+    "اختر نموذجًا محليًا للتنزيل التجريبي أو مزوّدًا سحابيًا — لا يتم طلب أو حفظ أي مفتاح API حقيقي هنا.",
+    "Pick a local model for demo download or a cloud provider — no real API key is requested or saved here."
+  );
+  setTxt("ob-ai-local-title", "نموذج محلي 1.7B (تنزيل تجريبي)", "Local 1.7B Model (Demo Download)");
+  setTxt("ob-ai-local-tag", "محلي", "Local");
+  setTxt(
+    "ob-ai-local-desc",
+    "خيار محلي خفيف للمعاينة على الجهاز بدون مفتاح سحابي.",
+    "Lightweight on-device preview option with no cloud key required."
+  );
+  setTxt("ob-ai-cloud-title", "مزوّد سحابي — برو 2.5 (تجريبي)", "Cloud Provider — Pro 2.5 (Demo)");
+  setTxt("ob-ai-cloud-tag", "سحابي", "Cloud");
+  setTxt(
+    "ob-ai-cloud-desc",
+    "معاينة سحابية تجريبية جاهزة فورًا دون إدخال أي مفتاح حقيقي.",
+    "Ready-to-preview demo cloud option with no real key required."
+  );
+  setTxt(
+    "ob-no-key-note",
+    "ملحوظة: لا يتم طلب أو تخزين أي مفتاح API حقيقي في هذه الخطوة؛ الإعداد تجريبي لأغراض المعاينة فقط.",
+    "Note: No real API key is requested or stored in this step; this setup is for demo preview only."
+  );
+
+  document.querySelectorAll("[data-ob-ai]").forEach((btn) => {
+    const sel = btn.dataset.obAi === st.aiChoice;
+    btn.classList.toggle("is-selected", sel);
+    btn.setAttribute("aria-checked", String(sel));
+  });
+
+  // الخطوة 4: الأذونات عند الحاجة فقط
+  setTxt("ob-s4-badge", "أذونات عند الحاجة فقط", "Permissions Only When Needed");
+  setTxt(
+    "ob-s4-title",
+    "الأذونات عند الحاجة فقط، وليس كلها في أول تشغيل",
+    "Permissions requested only when needed — never all on first launch"
+  );
+  setTxt(
+    "ob-s4-desc",
+    "لن يطلب التطبيق كل الأذونات دفعةً واحدة عند أول تشغيل؛ يُطلب كل إذن فقط وقت استخدام ميزته وبموافقتك الواضحة.",
+    "The app will not ask for all permissions upfront on first launch; each permission is requested only when you use its feature and with your clear approval."
+  );
+  setTxt(
+    "ob-s4-demo-note",
+    "ملحوظة: جميع خطوات التعريف واختياراته تجريبية للعرض فقط وتُحفظ محليًا في هذا المتصفح.",
+    "Note: All onboarding steps and selections are demo previews saved locally in this browser."
+  );
+
+  const prevBtn = document.getElementById("btn-ob-prev");
+  const nextBtn = document.getElementById("btn-ob-next");
+  const finBtn = document.getElementById("btn-ob-finish");
+  if (prevBtn) prevBtn.hidden = step <= 1;
+  if (nextBtn) nextBtn.hidden = step >= 4;
+  if (finBtn) finBtn.hidden = step < 4;
+}
+
+function finishOnboardingAndEnterApp(skipped) {
+  const isEn = appState.lang === "en";
+  appState.onboarding.completed = true;
+  saveOnboardingState(appState.onboarding);
+
+  if (!skipped && appState.modelPicker) {
+    appState.modelPicker.selectedModelId =
+      appState.onboarding.aiChoice === "cloud_pro" ? "pro-2.5" : "local-1.7b";
+    if (typeof saveModelPickerState === "function") {
+      saveModelPickerState(appState.modelPicker);
+    }
+    if (typeof syncModelPickerAcrossApp === "function") {
+      syncModelPickerAcrossApp();
+    }
+  }
+
+  navigateTo("home");
+  syncOnboardingVisibilityClass();
+  if (typeof syncBottomNavUI === "function") syncBottomNavUI();
+
+  showUiOnlyToast(
+    skipped
+      ? isEn ? "Onboarding skipped (demo)" : "تم تخطي التعريف وحفظ الحالة"
+      : isEn ? "Onboarding completed — welcome to mooni (demo)" : "اكتمل التعريف — أهلًا بك في mooni"
+  );
+}
+
+document.addEventListener("click", (e) => {
+  if (e.target.closest('[data-action="replay-onboarding"]')) {
+    activeOnboardingStep = 1;
+    renderOnboardingUI();
+    navigateTo("onboarding");
+    syncOnboardingVisibilityClass();
+    return;
+  }
+
+  if (e.target.closest('[data-action="ob-prev"]')) {
+    if (activeOnboardingStep > 1) {
+      activeOnboardingStep -= 1;
+      renderOnboardingUI();
+    }
+    return;
+  }
+
+  if (e.target.closest('[data-action="ob-next"]')) {
+    if (activeOnboardingStep < 4) {
+      activeOnboardingStep += 1;
+      renderOnboardingUI();
+    }
+    return;
+  }
+
+  if (e.target.closest('[data-action="ob-skip"]')) {
+    finishOnboardingAndEnterApp(true);
+    return;
+  }
+
+  if (e.target.closest('[data-action="ob-finish"]')) {
+    finishOnboardingAndEnterApp(false);
+    return;
+  }
+
+  const modeBtn = e.target.closest("[data-ob-mode]");
+  if (modeBtn) {
+    appState.onboarding.mode = modeBtn.dataset.obMode;
+    saveOnboardingState(appState.onboarding);
+    renderOnboardingUI();
+    return;
+  }
+
+  const aiBtn = e.target.closest("[data-ob-ai]");
+  if (aiBtn) {
+    appState.onboarding.aiChoice = aiBtn.dataset.obAi;
+    saveOnboardingState(appState.onboarding);
+    renderOnboardingUI();
+    return;
+  }
+
+  if (e.target.closest('#btn-toggle-lang, [data-action="toggle-lang"]')) {
+    renderOnboardingUI();
+  }
+});
+
+renderOnboardingUI();
+
+// إظهار تعريف أول تشغيل تلقائيًا عند أول زيارة فقط (إذا لم يكتمل بعد)
+if (!appState.onboarding.completed) {
+  activeOnboardingStep = 1;
+  renderOnboardingUI();
+  navigateTo("onboarding");
+}
+syncOnboardingVisibilityClass();
+if (typeof syncBottomNavUI === "function") syncBottomNavUI();

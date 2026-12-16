@@ -1237,6 +1237,139 @@
       </main>
     </section>
 
+    <!-- شاشة تعريف أول تشغيل (Onboarding — 4 خطوات) -->
+    <section class="screen screen--onboarding" id="screen-onboarding" hidden aria-labelledby="ob-top-title">
+      <header class="top-bar glass-surface">
+        <span class="top-bar__spacer" aria-hidden="true"></span>
+        <div class="top-bar__center">
+          <h1 class="top-bar__title" id="ob-top-title">تعريف أول تشغيل</h1>
+          <span class="top-bar__sub" id="ob-step-counter">الخطوة 1 من 4</span>
+        </div>
+        <button type="button" class="text-btn" id="btn-ob-skip" data-action="ob-skip">تخطي</button>
+      </header>
+
+      <main class="screen-body ob-body">
+        <!-- مؤشر التقدم لخطوات التعريف الأربع -->
+        <div class="wizard-progress-card glass-surface">
+          <div class="progress-bar" id="ob-progress-bar" role="progressbar" aria-valuenow="25" aria-valuemin="0" aria-valuemax="100">
+            <span class="progress-bar__fill" id="ob-progress-fill" style="width: 25%;"></span>
+          </div>
+          <div class="ob-steps-bar" aria-hidden="true">
+            <span class="ob-step-chip is-active" data-ob-indicator="1">1</span>
+            <span class="ob-step-chip" data-ob-indicator="2">2</span>
+            <span class="ob-step-chip" data-ob-indicator="3">3</span>
+            <span class="ob-step-chip" data-ob-indicator="4">4</span>
+          </div>
+        </div>
+
+        <!-- الخطوة 1: ترحيب -->
+        <div class="wizard-panel glass-surface" data-ob-panel="1">
+          <span class="pill-tag pill-tag--blue" id="ob-s1-badge">منصة وكلاء ذكاء اصطناعي على الهاتف</span>
+          <h2 class="ob-hero-title" id="ob-s1-title">مرحبًا بك في mooni</h2>
+          <p class="ob-hero-desc" id="ob-s1-desc">
+            mooni هي منصة وكلاء ذكاء اصطناعي على الهاتف تساعدك في المحادثة وتنظيم المهام والعمل مع الأجهزة والأدوات بخطوات واضحة وآمنة.
+          </p>
+        </div>
+
+        <!-- الخطوة 2: وضع التشغيل -->
+        <div class="wizard-panel glass-surface" data-ob-panel="2" hidden>
+          <h2 class="wizard-panel__title" id="ob-s2-title">اختر وضع التشغيل</h2>
+          <p class="ob-sub-note" id="ob-s2-sub">يمكنك تغيير الوضع لاحقًا في أي وقت من الإعدادات أو الحساب.</p>
+
+          <div class="policy-options" role="radiogroup" aria-label="وضع التشغيل">
+            <button type="button" class="policy-option" data-ob-mode="local" aria-checked="false">
+              <span class="policy-option__radio" aria-hidden="true"></span>
+              <span class="policy-option__body">
+                <span class="policy-option__top">
+                  <strong class="policy-option__title" id="ob-m-local-title">محلي على الهاتف</strong>
+                  <span class="pill-tag pill-tag--green" id="ob-m-local-tag">خصوصية وتوفير</span>
+                </span>
+                <span class="policy-option__desc" id="ob-m-local-desc">يعمل على هاتفك بدون الاعتماد على خوادم خارجية، ويحافظ على بياناتك ويوفّر الإنترنت.</span>
+              </span>
+            </button>
+
+            <button type="button" class="policy-option" data-ob-mode="cloud" aria-checked="false">
+              <span class="policy-option__radio" aria-hidden="true"></span>
+              <span class="policy-option__body">
+                <span class="policy-option__top">
+                  <strong class="policy-option__title" id="ob-m-cloud-title">سحابي</strong>
+                  <span class="pill-tag pill-tag--blue" id="ob-m-cloud-tag">قدرات أوسع</span>
+                </span>
+                <span class="policy-option__desc" id="ob-m-cloud-desc">يعتمد على نماذج سحابية للتحليل الأعمق والمهام المتعددة عند توفر الاتصال.</span>
+              </span>
+            </button>
+
+            <button type="button" class="policy-option is-selected" data-ob-mode="hybrid" aria-checked="true">
+              <span class="policy-option__radio" aria-hidden="true"></span>
+              <span class="policy-option__body">
+                <span class="policy-option__top">
+                  <strong class="policy-option__title" id="ob-m-hybrid-title">مختلط</strong>
+                  <span class="pill-tag pill-tag--purple" id="ob-m-hybrid-tag">متوازن</span>
+                </span>
+                <span class="policy-option__desc" id="ob-m-hybrid-desc">يجمع بين السرعة والخصوصية المحلية على الهاتف وبين قوة النماذج السحابية حسب الحاجة.</span>
+              </span>
+            </button>
+          </div>
+        </div>
+
+        <!-- الخطوة 3: إعداد الذكاء (بدون طلب مفتاح حقيقي) -->
+        <div class="wizard-panel glass-surface" data-ob-panel="3" hidden>
+          <h2 class="wizard-panel__title" id="ob-s3-title">إعداد الذكاء (عرض تجريبي)</h2>
+          <p class="ob-sub-note" id="ob-s3-sub">
+            اختر نموذجًا محليًا للتنزيل التجريبي أو مزوّدًا سحابيًا — لا يتم طلب أو حفظ أي مفتاح API حقيقي هنا.
+          </p>
+
+          <div class="policy-options" role="radiogroup" aria-label="إعداد الذكاء">
+            <button type="button" class="policy-option is-selected" data-ob-ai="local_1_7b" aria-checked="true">
+              <span class="policy-option__radio" aria-hidden="true"></span>
+              <span class="policy-option__body">
+                <span class="policy-option__top">
+                  <strong class="policy-option__title" id="ob-ai-local-title">نموذج محلي 1.7B (تنزيل تجريبي)</strong>
+                  <span class="pill-tag pill-tag--green" id="ob-ai-local-tag">محلي</span>
+                </span>
+                <span class="policy-option__desc" id="ob-ai-local-desc">خيار محلي خفيف للمعاينة على الجهاز بدون مفتاح سحابي.</span>
+              </span>
+            </button>
+
+            <button type="button" class="policy-option" data-ob-ai="cloud_pro" aria-checked="false">
+              <span class="policy-option__radio" aria-hidden="true"></span>
+              <span class="policy-option__body">
+                <span class="policy-option__top">
+                  <strong class="policy-option__title" id="ob-ai-cloud-title">مزوّد سحابي — برو 2.5 (تجريبي)</strong>
+                  <span class="pill-tag pill-tag--blue" id="ob-ai-cloud-tag">سحابي</span>
+                </span>
+                <span class="policy-option__desc" id="ob-ai-cloud-desc">معاينة سحابية تجريبية جاهزة فورًا دون إدخال أي مفتاح حقيقي.</span>
+              </span>
+            </button>
+          </div>
+
+          <div class="provider-note" id="ob-no-key-note">
+            ملحوظة: لا يتم طلب أو تخزين أي مفتاح API حقيقي في هذه الخطوة؛ الإعداد تجريبي لأغراض المعاينة فقط.
+          </div>
+        </div>
+
+        <!-- الخطوة 4: الأذونات عند الحاجة فقط -->
+        <div class="wizard-panel glass-surface" data-ob-panel="4" hidden>
+          <span class="pill-tag pill-tag--green" id="ob-s4-badge">أذونات عند الحاجة فقط</span>
+          <h2 class="wizard-panel__title" id="ob-s4-title">الأذونات عند الحاجة فقط، وليس كلها في أول تشغيل</h2>
+          <p class="ob-hero-desc" id="ob-s4-desc">
+            لن يطلب التطبيق كل الأذونات دفعةً واحدة عند أول تشغيل؛ يُطلب كل إذن فقط وقت استخدام ميزته وبموافقتك الواضحة.
+          </p>
+
+          <div class="provider-note" id="ob-s4-demo-note">
+            ملحوظة: جميع خطوات التعريف واختياراته تجريبية للعرض فقط وتُحفظ محليًا في هذا المتصفح.
+          </div>
+        </div>
+
+        <!-- أزرار التنقل وإنهاء التعريف -->
+        <div class="wizard-actions-bar">
+          <button type="button" class="soft-btn" id="btn-ob-prev" data-action="ob-prev" hidden>السابق</button>
+          <button type="button" class="primary-btn" id="btn-ob-next" data-action="ob-next">التالي</button>
+          <button type="button" class="primary-btn" id="btn-ob-finish" data-action="ob-finish" hidden>إنهاء وبدء الاستخدام</button>
+        </div>
+      </main>
+    </section>
+
     <section class="screen" id="screen-coming-soon" hidden aria-labelledby="coming-soon-top-title">
       <header class="top-bar glass-surface">
         <button type="button" class="icon-btn coming-soon-back-btn" id="btn-coming-soon-back" data-action="coming-soon-back" aria-label="رجوع">
@@ -1803,6 +1936,13 @@
                 <span class="list-row__subtitle">الإصدار، الخصوصية، وملحوظات الواجهة التجريبية</span>
               </span>
               <span class="pill-tag">v1.0</span>
+            </button>
+          <button type="button" class="list-row" id="btn-settings-replay-onboarding" data-action="replay-onboarding">
+              <span class="list-row__content">
+                <span class="list-row__title" id="settings-replay-ob-title">إعادة تعريف أول تشغيل</span>
+                <span class="list-row__subtitle" id="settings-replay-ob-sub">عرض خطوات التعريف التمهيدية الأربع من جديد</span>
+              </span>
+              <span class="pill-tag pill-tag--purple" id="settings-replay-ob-badge">تعريف</span>
             </button>
           </div>
         </div>

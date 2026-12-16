@@ -638,77 +638,19 @@ if (removeAttachmentBtn) {
 }
 
 /* =========================================================
-   تشغيل زر «إنشاء» في قائمة الزائد (+)
+   تشغيل زر «إنشاء صور» في قائمة الزائد (+)
    ========================================================= */
-const CREATE_PROMPT_OPTIONS = [
-  { label: "صورة", prefix: "أنشئ لي صورة: " },
-  { label: "نص", prefix: "أنشئ لي نصًا عن: " },
-  { label: "خطة", prefix: "أنشئ لي خطة لـ: " },
-  { label: "كود", prefix: "أنشئ لي كودًا لـ: " },
-];
-
-function appendCreatePromptMessage() {
-  if (appState.currentScreen !== "home") navigateTo("home");
-  if (welcomeState) welcomeState.hidden = true;
-
-  const wrapper = document.createElement("div");
-  wrapper.className = "msg msg--ai";
-
-  const bubble = document.createElement("div");
-  bubble.className = "msg__bubble";
-
-  const textEl = document.createElement("div");
-  textEl.textContent = "عايز تنشئ إيه؟";
-
-  const choicesWrap = document.createElement("div");
-  choicesWrap.className = "msg__choices";
-  choicesWrap.setAttribute("role", "group");
-  choicesWrap.setAttribute("aria-label", "خيارات الإنشاء");
-
-  CREATE_PROMPT_OPTIONS.forEach((opt) => {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "msg__choice-btn";
-    btn.textContent = opt.label;
-    btn.dataset.createPrefix = opt.prefix;
-    choicesWrap.appendChild(btn);
-  });
-
-  bubble.append(textEl, choicesWrap);
-
-  const meta = document.createElement("div");
-  meta.className = "msg__meta";
-  meta.textContent = `${appState.model} • ${getNowTime()}`;
-
-  wrapper.append(bubble, meta);
-  chatMessages.appendChild(wrapper);
-  chatViewport.scrollTop = chatViewport.scrollHeight;
-}
-
 document.addEventListener("click", (e) => {
-  const createBtn = e.target.closest(
-    '#btn-create-prompt, [data-action="create-prompt"]'
+  const createImageBtn = e.target.closest(
+    '#btn-create-image, [data-action="create-image"]'
   );
-  if (createBtn) {
-    closeOverlay("sheet-plus-menu");
-    appendCreatePromptMessage();
-    return;
-  }
+  if (!createImageBtn) return;
 
-  const choiceBtn = e.target.closest(".msg__choice-btn[data-create-prefix]");
-  if (!choiceBtn || choiceBtn.disabled) return;
-
-  const choicesWrap = choiceBtn.closest(".msg__choices");
-  if (!choicesWrap || choicesWrap.dataset.used === "true") return;
-
-  choicesWrap.dataset.used = "true";
-  choicesWrap.querySelectorAll(".msg__choice-btn").forEach((btn) => {
-    btn.disabled = true;
-    if (btn === choiceBtn) btn.classList.add("is-picked");
-  });
+  closeOverlay("sheet-plus-menu");
+  if (appState.currentScreen !== "home") navigateTo("home");
 
   if (chatInput) {
-    const prefix = choiceBtn.dataset.createPrefix || "";
+    const prefix = appState.lang === "en" ? "Create an image: " : "أنشئ صورة: ";
     chatInput.value = prefix;
     chatInput.style.height = "auto";
     chatInput.style.height = `${Math.min(chatInput.scrollHeight, 112)}px`;
@@ -1057,7 +999,7 @@ function initI18nBindings() {
   registerI18n(bySel("#btn-pick-image .plus-tile__label"), "Photos");
   registerI18n(bySel("#btn-capture-camera .plus-tile__label"), "Camera");
   registerI18n(bySel("#btn-pick-file .plus-tile__label"), "File");
-  registerI18n(bySel("#btn-create-prompt .plus-tile__label"), "Create");
+  registerI18n(bySel("#btn-create-image .plus-tile__label"), "Create image");
   registerI18n(bySel("#sheet-plus-menu .plus-tile--accent .plus-tile__label"), "Voice Call");
   registerI18n(bySel("#sheet-plus-menu .control-card__title"), "Phone Control");
   registerI18n(

@@ -4009,3 +4009,415 @@ input:focus-visible {
 [data-theme="light"] .user-msg-actions-list {
   background: rgba(15, 23, 42, 0.025);
 }
+
+/* =========================================================
+   الخطوة 4: قسم الوكلاء + معالج الإنشاء (5 خطوات) + تفاصيل الوكيل
+   ========================================================= */
+[dir="ltr"] .agents-back-btn svg {
+  transform: scaleX(-1);
+}
+
+.agents-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.agents-filters {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.agents-filter-chip {
+  padding: 6px 13px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--glass-border);
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.agents-filter-chip.is-active {
+  color: var(--accent-blue);
+  background: var(--accent-blue-soft);
+  border-color: rgba(91, 155, 255, 0.4);
+}
+
+.agents-cards-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.agent-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 13px 14px;
+  border-radius: var(--radius-lg);
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.agent-card--current {
+  border-color: rgba(91, 155, 255, 0.45);
+  box-shadow: 0 0 0 1px rgba(91, 155, 255, 0.22);
+}
+
+.agent-card--paused {
+  opacity: 0.86;
+}
+
+.agent-card__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.agent-card__info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: start;
+  color: inherit;
+  background: transparent;
+  padding: 0;
+}
+
+.agent-card__title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.agent-card__name {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.agent-card__desc {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.agent-card__meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.agent-card__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 2px;
+}
+
+.agent-card__actions .primary-btn {
+  flex: 1;
+}
+
+/* مكتبة القوالب الجاهزة */
+.agents-templates-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 9px;
+}
+
+.agent-template-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 13px;
+  border-radius: var(--radius-lg);
+}
+
+.agent-template-card__info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.agent-template-card__name {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.agent-template-card__desc {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.agent-template-card__meta {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+/* معالج إنشاء الوكيل (5 خطوات) */
+.wizard-progress-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--radius-lg);
+}
+
+.wizard-steps-dots {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.wizard-dot {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--glass-border);
+  transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+
+.wizard-dot.is-current {
+  color: #fff;
+  background: var(--accent-blue);
+  border-color: var(--accent-blue);
+}
+
+.wizard-dot.is-done {
+  color: var(--accent-green);
+  background: var(--accent-green-soft);
+  border-color: rgba(61, 220, 151, 0.4);
+}
+
+.wizard-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border-radius: var(--radius-lg);
+}
+
+.wizard-panel[hidden] {
+  display: none;
+}
+
+.wizard-panel__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.wizard-panel__title {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.wizard-textarea {
+  resize: vertical;
+  min-height: 76px;
+  line-height: 1.55;
+  font-family: inherit;
+}
+
+.wizard-tools-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.wizard-tool-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px;
+  border-radius: var(--radius-md);
+  text-align: start;
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--glass-border);
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.wizard-tool-card.is-selected {
+  background: var(--accent-blue-soft);
+  border-color: rgba(91, 155, 255, 0.45);
+}
+
+.wizard-tool-card__check {
+  width: 18px;
+  height: 18px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  flex-shrink: 0;
+  margin-top: 1px;
+  border: 1px solid var(--glass-border-strong);
+  color: transparent;
+}
+
+.wizard-tool-card.is-selected .wizard-tool-card__check {
+  background: var(--accent-blue);
+  border-color: var(--accent-blue);
+  color: #fff;
+}
+
+.wizard-tool-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.wizard-tool-card__title {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.wizard-tool-card__desc {
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+
+.wizard-danger-warn {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--accent-danger);
+  background: var(--accent-danger-soft);
+  border: 1px solid rgba(242, 95, 108, 0.35);
+}
+
+.wizard-actions-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.wizard-actions-bar button {
+  flex: 1 1 110px;
+}
+
+/* شاشة تفاصيل الوكيل */
+.agent-details-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.agent-details-hero__badges,
+.agent-details-meta,
+.agent-tools-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.agent-details-actions {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.agent-details-box {
+  padding: 13px 14px;
+  border-radius: var(--radius-lg);
+}
+
+.agent-details-instructions {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--text-primary);
+  white-space: pre-wrap;
+}
+
+.agent-details-perm {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.agent-details-perm__desc {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--text-secondary);
+}
+
+.agent-perf-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.agent-perf-grid .metric-card {
+  padding: 11px 10px;
+  text-align: center;
+}
+
+.agent-perf-grid .metric-card__value {
+  font-size: 16px;
+}
+
+/* توافق الوضع الفاتح */
+[data-theme="light"] .agents-filter-chip:not(.is-active) {
+  background: rgba(15, 23, 42, 0.045);
+  border-color: rgba(15, 23, 42, 0.1);
+}
+
+[data-theme="light"] .agent-card--current {
+  border-color: rgba(37, 99, 235, 0.35);
+  box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.18);
+}
+
+[data-theme="light"] .wizard-dot:not(.is-current):not(.is-done) {
+  background: rgba(15, 23, 42, 0.06);
+}
+
+[data-theme="light"] .wizard-tool-card:not(.is-selected) {
+  background: rgba(15, 23, 42, 0.035);
+  border-color: rgba(15, 23, 42, 0.1);
+}
+
+[data-theme="light"] .wizard-tool-card.is-selected {
+  border-color: rgba(37, 99, 235, 0.35);
+}
+
+[data-theme="light"] .wizard-danger-warn {
+  border-color: rgba(220, 38, 38, 0.28);
+}

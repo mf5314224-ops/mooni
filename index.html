@@ -313,6 +313,262 @@
          ========================================================= -->
     <!-- شريط التنقل السفلي الثابت (يظهر في الشاشات الرئيسية الأربعة فقط) -->
     <!-- شاشة مؤقتة موحدة للأقسام القادمة (الوكلاء / الذاكرة والملفات / سجل التدقيق) -->
+    <!-- شاشة الوكلاء الرئيسية -->
+    <section class="screen" id="screen-agents" hidden aria-labelledby="agents-top-title">
+      <header class="top-bar glass-surface">
+        <button type="button" class="icon-btn agents-back-btn" id="btn-agents-back" data-nav="home" aria-label="رجوع">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </button>
+        <div class="top-bar__center">
+          <h1 class="top-bar__title" id="agents-top-title">الوكلاء</h1>
+        </div>
+        <button type="button" class="primary-btn primary-btn--xs" id="btn-agents-create-top" data-action="open-agent-wizard">
+          + إنشاء وكيل
+        </button>
+      </header>
+
+      <main class="screen-body">
+        <!-- بحث وفلتر الوكلاء -->
+        <div class="agents-toolbar">
+          <div class="search-field">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input
+              type="text"
+              id="agents-search-input"
+              class="search-field__input"
+              placeholder="بحث في الوكلاء..."
+              autocomplete="off"
+              aria-label="بحث في الوكلاء"
+            />
+            <button type="button" class="search-field__clear" id="btn-clear-agents-search" aria-label="مسح البحث" hidden>✕</button>
+          </div>
+
+          <div class="agents-filters" role="tablist" aria-label="فلتر حالة الوكلاء">
+            <button type="button" class="agents-filter-chip is-active" data-agents-filter="all" role="tab" aria-selected="true">الكل</button>
+            <button type="button" class="agents-filter-chip" data-agents-filter="active" role="tab" aria-selected="false">نشط</button>
+            <button type="button" class="agents-filter-chip" data-agents-filter="paused" role="tab" aria-selected="false">موقوف</button>
+          </div>
+        </div>
+
+        <!-- قائمة بطاقات الوكلاء -->
+        <div class="settings-group">
+          <div class="section-label" id="agents-list-label">الوكلاء المتاحون</div>
+          <div class="agents-cards-list" id="agents-list"></div>
+          <div class="history-empty" id="agents-empty-state" role="status" aria-live="polite" hidden>
+            لا يوجد وكلاء مطابقون للبحث أو الفلتر الحالي.
+          </div>
+        </div>
+
+        <!-- مكتبة القوالب الجاهزة -->
+        <div class="settings-group">
+          <div class="section-label" id="agents-templates-label">مكتبة قوالب جاهزة</div>
+          <div class="agents-templates-grid" id="agents-templates-list"></div>
+          <div class="provider-note" id="agents-templates-note">
+            ملحوظة تجريبية: القوالب الجاهزة تملأ خطوات إنشاء الوكيل تلقائيًا لتسهيل التجربة ويمكنك تعديلها قبل الحفظ.
+          </div>
+        </div>
+
+        <div class="provider-note" id="agents-demo-note">
+          ملحوظة: هذه واجهة تجريبية للوكلاء؛ تُحفظ الإعدادات محليًا في هذا المتصفح فقط ولا ينفّذ الوكلاء أي مهام حقيقية على الهاتف بعد.
+        </div>
+      </main>
+    </section>
+
+    <!-- شاشة إنشاء / تعديل وكيل (5 خطوات) -->
+    <section class="screen" id="screen-agent-wizard" hidden aria-labelledby="wizard-top-title">
+      <header class="top-bar glass-surface">
+        <button type="button" class="icon-btn agents-back-btn" id="btn-wizard-back" data-action="close-agent-wizard" aria-label="رجوع">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </button>
+        <div class="top-bar__center">
+          <h1 class="top-bar__title" id="wizard-top-title">إنشاء وكيل جديد</h1>
+          <span class="top-bar__sub" id="wizard-step-counter">الخطوة 1 من 5 • الهوية</span>
+        </div>
+        <span class="top-bar__spacer" aria-hidden="true"></span>
+      </header>
+
+      <main class="screen-body">
+        <!-- شريط تقدم الخطوات الخمس -->
+        <div class="wizard-progress-card glass-surface">
+          <div class="progress-bar" id="wizard-progress-bar" role="progressbar" aria-valuenow="20" aria-valuemin="0" aria-valuemax="100">
+            <span class="progress-bar__fill" id="wizard-progress-fill" style="width: 20%;"></span>
+          </div>
+          <div class="wizard-steps-dots" id="wizard-step-pills" aria-hidden="true">
+            <span class="wizard-dot is-current" data-wiz-dot="1">1</span>
+            <span class="wizard-dot" data-wiz-dot="2">2</span>
+            <span class="wizard-dot" data-wiz-dot="3">3</span>
+            <span class="wizard-dot" data-wiz-dot="4">4</span>
+            <span class="wizard-dot" data-wiz-dot="5">5</span>
+          </div>
+        </div>
+
+        <!-- الخطوة 1: الهوية -->
+        <div class="wizard-panel glass-surface" data-wizard-panel="1">
+          <h2 class="wizard-panel__title" id="wiz-step1-heading">1. هوية الوكيل</h2>
+          <div class="provider-field">
+            <label class="provider-label" id="wiz-name-label" for="wiz-name-input">اسم الوكيل *</label>
+            <input type="text" id="wiz-name-input" class="provider-input" maxlength="42" placeholder="مثال: مساعد المبيعات" autocomplete="off" />
+          </div>
+          <div class="provider-field">
+            <label class="provider-label" id="wiz-desc-label" for="wiz-desc-input">وصف مختصر</label>
+            <textarea id="wiz-desc-input" class="provider-input wizard-textarea" rows="3" maxlength="160" placeholder="اشرح باختصار دور هذا الوكيل وما يساعدك فيه..."></textarea>
+          </div>
+        </div>
+
+        <!-- الخطوة 2: الشخصية والتعليمات -->
+        <div class="wizard-panel glass-surface" data-wizard-panel="2" hidden>
+          <h2 class="wizard-panel__title" id="wiz-step2-heading">2. الشخصية والتعليمات</h2>
+          <div class="provider-field">
+            <span class="provider-label" id="wiz-tone-label">أسلوب التحدث</span>
+            <div class="segmented-control wizard-tone-group" role="radiogroup" aria-label="أسلوب التحدث">
+              <button type="button" class="segmented-control__item is-selected" data-wiz-tone="practical" aria-checked="true">
+                <span class="segmented-control__label">عملي ومباشر</span>
+              </button>
+              <button type="button" class="segmented-control__item" data-wiz-tone="friendly" aria-checked="false">
+                <span class="segmented-control__label">ودود ومتعاون</span>
+              </button>
+              <button type="button" class="segmented-control__item" data-wiz-tone="analytical" aria-checked="false">
+                <span class="segmented-control__label">تحليلي ومفصّل</span>
+              </button>
+            </div>
+          </div>
+          <div class="provider-field">
+            <label class="provider-label" id="wiz-instructions-label" for="wiz-instructions-input">التعليمات والتوجيهات</label>
+            <textarea id="wiz-instructions-input" class="provider-input wizard-textarea" rows="5" maxlength="500" placeholder="اكتب القواعد التي يلتزم بها الوكيل عند الرد وتنفيذ الخطوات..."></textarea>
+          </div>
+        </div>
+
+        <!-- الخطوة 3: النموذج -->
+        <div class="wizard-panel glass-surface" data-wizard-panel="3" hidden>
+          <h2 class="wizard-panel__title" id="wiz-step3-heading">3. اختيار النموذج</h2>
+          <div class="policy-options" id="wiz-models-group" role="radiogroup" aria-label="اختيار نموذج الوكيل"></div>
+        </div>
+
+        <!-- الخطوة 4: الأدوات -->
+        <div class="wizard-panel glass-surface" data-wizard-panel="4" hidden>
+          <div class="wizard-panel__head">
+            <h2 class="wizard-panel__title" id="wiz-step4-heading">4. الأدوات المسموحة</h2>
+            <span class="pill-tag pill-tag--blue" id="wiz-tools-count">0 أدوات</span>
+          </div>
+          <div class="wizard-tools-grid" id="wiz-tools-list"></div>
+        </div>
+
+        <!-- الخطوة 5: الأذونات -->
+        <div class="wizard-panel glass-surface" data-wizard-panel="5" hidden>
+          <h2 class="wizard-panel__title" id="wiz-step5-heading">5. مستوى الأذونات</h2>
+          <div class="policy-options" id="wiz-perms-group" role="radiogroup" aria-label="مستوى أذونات الوكيل"></div>
+          <div class="wizard-danger-warn" id="wiz-perm-warning" role="alert" hidden></div>
+        </div>
+
+        <div class="provider-test-result" id="wiz-feedback" role="status" aria-live="polite" hidden></div>
+
+        <!-- أزرار التنقل والحفظ -->
+        <div class="wizard-actions-bar">
+          <button type="button" class="soft-btn" id="btn-wiz-prev" data-action="wizard-prev" hidden>السابق</button>
+          <button type="button" class="primary-btn" id="btn-wiz-next" data-action="wizard-next">التالي</button>
+          <button type="button" class="soft-btn" id="btn-wiz-save" data-action="wizard-save" hidden>حفظ</button>
+          <button type="button" class="primary-btn" id="btn-wiz-save-run" data-action="wizard-save-run" hidden>حفظ وتشغيل</button>
+        </div>
+
+        <div class="provider-note" id="wiz-demo-note">
+          ملحوظة: إعدادات الوكيل تُحفظ محليًا في المتصفح للعرض التجريبي فقط، ولا يتم تشغيل مهام حقيقية على الجهاز بعد.
+        </div>
+      </main>
+    </section>
+
+    <!-- شاشة تفاصيل الوكيل -->
+    <section class="screen" id="screen-agent-details" hidden aria-labelledby="agent-details-top-title">
+      <header class="top-bar glass-surface">
+        <button type="button" class="icon-btn agents-back-btn" id="btn-agent-details-back" data-nav="agents" aria-label="رجوع">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </button>
+        <div class="top-bar__center">
+          <h1 class="top-bar__title" id="agent-details-top-title">تفاصيل الوكيل</h1>
+        </div>
+        <button type="button" class="text-btn" id="btn-agent-details-edit" data-action="agent-details-edit">تعديل</button>
+      </header>
+
+      <main class="screen-body">
+        <!-- نظرة عامة -->
+        <div class="hero-card glass-surface agent-details-hero">
+          <div class="agent-details-hero__badges">
+            <span class="pill-tag pill-tag--green" id="ad-status-badge">نشط</span>
+            <span class="pill-tag pill-tag--blue" id="ad-active-chat-badge" hidden>الوكيل الحالي في المحادثة</span>
+          </div>
+          <h2 class="hero-card__title" id="ad-name">المساعد الرئيسي</h2>
+          <p class="hero-card__desc" id="ad-desc"></p>
+
+          <div class="agent-details-meta">
+            <span class="pill-tag" id="ad-model-pill"></span>
+            <span class="pill-tag" id="ad-tone-pill"></span>
+          </div>
+
+          <div class="agent-details-actions">
+            <button type="button" class="primary-btn" id="btn-ad-run" data-action="agent-details-run">تشغيل / فتح محادثة</button>
+            <button type="button" class="soft-btn" id="btn-ad-toggle-status" data-action="agent-details-toggle">تعطيل</button>
+          </div>
+        </div>
+
+        <!-- التعليمات -->
+        <div class="settings-group">
+          <div class="section-label" id="ad-instructions-label">التعليمات</div>
+          <div class="glass-surface agent-details-box">
+            <p class="agent-details-instructions" id="ad-instructions-text"></p>
+          </div>
+        </div>
+
+        <!-- الأدوات المسموحة -->
+        <div class="settings-group">
+          <div class="section-label" id="ad-tools-label">الأدوات المسموحة</div>
+          <div class="glass-surface agent-details-box">
+            <div class="agent-tools-chips" id="ad-tools-list"></div>
+          </div>
+        </div>
+
+        <!-- الأذونات -->
+        <div class="settings-group">
+          <div class="section-label" id="ad-perm-label">الأذونات</div>
+          <div class="glass-surface agent-details-box agent-details-perm">
+            <span class="pill-tag pill-tag--blue" id="ad-perm-badge"></span>
+            <p class="agent-details-perm__desc" id="ad-perm-desc"></p>
+            <div class="wizard-danger-warn" id="ad-perm-warning" hidden></div>
+          </div>
+        </div>
+
+        <!-- الأداء التجريبي -->
+        <div class="settings-group">
+          <div class="section-label" id="ad-perf-label">الأداء التجريبي</div>
+          <div class="agent-perf-grid">
+            <div class="metric-card glass-surface">
+              <span class="metric-card__label" id="ad-metric-tasks-label">مهام تجريبية</span>
+              <strong class="metric-card__value" id="ad-metric-tasks-val">12</strong>
+            </div>
+            <div class="metric-card glass-surface">
+              <span class="metric-card__label" id="ad-metric-speed-label">متوسط الاستجابة</span>
+              <strong class="metric-card__value" id="ad-metric-speed-val">1.4s</strong>
+            </div>
+            <div class="metric-card glass-surface">
+              <span class="metric-card__label" id="ad-metric-approval-label">الالتزام بالتأكيد</span>
+              <strong class="metric-card__value" id="ad-metric-approval-val">100%</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="provider-note" id="ad-demo-note">
+          ملحوظة: أرقام الأداء وتفاصيل الوكيل أعلاه تجريبية للعرض فقط؛ لا ينفّذ الوكيل مهام حقيقية على الهاتف بعد.
+        </div>
+      </main>
+    </section>
+
     <section class="screen" id="screen-coming-soon" hidden aria-labelledby="coming-soon-top-title">
       <header class="top-bar glass-surface">
         <button type="button" class="icon-btn coming-soon-back-btn" id="btn-coming-soon-back" data-action="coming-soon-back" aria-label="رجوع">
@@ -469,7 +725,7 @@
           <div class="drawer-section">
             <div class="drawer-section-label" id="drawer-label-agents">الوكلاء</div>
             <nav class="drawer-nav" aria-label="الوكلاء">
-              <button type="button" class="drawer-nav__item" id="drawer-item-agents" data-coming-soon="agents">
+              <button type="button" class="drawer-nav__item" id="drawer-item-agents" data-nav="agents" data-close-overlay="drawer-sidebar">
                 <span class="drawer-nav__icon" aria-hidden="true">
                   <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
                     <rect x="4" y="8" width="16" height="12" rx="3"></rect>
@@ -479,7 +735,7 @@
                   </svg>
                 </span>
                 <span class="drawer-nav__text">الوكلاء</span>
-                <span class="drawer-nav__soon" data-soon-pill>قريبًا</span>
+                <span class="drawer-nav__badge" id="sidebar-agents-badge">3</span>
               </button>
 
               <button type="button" class="drawer-nav__item" data-nav="models" data-close-overlay="drawer-sidebar">
@@ -2933,6 +3189,64 @@
 
         <div class="sheet-footer user-msg-modal__footer">
           <button type="button" class="soft-btn primary-btn--full" id="btn-close-user-msg-actions" data-close-overlay="modal-user-msg-actions">إغلاق</button>
+        </div>
+      </div>
+    </div>
+    <!-- نافذة قائمة خيارات بطاقة الوكيل (⋮) -->
+    <div class="sheet-backdrop sheet-backdrop--center" id="modal-agent-card-menu" role="dialog" aria-modal="true" aria-labelledby="agent-menu-modal-title" hidden>
+      <div class="confirm-modal user-msg-modal glass-surface--elevated">
+        <div class="confirm-modal__header">
+          <div class="confirm-modal__titles">
+            <h2 class="sheet-title" id="agent-menu-modal-title">خيارات الوكيل</h2>
+            <p class="confirm-modal__subtitle" id="agent-menu-modal-subtitle"></p>
+          </div>
+          <button type="button" class="icon-btn icon-btn--sm" data-close-overlay="modal-agent-card-menu" aria-label="إغلاق">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <div class="user-msg-actions-list">
+          <button type="button" class="list-row user-msg-action-row" data-agent-menu-action="details">
+            <span class="list-row__content">
+              <span class="list-row__title" id="am-label-details">عرض التفاصيل</span>
+              <span class="list-row__subtitle" id="am-sub-details">الاطلاع على التعليمات والأدوات والأداء التجريبي</span>
+            </span>
+          </button>
+
+          <button type="button" class="list-row user-msg-action-row" data-agent-menu-action="edit">
+            <span class="list-row__content">
+              <span class="list-row__title" id="am-label-edit">تعديل</span>
+              <span class="list-row__subtitle" id="am-sub-edit">تعديل إعدادات الوكيل عبر الخطوات الخمس</span>
+            </span>
+          </button>
+
+          <button type="button" class="list-row user-msg-action-row" data-agent-menu-action="duplicate">
+            <span class="list-row__content">
+              <span class="list-row__title" id="am-label-duplicate">نسخ</span>
+              <span class="list-row__subtitle" id="am-sub-duplicate">إنشاء نسخة مطابقة يمكن تخصيصها</span>
+            </span>
+          </button>
+
+          <button type="button" class="list-row user-msg-action-row" data-agent-menu-action="toggle">
+            <span class="list-row__content">
+              <span class="list-row__title" id="am-label-toggle">تعطيل</span>
+              <span class="list-row__subtitle" id="am-sub-toggle">تغيير حالة الوكيل بين نشط وموقوف</span>
+            </span>
+          </button>
+
+          <button type="button" class="list-row user-msg-action-row user-msg-action-row--danger" data-agent-menu-action="delete">
+            <span class="list-row__content">
+              <span class="list-row__title" id="am-label-delete">حذف</span>
+              <span class="list-row__subtitle" id="am-sub-delete">إزالة هذا الوكيل من القائمة نهائيًا</span>
+            </span>
+          </button>
+        </div>
+
+        <div class="sheet-footer user-msg-modal__footer">
+          <button type="button" class="soft-btn primary-btn--full" id="btn-close-agent-menu" data-close-overlay="modal-agent-card-menu">إغلاق</button>
         </div>
       </div>
     </div>

@@ -5775,3 +5775,1433 @@ if (homeModelPillEl) {
 
 enhanceAllChatMessages();
 syncStep3ChatUI();
+
+/* =========================================================
+   الخطوة 4: قسم «الوكلاء» الكامل + معالج 5 خطوات + تفاصيل الوكيل + الحفظ وربطه بالمحادثة
+   ========================================================= */
+const AGENTS_STORAGE_KEY = "mooni_agents_list";
+const ACTIVE_AGENT_STORAGE_KEY = "mooni_active_agent_id";
+
+const AGENT_MODELS_CATALOG = [
+  {
+    id: "pro-2.5",
+    nameAr: "نموذج برو 2.5",
+    nameEn: "Pro 2.5",
+    tagAr: "سحابي",
+    tagEn: "Cloud",
+    descAr: "أقوى أداء في التحليل والخطوات المعقدة.",
+    descEn: "Best performance for deep reasoning and complex steps.",
+  },
+  {
+    id: "flash-2.5",
+    nameAr: "نموذج فلاش 2.5",
+    nameEn: "Flash 2.5",
+    tagAr: "سحابي سريع",
+    tagEn: "Fast Cloud",
+    descAr: "استجابة سريعة للمهام اليومية والملخصات.",
+    descEn: "Fast responses for everyday tasks and summaries.",
+  },
+  {
+    id: "local-1.7b",
+    nameAr: "نموذج محلي 1.7B",
+    nameEn: "Local 1.7B",
+    tagAr: "محلي",
+    tagEn: "Local",
+    descAr: "يعمل على الجهاز بخصوصية كاملة وتوفير للبيانات.",
+    descEn: "Runs on-device with full privacy and data savings.",
+  },
+  {
+    id: "local-0.6b",
+    nameAr: "نموذج محلي 0.6B",
+    nameEn: "Local 0.6B",
+    tagAr: "محلي خفيف",
+    tagEn: "Light Local",
+    descAr: "خفيف جدًا للأسئلة السريعة والأوامر القصيرة.",
+    descEn: "Ultra-lightweight for quick answers and short prompts.",
+  },
+];
+
+const AGENT_TOOLS_CATALOG = [
+  {
+    id: "files",
+    nameAr: "قارئ الملفات",
+    nameEn: "File Reader",
+    descAr: "قراءة وتحليل المستندات",
+    descEn: "Read & analyze documents",
+  },
+  {
+    id: "web",
+    nameAr: "بحث الويب",
+    nameEn: "Web Search",
+    descAr: "مصادر ومعلومات حديثة",
+    descEn: "Up-to-date web sources",
+  },
+  {
+    id: "calendar",
+    nameAr: "التقويم والمهام",
+    nameEn: "Calendar & Tasks",
+    descAr: "تنظيم المواعيد والأولويات",
+    descEn: "Organize schedules & tasks",
+  },
+  {
+    id: "terminal",
+    nameAr: "الطرفية التجريبية",
+    nameEn: "Demo Terminal",
+    descAr: "فحص أوامر ومخرجات محاكاة",
+    descEn: "Simulated command output",
+  },
+  {
+    id: "links",
+    nameAr: "ملخص الروابط",
+    nameEn: "Link Summarizer",
+    descAr: "تلخيص الصفحات والمقالات",
+    descEn: "Summarize articles & pages",
+  },
+  {
+    id: "messages",
+    nameAr: "مسودات الرسائل",
+    nameEn: "Message Drafts",
+    descAr: "صياغة ردود مع تأكيد مسبق",
+    descEn: "Draft replies with approval",
+  },
+];
+
+const AGENT_PERMS_CATALOG = [
+  {
+    id: "read_only",
+    titleAr: "قراءة فقط",
+    titleEn: "Read Only",
+    tagAr: "آمن جدًا",
+    tagEn: "Safest",
+    tagCls: "pill-tag--green",
+    descAr: "يكتفي بالقراءة والتحليل وتقديم الاقتراحات دون أي تعديل.",
+    descEn: "Reads, analyzes, and suggests without making any changes.",
+    hasWarn: false,
+  },
+  {
+    id: "approve_first",
+    titleAr: "موافقة قبل التنفيذ",
+    titleEn: "Approve Before Execution",
+    tagAr: "موصى به",
+    tagEn: "Recommended",
+    tagCls: "pill-tag--blue",
+    descAr: "يعرض عليك كل خطوة حساسة أو تعديل وينتظر موافقتك قبل المتابعة.",
+    descEn: "Shows every edit or sensitive step and waits for your approval.",
+    hasWarn: false,
+  },
+  {
+    id: "auto_limited",
+    titleAr: "تلقائي ضمن حدود",
+    titleEn: "Auto Within Limits",
+    tagAr: "متوازن",
+    tagEn: "Balanced",
+    tagCls: "pill-tag--cyan",
+    descAr: "ينفّذ الخطوات البسيطة تلقائيًا ويطلب التأكيد للإجراءات الحساسة فقط.",
+    descEn: "Runs routine steps automatically and asks only for sensitive actions.",
+    hasWarn: false,
+  },
+  {
+    id: "advanced_warn",
+    titleAr: "متقدم (صلاحيات موسّعة)",
+    titleEn: "Advanced (Extended Access)",
+    tagAr: "تحذير",
+    tagEn: "Warning",
+    tagCls: "pill-tag--amber",
+    descAr: "يمنح الوكيل حرية أوسع في تشغيل الأدوات المتعددة ضمن المهام المركّبة.",
+    descEn: "Grants broader freedom across multiple tools in complex workflows.",
+    hasWarn: true,
+  },
+];
+
+const AGENT_TONES_META = {
+  practical: { ar: "عملي ومباشر", en: "Practical & direct" },
+  friendly: { ar: "ودود ومتعاون", en: "Friendly & helpful" },
+  analytical: { ar: "تحليلي ومفصّل", en: "Analytical & detailed" },
+};
+
+const AGENT_TEMPLATES_CATALOG = [
+  {
+    id: "tpl_sales",
+    nameAr: "مساعد مبيعات",
+    nameEn: "Sales Assistant",
+    descAr: "يصيغ ردود العملاء، يجهّز عروض الأسعار، ويتابع الاستفسارات بلباقة.",
+    descEn: "Drafts customer replies, prepares quotes, and follows up politely.",
+    tone: "friendly",
+    instructionsAr:
+      "رد على استفسارات العملاء بأسلوب واضح وودود، واعرض الفوائد الأساسية بدقة، ولا تعتمد أي عرض سعر أو رسالة نهائية إلا بعد موافقة المستخدم.",
+    instructionsEn:
+      "Answer customer inquiries warmly and clearly, highlight core value accurately, and always ask for confirmation before sending final quotes or messages.",
+    modelId: "flash-2.5",
+    tools: ["messages", "links", "calendar"],
+    permLevel: "approve_first",
+  },
+  {
+    id: "tpl_researcher",
+    nameAr: "باحث",
+    nameEn: "Researcher",
+    descAr: "يقارن المصادر ويلخّص التقارير التقنية والمقالات الطويلة بنقاط مركّزة.",
+    descEn: "Compares sources and summarizes technical reports and long articles.",
+    tone: "analytical",
+    instructionsAr:
+      "اجمع النقاط الجوهرية بموضوعية مع إبراز الفروقات والافتراضات، واذكر بوضوح ما هو مؤكد وما يحتاج إلى تحقق إضافي.",
+    instructionsEn:
+      "Extract key findings objectively, highlight trade-offs and assumptions, and clearly separate verified facts from items needing further checks.",
+    modelId: "pro-2.5",
+    tools: ["web", "files", "links"],
+    permLevel: "read_only",
+  },
+  {
+    id: "tpl_task_manager",
+    nameAr: "مدير مهام",
+    nameEn: "Task Manager",
+    descAr: "يرتّب أولويات اليوم ويقسّم المشاريع الكبيرة إلى خطوات صغيرة واضحة.",
+    descEn: "Prioritizes daily schedules and breaks big projects into clear steps.",
+    tone: "practical",
+    instructionsAr:
+      "حوّل أي هدف عام إلى خطة عملية مرتبة بالأولوية والوقت التقديري، وراجع التقدم خطوة بخطوة مع الحفاظ على الإيجاز.",
+    instructionsEn:
+      "Turn broad goals into concise, prioritized action plans with time estimates, tracking progress one clear step at a time.",
+    modelId: "local-1.7b",
+    tools: ["calendar", "files", "terminal"],
+    permLevel: "auto_limited",
+  },
+];
+
+function getDefaultStarterAgents() {
+  return [
+    {
+      id: "agent_main",
+      builtInKey: "main",
+      name: "المساعد الرئيسي",
+      nameEn: "Main Assistant",
+      desc: "مساعد شامل للمحادثة اليومية وتنظيم المهام مع تأكيد واضح قبل أي تعديل.",
+      descEn: "All-purpose assistant for daily chat and task organization with clear approvals.",
+      tone: "practical",
+      instructions:
+        "قدّم إجابات واضحة ومباشرة بدون تعقيد، والتزم بطلب الموافقة الصريحة قبل أي إجراء حساس أو تعديل مهم.",
+      instructionsEn:
+        "Provide clear, direct answers without jargon, and require explicit approval before any sensitive action or major edit.",
+      modelId: "pro-2.5",
+      tools: ["files", "web", "calendar"],
+      permLevel: "approve_first",
+      status: "active",
+      demoMetrics: { tasks: 18, speed: "1.3s", approval: "100%" },
+    },
+    {
+      id: "agent_researcher",
+      builtInKey: "researcher",
+      name: "باحث سريع",
+      nameEn: "Quick Researcher",
+      desc: "يلخّص المستندات والروابط ويقارن البدائل في نقاط مرتبة.",
+      descEn: "Summarizes documents and links and compares options in clean bullet points.",
+      tone: "analytical",
+      instructions:
+        "ركّز على التلخيص الدقيق والمقارنة الموضوعية في نقاط قصيرة مع توضيح الفروقات العملية.",
+      instructionsEn:
+        "Focus on accurate summaries and objective side-by-side comparisons in short practical points.",
+      modelId: "flash-2.5",
+      tools: ["web", "links"],
+      permLevel: "read_only",
+      status: "active",
+      demoMetrics: { tasks: 9, speed: "0.9s", approval: "100%" },
+    },
+    {
+      id: "agent_tasks",
+      builtInKey: "tasks",
+      name: "منظّم المهام",
+      nameEn: "Task Organizer",
+      desc: "يقسّم خطط العمل الأسبوعية ويجهّز قوائم متابعة محلية موفّرة للبيانات.",
+      descEn: "Breaks down weekly plans into lightweight local checklists.",
+      tone: "practical",
+      instructions:
+        "رتّب المهام حسب الأهمية والوقت المتاح، واقترح خطوات قصيرة قابلة للتنفيذ الفوري.",
+      instructionsEn:
+        "Prioritize tasks by impact and available time, proposing short actionable steps.",
+      modelId: "local-1.7b",
+      tools: ["calendar", "files"],
+      permLevel: "auto_limited",
+      status: "paused",
+      demoMetrics: { tasks: 6, speed: "1.1s", approval: "96%" },
+    },
+  ];
+}
+
+function readSavedAgents() {
+  try {
+    const raw = localStorage.getItem(AGENTS_STORAGE_KEY);
+    if (!raw) return getDefaultStarterAgents();
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed) || parsed.length === 0) {
+      return getDefaultStarterAgents();
+    }
+    return parsed
+      .filter((a) => a && typeof a.id === "string" && typeof a.name === "string" && a.name.trim())
+      .map((a) => ({
+        id: a.id,
+        builtInKey: a.builtInKey || null,
+        name: a.name.trim(),
+        nameEn: typeof a.nameEn === "string" ? a.nameEn : "",
+        desc: typeof a.desc === "string" ? a.desc : "",
+        descEn: typeof a.descEn === "string" ? a.descEn : "",
+        tone: AGENT_TONES_META[a.tone] ? a.tone : "practical",
+        instructions: typeof a.instructions === "string" ? a.instructions : "",
+        instructionsEn: typeof a.instructionsEn === "string" ? a.instructionsEn : "",
+        modelId: AGENT_MODELS_CATALOG.some((m) => m.id === a.modelId) ? a.modelId : "pro-2.5",
+        tools: Array.isArray(a.tools)
+          ? a.tools.filter((tid) => AGENT_TOOLS_CATALOG.some((t) => t.id === tid))
+          : [],
+        permLevel: AGENT_PERMS_CATALOG.some((p) => p.id === a.permLevel)
+          ? a.permLevel
+          : "approve_first",
+        status: a.status === "paused" ? "paused" : "active",
+        demoMetrics:
+          a.demoMetrics && typeof a.demoMetrics === "object"
+            ? a.demoMetrics
+            : { tasks: 4, speed: "1.2s", approval: "100%" },
+      }));
+  } catch (_) {
+    return getDefaultStarterAgents();
+  }
+}
+
+function saveAgentsList(list) {
+  try {
+    localStorage.setItem(AGENTS_STORAGE_KEY, JSON.stringify(list));
+  } catch (_) {}
+}
+
+function readActiveAgentId(agentsList) {
+  try {
+    const saved = localStorage.getItem(ACTIVE_AGENT_STORAGE_KEY);
+    if (saved && agentsList.some((a) => a.id === saved)) return saved;
+  } catch (_) {}
+  const firstActive = agentsList.find((a) => a.status === "active");
+  return firstActive ? firstActive.id : agentsList[0] ? agentsList[0].id : null;
+}
+
+function saveActiveAgentId(id) {
+  try {
+    if (id) localStorage.setItem(ACTIVE_AGENT_STORAGE_KEY, id);
+  } catch (_) {}
+}
+
+appState.agents = readSavedAgents();
+appState.activeAgentId = readActiveAgentId(appState.agents);
+
+let agentsFilterStatus = "all"; // all | active | paused
+let agentsSearchQuery = "";
+let activeAgentDetailsId = null;
+let activeAgentMenuId = null;
+let isSyncingChatAgentName = false;
+
+// حالة معالج الإنشاء والتعديل (5 خطوات)
+const agentWizardState = {
+  editingId: null,
+  step: 1,
+  errorCode: null,
+  draft: {
+    name: "",
+    desc: "",
+    tone: "practical",
+    instructions: "",
+    modelId: "pro-2.5",
+    tools: ["files"],
+    permLevel: "approve_first",
+  },
+};
+
+function getAgentDisplayName(agent) {
+  if (!agent) return appState.lang === "en" ? "Main Assistant" : "المساعد الرئيسي";
+  if (appState.lang === "en" && agent.nameEn) return agent.nameEn;
+  return agent.name;
+}
+
+function getAgentDisplayDesc(agent) {
+  if (!agent) return "";
+  if (appState.lang === "en" && agent.descEn) return agent.descEn;
+  return agent.desc || (appState.lang === "en" ? "Custom demo agent" : "وكيل تجريبي مخصص");
+}
+
+function getAgentDisplayInstructions(agent) {
+  if (!agent) return "";
+  if (appState.lang === "en" && agent.instructionsEn) return agent.instructionsEn;
+  return (
+    agent.instructions ||
+    (appState.lang === "en"
+      ? "No custom instructions added yet."
+      : "لم تتم إضافة تعليمات مخصصة بعد.")
+  );
+}
+
+function getModelMeta(modelId) {
+  return (
+    AGENT_MODELS_CATALOG.find((m) => m.id === modelId) || AGENT_MODELS_CATALOG[0]
+  );
+}
+
+function getPermMeta(permId) {
+  return (
+    AGENT_PERMS_CATALOG.find((p) => p.id === permId) || AGENT_PERMS_CATALOG[1]
+  );
+}
+
+function getActiveAgentObj() {
+  return (
+    appState.agents.find((a) => a.id === appState.activeAgentId) ||
+    appState.agents[0] ||
+    null
+  );
+}
+
+/* ---------- ربط الوكيل الحالي بسطر المحادثة (#chat-agent-name) ---------- */
+function syncActiveAgentInChatStrip() {
+  const agentEl = document.getElementById("chat-agent-name");
+  if (!agentEl) return;
+  const activeAgent = getActiveAgentObj();
+  const desiredName = getAgentDisplayName(activeAgent);
+  if (agentEl.textContent !== desiredName) {
+    isSyncingChatAgentName = true;
+    agentEl.textContent = desiredName;
+    isSyncingChatAgentName = false;
+  }
+}
+
+function runAgentInChat(agentId) {
+  const agent = appState.agents.find((a) => a.id === agentId);
+  if (!agent) return;
+
+  if (agent.status === "paused") {
+    agent.status = "active";
+    saveAgentsList(appState.agents);
+  }
+
+  appState.activeAgentId = agent.id;
+  saveActiveAgentId(agent.id);
+  syncActiveAgentInChatStrip();
+  syncAgentsScreenUI();
+  navigateTo("home");
+  if (typeof syncBottomNavUI === "function") syncBottomNavUI();
+
+  const isEn = appState.lang === "en";
+  showUiOnlyToast(
+    isEn
+      ? `Switched to "${getAgentDisplayName(agent)}" (demo)`
+      : `تم تشغيل الوكيل «${getAgentDisplayName(agent)}» في المحادثة (تجريبي)`
+  );
+}
+
+/* ---------- (1) رسم شاشة الوكلاء الرئيسية + البحث + الفلتر + القوالب ---------- */
+function renderAgentsCards() {
+  const listEl = document.getElementById("agents-list");
+  const emptyEl = document.getElementById("agents-empty-state");
+  if (!listEl) return;
+
+  const isEn = appState.lang === "en";
+  const norm =
+    typeof normalizeSearchText === "function"
+      ? normalizeSearchText
+      : (s) => (s || "").toLowerCase().trim();
+  const q = norm(agentsSearchQuery);
+
+  const filtered = appState.agents.filter((agent) => {
+    if (agentsFilterStatus === "active" && agent.status !== "active") return false;
+    if (agentsFilterStatus === "paused" && agent.status !== "paused") return false;
+    if (!q) return true;
+    const modelMeta = getModelMeta(agent.modelId);
+    const haystack = norm(
+      `${getAgentDisplayName(agent)} ${getAgentDisplayDesc(agent)} ${modelMeta.nameAr} ${modelMeta.nameEn}`
+    );
+    return haystack.includes(q);
+  });
+
+  listEl.innerHTML = "";
+
+  filtered.forEach((agent) => {
+    const isCurrent = agent.id === appState.activeAgentId;
+    const isPaused = agent.status === "paused";
+    const modelMeta = getModelMeta(agent.modelId);
+    const toolsCount = agent.tools.length;
+
+    const card = document.createElement("article");
+    card.className = `agent-card glass-surface${isCurrent ? " agent-card--current" : ""}${isPaused ? " agent-card--paused" : ""}`;
+
+    const top = document.createElement("div");
+    top.className = "agent-card__top";
+
+    const infoBtn = document.createElement("button");
+    infoBtn.type = "button";
+    infoBtn.className = "agent-card__info";
+    infoBtn.dataset.openAgentDetails = agent.id;
+
+    const titleRow = document.createElement("div");
+    titleRow.className = "agent-card__title-row";
+
+    const nameEl = document.createElement("strong");
+    nameEl.className = "agent-card__name";
+    nameEl.textContent = getAgentDisplayName(agent);
+
+    const statusPill = document.createElement("span");
+    statusPill.className = isPaused ? "pill-tag pill-tag--amber" : "pill-tag pill-tag--green";
+    statusPill.textContent = isPaused
+      ? isEn ? "Paused" : "موقوف"
+      : isEn ? "Active" : "نشط";
+
+    titleRow.append(nameEl, statusPill);
+
+    if (isCurrent) {
+      const currentPill = document.createElement("span");
+      currentPill.className = "pill-tag pill-tag--blue";
+      currentPill.textContent = isEn ? "In Chat" : "في المحادثة";
+      titleRow.appendChild(currentPill);
+    }
+
+    const descEl = document.createElement("p");
+    descEl.className = "agent-card__desc";
+    descEl.textContent = getAgentDisplayDesc(agent);
+
+    infoBtn.append(titleRow, descEl);
+
+    const menuBtn = document.createElement("button");
+    menuBtn.type = "button";
+    menuBtn.className = "icon-btn icon-btn--sm";
+    menuBtn.dataset.openAgentMenu = agent.id;
+    menuBtn.setAttribute("aria-label", isEn ? "Agent options" : "خيارات الوكيل");
+    menuBtn.innerHTML =
+      '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">' +
+      '<circle cx="12" cy="5" r="1"></circle>' +
+      '<circle cx="12" cy="12" r="1"></circle>' +
+      '<circle cx="12" cy="19" r="1"></circle>' +
+      "</svg>";
+
+    top.append(infoBtn, menuBtn);
+
+    const metaRow = document.createElement("div");
+    metaRow.className = "agent-card__meta";
+
+    const modelPill = document.createElement("span");
+    modelPill.className = "pill-tag";
+    modelPill.textContent = isEn ? modelMeta.nameEn : modelMeta.nameAr;
+
+    const toolsPill = document.createElement("span");
+    toolsPill.className = "pill-tag pill-tag--cyan";
+    toolsPill.textContent = isEn
+      ? `${toolsCount} ${toolsCount === 1 ? "tool" : "tools"}`
+      : `${toolsCount} أدوات`;
+
+    metaRow.append(modelPill, toolsPill);
+
+    const actions = document.createElement("div");
+    actions.className = "agent-card__actions";
+
+    const runBtn = document.createElement("button");
+    runBtn.type = "button";
+    runBtn.className = "primary-btn primary-btn--xs";
+    runBtn.dataset.runAgent = agent.id;
+    runBtn.textContent = isEn ? "Run / Open Chat" : "تشغيل / فتح محادثة";
+
+    const detailsBtn = document.createElement("button");
+    detailsBtn.type = "button";
+    detailsBtn.className = "soft-btn";
+    detailsBtn.dataset.openAgentDetails = agent.id;
+    detailsBtn.textContent = isEn ? "Details" : "التفاصيل";
+
+    actions.append(runBtn, detailsBtn);
+    card.append(top, metaRow, actions);
+    listEl.appendChild(card);
+  });
+
+  if (emptyEl) {
+    emptyEl.hidden = filtered.length > 0;
+    emptyEl.textContent = isEn
+      ? "No agents match your current search or filter."
+      : "لا يوجد وكلاء مطابقون للبحث أو الفلتر الحالي.";
+  }
+}
+
+function renderAgentTemplates() {
+  const container = document.getElementById("agents-templates-list");
+  if (!container) return;
+
+  const isEn = appState.lang === "en";
+  container.innerHTML = "";
+
+  AGENT_TEMPLATES_CATALOG.forEach((tpl) => {
+    const modelMeta = getModelMeta(tpl.modelId);
+    const card = document.createElement("div");
+    card.className = "agent-template-card glass-surface";
+
+    const info = document.createElement("div");
+    info.className = "agent-template-card__info";
+
+    const name = document.createElement("strong");
+    name.className = "agent-template-card__name";
+    name.textContent = isEn ? tpl.nameEn : tpl.nameAr;
+
+    const desc = document.createElement("span");
+    desc.className = "agent-template-card__desc";
+    desc.textContent = isEn ? tpl.descEn : tpl.descAr;
+
+    const meta = document.createElement("span");
+    meta.className = "agent-template-card__meta";
+    meta.textContent = isEn
+      ? `${modelMeta.nameEn} • ${tpl.tools.length} tools`
+      : `${modelMeta.nameAr} • ${tpl.tools.length} أدوات`;
+
+    info.append(name, desc, meta);
+
+    const useBtn = document.createElement("button");
+    useBtn.type = "button";
+    useBtn.className = "soft-btn";
+    useBtn.dataset.useAgentTemplate = tpl.id;
+    useBtn.textContent = isEn ? "Use" : "استخدام";
+
+    card.append(info, useBtn);
+    container.appendChild(card);
+  });
+}
+
+function syncAgentsScreenUI() {
+  const isEn = appState.lang === "en";
+
+  const sidebarBadge = document.getElementById("sidebar-agents-badge");
+  if (sidebarBadge) sidebarBadge.textContent = String(appState.agents.length);
+
+  const topTitle = document.getElementById("agents-top-title");
+  const createTopBtn = document.getElementById("btn-agents-create-top");
+  const searchInput = document.getElementById("agents-search-input");
+  const clearSearchBtn = document.getElementById("btn-clear-agents-search");
+  const listLabel = document.getElementById("agents-list-label");
+  const tplLabel = document.getElementById("agents-templates-label");
+  const tplNote = document.getElementById("agents-templates-note");
+  const demoNote = document.getElementById("agents-demo-note");
+
+  if (topTitle) topTitle.textContent = isEn ? "Agents" : "الوكلاء";
+  if (createTopBtn) {
+    createTopBtn.textContent = isEn ? "+ New Agent" : "+ إنشاء وكيل";
+  }
+  if (searchInput) {
+    searchInput.placeholder = isEn ? "Search agents..." : "بحث في الوكلاء...";
+    searchInput.setAttribute("aria-label", isEn ? "Search agents" : "بحث في الوكلاء");
+  }
+  if (clearSearchBtn) clearSearchBtn.hidden = !agentsSearchQuery.length;
+
+  const filterLabels = {
+    all: isEn ? `All (${appState.agents.length})` : `الكل (${appState.agents.length})`,
+    active: isEn
+      ? `Active (${appState.agents.filter((a) => a.status === "active").length})`
+      : `نشط (${appState.agents.filter((a) => a.status === "active").length})`,
+    paused: isEn
+      ? `Paused (${appState.agents.filter((a) => a.status === "paused").length})`
+      : `موقوف (${appState.agents.filter((a) => a.status === "paused").length})`,
+  };
+
+  document.querySelectorAll("[data-agents-filter]").forEach((btn) => {
+    const val = btn.dataset.agentsFilter;
+    const isActive = val === agentsFilterStatus;
+    btn.classList.toggle("is-active", isActive);
+    btn.setAttribute("aria-selected", String(isActive));
+    if (filterLabels[val]) btn.textContent = filterLabels[val];
+  });
+
+  if (listLabel) listLabel.textContent = isEn ? "Your Agents" : "الوكلاء المتاحون";
+  if (tplLabel) tplLabel.textContent = isEn ? "Ready Templates" : "مكتبة قوالب جاهزة";
+  if (tplNote) {
+    tplNote.textContent = isEn
+      ? "Demo note: Ready templates pre-fill the 5-step agent wizard so you can review and customize before saving."
+      : "ملحوظة تجريبية: القوالب الجاهزة تملأ خطوات إنشاء الوكيل تلقائيًا لتسهيل التجربة ويمكنك تعديلها قبل الحفظ.";
+  }
+  if (demoNote) {
+    demoNote.textContent = isEn
+      ? "Note: This is a demo Agents UI. Settings are saved locally in this browser only — agents do not execute real phone tasks yet."
+      : "ملحوظة: هذه واجهة تجريبية للوكلاء؛ تُحفظ الإعدادات محليًا في هذا المتصفح فقط ولا ينفّذ الوكلاء أي مهام حقيقية على الهاتف بعد.";
+  }
+
+  renderAgentsCards();
+  renderAgentTemplates();
+  syncActiveAgentInChatStrip();
+}
+
+/* ---------- (2) معالج إنشاء / تعديل الوكيل (5 خطوات) ---------- */
+function openAgentWizard(options = {}) {
+  const isEn = appState.lang === "en";
+  agentWizardState.step = 1;
+  agentWizardState.errorCode = null;
+
+  if (options.editAgentId) {
+    const target = appState.agents.find((a) => a.id === options.editAgentId);
+    if (!target) return;
+    agentWizardState.editingId = target.id;
+    agentWizardState.draft = {
+      name: getAgentDisplayName(target),
+      desc: getAgentDisplayDesc(target),
+      tone: target.tone,
+      instructions: getAgentDisplayInstructions(target),
+      modelId: target.modelId,
+      tools: target.tools.slice(),
+      permLevel: target.permLevel,
+    };
+  } else if (options.templateId) {
+    const tpl = AGENT_TEMPLATES_CATALOG.find((t) => t.id === options.templateId);
+    agentWizardState.editingId = null;
+    agentWizardState.draft = tpl
+      ? {
+          name: isEn ? tpl.nameEn : tpl.nameAr,
+          desc: isEn ? tpl.descEn : tpl.descAr,
+          tone: tpl.tone,
+          instructions: isEn ? tpl.instructionsEn : tpl.instructionsAr,
+          modelId: tpl.modelId,
+          tools: tpl.tools.slice(),
+          permLevel: tpl.permLevel,
+        }
+      : {
+          name: "",
+          desc: "",
+          tone: "practical",
+          instructions: "",
+          modelId: "pro-2.5",
+          tools: ["files"],
+          permLevel: "approve_first",
+        };
+  } else {
+    agentWizardState.editingId = null;
+    agentWizardState.draft = {
+      name: "",
+      desc: "",
+      tone: "practical",
+      instructions: "",
+      modelId: "pro-2.5",
+      tools: ["files"],
+      permLevel: "approve_first",
+    };
+  }
+
+  const nameInput = document.getElementById("wiz-name-input");
+  const descInput = document.getElementById("wiz-desc-input");
+  const instInput = document.getElementById("wiz-instructions-input");
+  if (nameInput) nameInput.value = agentWizardState.draft.name;
+  if (descInput) descInput.value = agentWizardState.draft.desc;
+  if (instInput) instInput.value = agentWizardState.draft.instructions;
+
+  renderAgentWizardUI();
+  navigateTo("agent-wizard");
+  if (typeof syncBottomNavUI === "function") syncBottomNavUI();
+  if (nameInput) nameInput.focus();
+}
+
+function renderAgentWizardUI() {
+  const isEn = appState.lang === "en";
+  const step = agentWizardState.step;
+  const draft = agentWizardState.draft;
+  const isEditing = Boolean(agentWizardState.editingId);
+
+  const stepNamesAr = ["الهوية", "الشخصية والتعليمات", "النموذج", "الأدوات", "الأذونات"];
+  const stepNamesEn = ["Identity", "Personality & Instructions", "Model", "Tools", "Permissions"];
+
+  const topTitle = document.getElementById("wizard-top-title");
+  const stepCounter = document.getElementById("wizard-step-counter");
+  const progressBar = document.getElementById("wizard-progress-bar");
+  const progressFill = document.getElementById("wizard-progress-fill");
+
+  if (topTitle) {
+    topTitle.textContent = isEditing
+      ? isEn ? "Edit Agent" : "تعديل الوكيل"
+      : isEn ? "Create New Agent" : "إنشاء وكيل جديد";
+  }
+  if (stepCounter) {
+    stepCounter.textContent = isEn
+      ? `Step ${step} of 5 • ${stepNamesEn[step - 1]}`
+      : `الخطوة ${step} من 5 • ${stepNamesAr[step - 1]}`;
+  }
+
+  const pct = step * 20;
+  if (progressBar) progressBar.setAttribute("aria-valuenow", String(pct));
+  if (progressFill) progressFill.style.width = `${pct}%`;
+
+  document.querySelectorAll("[data-wiz-dot]").forEach((dot) => {
+    const n = Number(dot.dataset.wizDot);
+    dot.classList.toggle("is-current", n === step);
+    dot.classList.toggle("is-done", n < step);
+    dot.textContent = n < step ? "✓" : String(n);
+  });
+
+  document.querySelectorAll("[data-wizard-panel]").forEach((panel) => {
+    panel.hidden = Number(panel.dataset.wizardPanel) !== step;
+  });
+
+  // عناوين وحقول الخطوتين 1 و2
+  const textMap = {
+    "wiz-step1-heading": ["1. هوية الوكيل", "1. Agent Identity"],
+    "wiz-name-label": ["اسم الوكيل *", "Agent Name *"],
+    "wiz-desc-label": ["وصف مختصر", "Short Description"],
+    "wiz-step2-heading": ["2. الشخصية والتعليمات", "2. Personality & Instructions"],
+    "wiz-tone-label": ["أسلوب التحدث", "Communication Tone"],
+    "wiz-instructions-label": ["التعليمات والتوجيهات", "System Instructions"],
+    "wiz-step3-heading": ["3. اختيار النموذج", "3. Choose Model"],
+    "wiz-step4-heading": ["4. الأدوات المسموحة", "4. Allowed Tools"],
+    "wiz-step5-heading": ["5. مستوى الأذونات", "5. Permission Level"],
+    "wiz-demo-note": [
+      "ملحوظة: إعدادات الوكيل تُحفظ محليًا في المتصفح للعرض التجريبي فقط، ولا يتم تشغيل مهام حقيقية على الجهاز بعد.",
+      "Note: Agent settings are saved locally in this browser for demo preview only — no real device tasks run yet.",
+    ],
+  };
+
+  Object.entries(textMap).forEach(([id, [ar, en]]) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = isEn ? en : ar;
+  });
+
+  const nameInput = document.getElementById("wiz-name-input");
+  const descInput = document.getElementById("wiz-desc-input");
+  const instInput = document.getElementById("wiz-instructions-input");
+  if (nameInput) nameInput.placeholder = isEn ? "e.g. Sales Assistant" : "مثال: مساعد المبيعات";
+  if (descInput) {
+    descInput.placeholder = isEn
+      ? "Briefly describe what this agent helps you with..."
+      : "اشرح باختصار دور هذا الوكيل وما يساعدك فيه...";
+  }
+  if (instInput) {
+    instInput.placeholder = isEn
+      ? "Write rules and behavior guidelines for this agent..."
+      : "اكتب القواعد التي يلتزم بها الوكيل عند الرد وتنفيذ الخطوات...";
+  }
+
+  // أزرار الأسلوب (الخطوة 2)
+  document.querySelectorAll("[data-wiz-tone]").forEach((btn) => {
+    const val = btn.dataset.wizTone;
+    const isSel = val === draft.tone;
+    btn.classList.toggle("is-selected", isSel);
+    btn.setAttribute("aria-checked", String(isSel));
+    const lbl = btn.querySelector(".segmented-control__label");
+    if (lbl && AGENT_TONES_META[val]) {
+      lbl.textContent = isEn ? AGENT_TONES_META[val].en : AGENT_TONES_META[val].ar;
+    }
+  });
+
+  // خيارات النماذج (الخطوة 3)
+  const modelsGroup = document.getElementById("wiz-models-group");
+  if (modelsGroup) {
+    modelsGroup.innerHTML = "";
+    AGENT_MODELS_CATALOG.forEach((m) => {
+      const isSel = m.id === draft.modelId;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `policy-option${isSel ? " is-selected" : ""}`;
+      btn.dataset.wizModel = m.id;
+      btn.setAttribute("aria-checked", String(isSel));
+      btn.innerHTML =
+        '<span class="policy-option__radio" aria-hidden="true"></span>' +
+        '<span class="policy-option__body">' +
+          '<span class="policy-option__top">' +
+            `<strong class="policy-option__title">${isEn ? m.nameEn : m.nameAr}</strong>` +
+            `<span class="pill-tag ${m.id.startsWith("local") ? "pill-tag--green" : "pill-tag--blue"}">${isEn ? m.tagEn : m.tagAr}</span>` +
+          "</span>" +
+          `<span class="policy-option__desc">${isEn ? m.descEn : m.descAr}</span>` +
+        "</span>";
+      modelsGroup.appendChild(btn);
+    });
+  }
+
+  // خيارات الأدوات (الخطوة 4)
+  const toolsListEl = document.getElementById("wiz-tools-list");
+  const toolsCountEl = document.getElementById("wiz-tools-count");
+  if (toolsCountEl) {
+    const cnt = draft.tools.length;
+    toolsCountEl.textContent = isEn
+      ? `${cnt} ${cnt === 1 ? "tool" : "tools"}`
+      : `${cnt} أدوات`;
+  }
+  if (toolsListEl) {
+    toolsListEl.innerHTML = "";
+    AGENT_TOOLS_CATALOG.forEach((t) => {
+      const isSel = draft.tools.includes(t.id);
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `wizard-tool-card${isSel ? " is-selected" : ""}`;
+      btn.dataset.wizTool = t.id;
+      btn.setAttribute("aria-pressed", String(isSel));
+      btn.innerHTML =
+        `<span class="wizard-tool-card__check" aria-hidden="true">${isSel ? "✓" : ""}</span>` +
+        '<span class="wizard-tool-card__body">' +
+          `<span class="wizard-tool-card__title">${isEn ? t.nameEn : t.nameAr}</span>` +
+          `<span class="wizard-tool-card__desc">${isEn ? t.descEn : t.descAr}</span>` +
+        "</span>";
+      toolsListEl.appendChild(btn);
+    });
+  }
+
+  // خيارات الأذونات الأربعة (الخطوة 5)
+  const permsGroup = document.getElementById("wiz-perms-group");
+  const permWarnEl = document.getElementById("wiz-perm-warning");
+  if (permsGroup) {
+    permsGroup.innerHTML = "";
+    AGENT_PERMS_CATALOG.forEach((p) => {
+      const isSel = p.id === draft.permLevel;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `policy-option${isSel ? " is-selected" : ""}`;
+      btn.dataset.wizPerm = p.id;
+      btn.setAttribute("aria-checked", String(isSel));
+      btn.innerHTML =
+        '<span class="policy-option__radio" aria-hidden="true"></span>' +
+        '<span class="policy-option__body">' +
+          '<span class="policy-option__top">' +
+            `<strong class="policy-option__title">${isEn ? p.titleEn : p.titleAr}</strong>` +
+            `<span class="pill-tag ${p.tagCls}">${isEn ? p.tagEn : p.tagAr}</span>` +
+          "</span>" +
+          `<span class="policy-option__desc">${isEn ? p.descEn : p.descAr}</span>` +
+        "</span>";
+      permsGroup.appendChild(btn);
+    });
+  }
+  if (permWarnEl) {
+    const isAdv = draft.permLevel === "advanced_warn";
+    permWarnEl.hidden = !isAdv;
+    permWarnEl.textContent = isEn
+      ? "Warning: Advanced permission level allows wider autonomous actions. Use with caution when real execution is enabled later."
+      : "تحذير: مستوى الأذونات المتقدم يمنح الوكيل حرية أوسع في التنفيذ. يُنصح باستخدامه بحذر عند تفعيل التنفيذ الفعلي مستقبلًا.";
+  }
+
+  // رسالة الخطأ
+  const feedbackEl = document.getElementById("wiz-feedback");
+  if (feedbackEl) {
+    if (agentWizardState.errorCode === "missing-name") {
+      feedbackEl.hidden = false;
+      feedbackEl.className = "provider-test-result provider-test-result--error";
+      feedbackEl.textContent = isEn
+        ? "Please enter an agent name before continuing."
+        : "يرجى إدخال اسم الوكيل قبل المتابعة.";
+    } else {
+      feedbackEl.hidden = true;
+      feedbackEl.textContent = "";
+    }
+  }
+
+  // أزرار التنقل والحفظ
+  const prevBtn = document.getElementById("btn-wiz-prev");
+  const nextBtn = document.getElementById("btn-wiz-next");
+  const saveBtn = document.getElementById("btn-wiz-save");
+  const saveRunBtn = document.getElementById("btn-wiz-save-run");
+
+  if (prevBtn) {
+    prevBtn.hidden = step <= 1;
+    prevBtn.textContent = isEn ? "Previous" : "السابق";
+  }
+  if (nextBtn) {
+    nextBtn.hidden = step >= 5;
+    nextBtn.textContent = isEn ? "Next" : "التالي";
+  }
+  if (saveBtn) {
+    saveBtn.hidden = step < 5;
+    saveBtn.textContent = isEn ? "Save" : "حفظ";
+  }
+  if (saveRunBtn) {
+    saveRunBtn.hidden = step < 5;
+    saveRunBtn.textContent = isEn ? "Save & Run" : "حفظ وتشغيل";
+  }
+}
+
+function commitAgentWizard(runAfterSave) {
+  const nameVal = (agentWizardState.draft.name || "").trim();
+  if (!nameVal) {
+    agentWizardState.step = 1;
+    agentWizardState.errorCode = "missing-name";
+    renderAgentWizardUI();
+    return;
+  }
+
+  const isEn = appState.lang === "en";
+  let savedId = null;
+
+  if (agentWizardState.editingId) {
+    const idx = appState.agents.findIndex((a) => a.id === agentWizardState.editingId);
+    if (idx !== -1) {
+      const existing = appState.agents[idx];
+      appState.agents[idx] = {
+        ...existing,
+        name: nameVal,
+        nameEn: "",
+        desc: (agentWizardState.draft.desc || "").trim(),
+        descEn: "",
+        tone: agentWizardState.draft.tone,
+        instructions: (agentWizardState.draft.instructions || "").trim(),
+        instructionsEn: "",
+        modelId: agentWizardState.draft.modelId,
+        tools: agentWizardState.draft.tools.slice(),
+        permLevel: agentWizardState.draft.permLevel,
+      };
+      savedId = existing.id;
+    }
+  } else {
+    const newAgent = {
+      id: `agent_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      builtInKey: null,
+      name: nameVal,
+      nameEn: "",
+      desc: (agentWizardState.draft.desc || "").trim(),
+      descEn: "",
+      tone: agentWizardState.draft.tone,
+      instructions: (agentWizardState.draft.instructions || "").trim(),
+      instructionsEn: "",
+      modelId: agentWizardState.draft.modelId,
+      tools: agentWizardState.draft.tools.slice(),
+      permLevel: agentWizardState.draft.permLevel,
+      status: "active",
+      demoMetrics: { tasks: 0, speed: "—", approval: "100%" },
+    };
+    appState.agents.unshift(newAgent);
+    savedId = newAgent.id;
+  }
+
+  saveAgentsList(appState.agents);
+  syncAgentsScreenUI();
+
+  if (runAfterSave && savedId) {
+    runAgentInChat(savedId);
+  } else {
+    navigateTo("agents");
+    if (typeof syncBottomNavUI === "function") syncBottomNavUI();
+    showUiOnlyToast(
+      agentWizardState.editingId
+        ? isEn ? "Agent updated (demo)" : "تم تحديث الوكيل وحفظه"
+        : isEn ? "Agent created and saved (demo)" : "تم إنشاء الوكيل وحفظه"
+    );
+  }
+}
+
+/* ---------- (3) شاشة تفاصيل الوكيل ---------- */
+function renderAgentDetailsScreen() {
+  const agent = appState.agents.find((a) => a.id === activeAgentDetailsId);
+  if (!agent) return;
+
+  const isEn = appState.lang === "en";
+  const isPaused = agent.status === "paused";
+  const isCurrent = agent.id === appState.activeAgentId;
+  const modelMeta = getModelMeta(agent.modelId);
+  const permMeta = getPermMeta(agent.permLevel);
+  const toneMeta = AGENT_TONES_META[agent.tone] || AGENT_TONES_META.practical;
+
+  const setTxt = (id, txt) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = txt;
+  };
+
+  setTxt("agent-details-top-title", isEn ? "Agent Details" : "تفاصيل الوكيل");
+  setTxt("btn-agent-details-edit", isEn ? "Edit" : "تعديل");
+  setTxt("ad-name", getAgentDisplayName(agent));
+  setTxt("ad-desc", getAgentDisplayDesc(agent));
+  setTxt("ad-model-pill", isEn ? modelMeta.nameEn : modelMeta.nameAr);
+  setTxt("ad-tone-pill", isEn ? toneMeta.en : toneMeta.ar);
+
+  const statusBadge = document.getElementById("ad-status-badge");
+  if (statusBadge) {
+    statusBadge.className = isPaused ? "pill-tag pill-tag--amber" : "pill-tag pill-tag--green";
+    statusBadge.textContent = isPaused
+      ? isEn ? "Paused" : "موقوف"
+      : isEn ? "Active" : "نشط";
+  }
+
+  const activeChatBadge = document.getElementById("ad-active-chat-badge");
+  if (activeChatBadge) {
+    activeChatBadge.hidden = !isCurrent;
+    activeChatBadge.textContent = isEn
+      ? "Current Chat Agent"
+      : "الوكيل الحالي في المحادثة";
+  }
+
+  setTxt("btn-ad-run", isEn ? "Run / Open Chat" : "تشغيل / فتح محادثة");
+  const toggleBtn = document.getElementById("btn-ad-toggle-status");
+  if (toggleBtn) {
+    toggleBtn.className = isPaused ? "soft-btn" : "soft-btn soft-btn--danger";
+    toggleBtn.textContent = isPaused
+      ? isEn ? "Enable" : "تفعيل"
+      : isEn ? "Disable" : "تعطيل";
+  }
+
+  setTxt("ad-instructions-label", isEn ? "Instructions" : "التعليمات");
+  setTxt("ad-instructions-text", getAgentDisplayInstructions(agent));
+
+  setTxt(
+    "ad-tools-label",
+    isEn
+      ? `Allowed Tools (${agent.tools.length})`
+      : `الأدوات المسموحة (${agent.tools.length})`
+  );
+
+  const toolsContainer = document.getElementById("ad-tools-list");
+  if (toolsContainer) {
+    toolsContainer.innerHTML = "";
+    if (agent.tools.length === 0) {
+      const noneEl = document.createElement("span");
+      noneEl.className = "agent-template-card__meta";
+      noneEl.textContent = isEn ? "No tools enabled." : "لا توجد أدوات مفعّلة لهذا الوكيل.";
+      toolsContainer.appendChild(noneEl);
+    } else {
+      agent.tools.forEach((tid) => {
+        const meta = AGENT_TOOLS_CATALOG.find((t) => t.id === tid);
+        if (!meta) return;
+        const chip = document.createElement("span");
+        chip.className = "pill-tag pill-tag--cyan";
+        chip.textContent = isEn ? meta.nameEn : meta.nameAr;
+        toolsContainer.appendChild(chip);
+      });
+    }
+  }
+
+  setTxt("ad-perm-label", isEn ? "Permissions" : "الأذونات");
+  const permBadge = document.getElementById("ad-perm-badge");
+  if (permBadge) {
+    permBadge.className = `pill-tag ${permMeta.tagCls}`;
+    permBadge.textContent = isEn ? permMeta.titleEn : permMeta.titleAr;
+  }
+  setTxt("ad-perm-desc", isEn ? permMeta.descEn : permMeta.descAr);
+
+  const permWarn = document.getElementById("ad-perm-warning");
+  if (permWarn) {
+    permWarn.hidden = !permMeta.hasWarn;
+    permWarn.textContent = isEn
+      ? "Warning: Extended permissions enabled for this agent."
+      : "تحذير: هذا الوكيل مضبوط على مستوى أذونات متقدم وموسّع.";
+  }
+
+  setTxt("ad-perf-label", isEn ? "Demo Performance" : "الأداء التجريبي");
+  setTxt("ad-metric-tasks-label", isEn ? "Demo Tasks" : "مهام تجريبية");
+  setTxt("ad-metric-speed-label", isEn ? "Avg Reply" : "متوسط الاستجابة");
+  setTxt("ad-metric-approval-label", isEn ? "Approval Rate" : "الالتزام بالتأكيد");
+  setTxt("ad-metric-tasks-val", String(agent.demoMetrics?.tasks ?? 0));
+  setTxt("ad-metric-speed-val", String(agent.demoMetrics?.speed ?? "—"));
+  setTxt("ad-metric-approval-val", String(agent.demoMetrics?.approval ?? "100%"));
+  setTxt(
+    "ad-demo-note",
+    isEn
+      ? "Note: Performance stats and agent details above are demo previews only — no real phone tasks run yet."
+      : "ملحوظة: أرقام الأداء وتفاصيل الوكيل أعلاه تجريبية للعرض فقط؛ لا ينفّذ الوكيل مهام حقيقية على الهاتف بعد."
+  );
+}
+
+function openAgentDetails(agentId) {
+  if (!appState.agents.some((a) => a.id === agentId)) return;
+  activeAgentDetailsId = agentId;
+  renderAgentDetailsScreen();
+  navigateTo("agent-details");
+  if (typeof syncBottomNavUI === "function") syncBottomNavUI();
+}
+
+/* ---------- قائمة خيارات البطاقة (⋮) ---------- */
+function syncAgentMenuModalUI() {
+  const agent = appState.agents.find((a) => a.id === activeAgentMenuId);
+  if (!agent) return;
+  const isEn = appState.lang === "en";
+  const isPaused = agent.status === "paused";
+
+  const map = {
+    "agent-menu-modal-title": ["خيارات الوكيل", "Agent Options"],
+    "am-label-details": ["عرض التفاصيل", "View Details"],
+    "am-sub-details": ["الاطلاع على التعليمات والأدوات والأداء التجريبي", "Inspect instructions, tools & demo stats"],
+    "am-label-edit": ["تعديل", "Edit"],
+    "am-sub-edit": ["تعديل إعدادات الوكيل عبر الخطوات الخمس", "Edit agent settings across the 5 steps"],
+    "am-label-duplicate": ["نسخ", "Duplicate"],
+    "am-sub-duplicate": ["إنشاء نسخة مطابقة يمكن تخصيصها", "Create a copy you can customize"],
+    "am-label-toggle": [
+      isPaused ? "تفعيل" : "تعطيل",
+      isPaused ? "Enable" : "Disable",
+    ],
+    "am-sub-toggle": ["تغيير حالة الوكيل بين نشط وموقوف", "Switch agent between active and paused"],
+    "am-label-delete": ["حذف", "Delete"],
+    "am-sub-delete": ["إزالة هذا الوكيل من القائمة نهائيًا", "Permanently remove this agent"],
+    "btn-close-agent-menu": ["إغلاق", "Close"],
+  };
+
+  Object.entries(map).forEach(([id, [ar, en]]) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = isEn ? en : ar;
+  });
+
+  const subEl = document.getElementById("agent-menu-modal-subtitle");
+  if (subEl) subEl.textContent = getAgentDisplayName(agent);
+}
+
+function toggleAgentStatus(agentId) {
+  const agent = appState.agents.find((a) => a.id === agentId);
+  if (!agent) return;
+  const isEn = appState.lang === "en";
+  agent.status = agent.status === "paused" ? "active" : "paused";
+  saveAgentsList(appState.agents);
+  syncAgentsScreenUI();
+  if (activeAgentDetailsId === agentId) renderAgentDetailsScreen();
+  showUiOnlyToast(
+    agent.status === "paused"
+      ? isEn ? "Agent paused" : "تم تعطيل الوكيل"
+      : isEn ? "Agent enabled" : "تم تفعيل الوكيل"
+  );
+}
+
+function duplicateAgent(agentId) {
+  const source = appState.agents.find((a) => a.id === agentId);
+  if (!source) return;
+  const isEn = appState.lang === "en";
+  const baseName = getAgentDisplayName(source);
+  const copyObj = {
+    ...source,
+    id: `agent_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+    builtInKey: null,
+    name: isEn ? `${baseName} (Copy)` : `${baseName} (نسخة)`,
+    nameEn: "",
+    desc: getAgentDisplayDesc(source),
+    descEn: "",
+    instructions: getAgentDisplayInstructions(source),
+    instructionsEn: "",
+    tools: source.tools.slice(),
+    demoMetrics: { tasks: 0, speed: "—", approval: "100%" },
+  };
+  appState.agents.unshift(copyObj);
+  saveAgentsList(appState.agents);
+  syncAgentsScreenUI();
+  showUiOnlyToast(isEn ? "Agent duplicated" : "تم نسخ الوكيل بنجاح");
+}
+
+function deleteAgent(agentId) {
+  const isEn = appState.lang === "en";
+  if (appState.agents.length <= 1) {
+    showUiOnlyToast(
+      isEn ? "At least one agent must remain" : "يجب بقاء وكيل واحد على الأقل"
+    );
+    return;
+  }
+
+  appState.agents = appState.agents.filter((a) => a.id !== agentId);
+  if (appState.activeAgentId === agentId) {
+    const nextActive =
+      appState.agents.find((a) => a.status === "active") || appState.agents[0];
+    appState.activeAgentId = nextActive ? nextActive.id : null;
+    saveActiveAgentId(appState.activeAgentId);
+  }
+  saveAgentsList(appState.agents);
+  syncAgentsScreenUI();
+  showUiOnlyToast(isEn ? "Agent deleted" : "تم حذف الوكيل");
+}
+
+/* ---------- ربط الأحداث والمدخلات ---------- */
+const agentsSearchInputEl = document.getElementById("agents-search-input");
+const clearAgentsSearchEl = document.getElementById("btn-clear-agents-search");
+
+if (agentsSearchInputEl) {
+  agentsSearchInputEl.addEventListener("input", () => {
+    agentsSearchQuery = agentsSearchInputEl.value;
+    if (clearAgentsSearchEl) clearAgentsSearchEl.hidden = !agentsSearchQuery.length;
+    renderAgentsCards();
+  });
+}
+
+if (clearAgentsSearchEl) {
+  clearAgentsSearchEl.addEventListener("click", () => {
+    agentsSearchQuery = "";
+    if (agentsSearchInputEl) {
+      agentsSearchInputEl.value = "";
+      agentsSearchInputEl.focus();
+    }
+    clearAgentsSearchEl.hidden = true;
+    renderAgentsCards();
+  });
+}
+
+const wizNameInputEl = document.getElementById("wiz-name-input");
+const wizDescInputEl = document.getElementById("wiz-desc-input");
+const wizInstInputEl = document.getElementById("wiz-instructions-input");
+
+if (wizNameInputEl) {
+  wizNameInputEl.addEventListener("input", () => {
+    agentWizardState.draft.name = wizNameInputEl.value;
+    if (agentWizardState.errorCode === "missing-name" && wizNameInputEl.value.trim()) {
+      agentWizardState.errorCode = null;
+      const fb = document.getElementById("wiz-feedback");
+      if (fb) fb.hidden = true;
+    }
+  });
+}
+
+if (wizDescInputEl) {
+  wizDescInputEl.addEventListener("input", () => {
+    agentWizardState.draft.desc = wizDescInputEl.value;
+  });
+}
+
+if (wizInstInputEl) {
+  wizInstInputEl.addEventListener("input", () => {
+    agentWizardState.draft.instructions = wizInstInputEl.value;
+  });
+}
+
+document.addEventListener("click", (e) => {
+  // فلاتر شاشة الوكلاء
+  const filterBtn = e.target.closest("[data-agents-filter]");
+  if (filterBtn) {
+    agentsFilterStatus = filterBtn.dataset.agentsFilter;
+    syncAgentsScreenUI();
+    return;
+  }
+
+  // فتح معالج إنشاء وكيل جديد
+  if (e.target.closest('[data-action="open-agent-wizard"]')) {
+    openAgentWizard();
+    return;
+  }
+
+  // استخدام قالب جاهز
+  const tplBtn = e.target.closest("[data-use-agent-template]");
+  if (tplBtn) {
+    openAgentWizard({ templateId: tplBtn.dataset.useAgentTemplate });
+    return;
+  }
+
+  // تشغيل وكيل وفتح المحادثة
+  const runBtn = e.target.closest("[data-run-agent]");
+  if (runBtn) {
+    runAgentInChat(runBtn.dataset.runAgent);
+    return;
+  }
+
+  // فتح تفاصيل الوكيل
+  const detailsBtn = e.target.closest("[data-open-agent-details]");
+  if (detailsBtn) {
+    openAgentDetails(detailsBtn.dataset.openAgentDetails);
+    return;
+  }
+
+  // فتح قائمة خيارات البطاقة (⋮)
+  const menuBtn = e.target.closest("[data-open-agent-menu]");
+  if (menuBtn) {
+    activeAgentMenuId = menuBtn.dataset.openAgentMenu;
+    syncAgentMenuModalUI();
+    openOverlay("modal-agent-card-menu");
+    return;
+  }
+
+  // تنفيذ خيار من قائمة ⋮
+  const menuActBtn = e.target.closest("[data-agent-menu-action]");
+  if (menuActBtn && activeAgentMenuId) {
+    const act = menuActBtn.dataset.agentMenuAction;
+    const targetId = activeAgentMenuId;
+    closeOverlay("modal-agent-card-menu");
+    activeAgentMenuId = null;
+
+    if (act === "details") openAgentDetails(targetId);
+    else if (act === "edit") openAgentWizard({ editAgentId: targetId });
+    else if (act === "duplicate") duplicateAgent(targetId);
+    else if (act === "toggle") toggleAgentStatus(targetId);
+    else if (act === "delete") deleteAgent(targetId);
+    return;
+  }
+
+  // أزرار شاشة تفاصيل الوكيل
+  if (e.target.closest('[data-action="agent-details-run"]') && activeAgentDetailsId) {
+    runAgentInChat(activeAgentDetailsId);
+    return;
+  }
+  if (e.target.closest('[data-action="agent-details-edit"]') && activeAgentDetailsId) {
+    openAgentWizard({ editAgentId: activeAgentDetailsId });
+    return;
+  }
+  if (e.target.closest('[data-action="agent-details-toggle"]') && activeAgentDetailsId) {
+    toggleAgentStatus(activeAgentDetailsId);
+    return;
+  }
+
+  // أزرار معالج إنشاء الوكيل (5 خطوات)
+  if (e.target.closest('[data-action="close-agent-wizard"]')) {
+    navigateTo("agents");
+    if (typeof syncBottomNavUI === "function") syncBottomNavUI();
+    return;
+  }
+  if (e.target.closest('[data-action="wizard-prev"]')) {
+    if (agentWizardState.step > 1) {
+      agentWizardState.step -= 1;
+      agentWizardState.errorCode = null;
+      renderAgentWizardUI();
+    }
+    return;
+  }
+  if (e.target.closest('[data-action="wizard-next"]')) {
+    if (agentWizardState.step === 1 && !(agentWizardState.draft.name || "").trim()) {
+      agentWizardState.errorCode = "missing-name";
+      renderAgentWizardUI();
+      if (wizNameInputEl) wizNameInputEl.focus();
+      return;
+    }
+    if (agentWizardState.step < 5) {
+      agentWizardState.step += 1;
+      agentWizardState.errorCode = null;
+      renderAgentWizardUI();
+    }
+    return;
+  }
+  if (e.target.closest('[data-action="wizard-save"]')) {
+    commitAgentWizard(false);
+    return;
+  }
+  if (e.target.closest('[data-action="wizard-save-run"]')) {
+    commitAgentWizard(true);
+    return;
+  }
+
+  const toneBtn = e.target.closest("[data-wiz-tone]");
+  if (toneBtn) {
+    agentWizardState.draft.tone = toneBtn.dataset.wizTone;
+    renderAgentWizardUI();
+    return;
+  }
+
+  const wizModelBtn = e.target.closest("[data-wiz-model]");
+  if (wizModelBtn) {
+    agentWizardState.draft.modelId = wizModelBtn.dataset.wizModel;
+    renderAgentWizardUI();
+    return;
+  }
+
+  const wizToolBtn = e.target.closest("[data-wiz-tool]");
+  if (wizToolBtn) {
+    const tid = wizToolBtn.dataset.wizTool;
+    const exists = agentWizardState.draft.tools.includes(tid);
+    agentWizardState.draft.tools = exists
+      ? agentWizardState.draft.tools.filter((id) => id !== tid)
+      : [...agentWizardState.draft.tools, tid];
+    renderAgentWizardUI();
+    return;
+  }
+
+  const wizPermBtn = e.target.closest("[data-wiz-perm]");
+  if (wizPermBtn) {
+    agentWizardState.draft.permLevel = wizPermBtn.dataset.wizPerm;
+    renderAgentWizardUI();
+    return;
+  }
+
+  // مزامنة الترجمة عند تبديل اللغة
+  if (e.target.closest('#btn-toggle-lang, [data-action="toggle-lang"]')) {
+    syncAgentsScreenUI();
+    renderAgentWizardUI();
+    if (activeAgentDetailsId) renderAgentDetailsScreen();
+    if (activeAgentMenuId) syncAgentMenuModalUI();
+  }
+});
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    closeOverlay("modal-agent-card-menu");
+  }
+});
+
+// الحفاظ على اسم الوكيل النشط في سطر المحادثة حتى عند تحديث النموذج أو اللغة
+const chatAgentNameEl = document.getElementById("chat-agent-name");
+if (chatAgentNameEl) {
+  const agentNameGuardObserver = new MutationObserver(() => {
+    if (isSyncingChatAgentName) return;
+    syncActiveAgentInChatStrip();
+  });
+  agentNameGuardObserver.observe(chatAgentNameEl, {
+    childList: true,
+    characterData: true,
+    subtree: true,
+  });
+}
+
+syncAgentsScreenUI();

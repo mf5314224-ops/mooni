@@ -1,0 +1,2 @@
+-keep class com.mooni.app.MooniNativeBridge { *; }
+-keepattributes *JavascriptInterface*

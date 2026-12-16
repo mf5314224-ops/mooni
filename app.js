@@ -7205,3 +7205,1388 @@ if (chatAgentNameEl) {
 }
 
 syncAgentsScreenUI();
+
+/* =========================================================
+   الخطوة 5: مركز المهام (4 تبويبات) + الجدولة + تفاصيل المهمة + بطاقات المحادثة
+   ========================================================= */
+const TASKS_HUB_STORAGE_KEY = "mooni_tasks_hub_v5";
+
+function getFormattedNowClock(isEn) {
+  try {
+    return new Date().toLocaleTimeString(isEn ? "en-US" : "ar-EG", {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  } catch (_) {
+    return "10:30";
+  }
+}
+
+function getDefaultHubTasks() {
+  return [
+    {
+      id: "ht_apr_1",
+      category: "approval",
+      outcome: null,
+      paused: false,
+      progress: 0,
+      titleAr: "تحديث ملف إعدادات المهام",
+      titleEn: "Update task configuration file",
+      actionDescAr: "تعديل قيمة سياسة التأكيد وتفعيل الملخص التلقائي داخل tasks-config.json.",
+      actionDescEn: "Modify confirmation policy and enable auto-summary inside tasks-config.json.",
+      agentNameAr: "المساعد الرئيسي",
+      agentNameEn: "Main Assistant",
+      modelAr: "نموذج برو 2.5",
+      modelEn: "Pro 2.5",
+      deviceAr: "هذا الهاتف",
+      deviceEn: "This phone",
+      startedAt: "10:18",
+      endedAt: "",
+      demoCostAr: "$0.004 (تجريبي)",
+      demoCostEn: "$0.004 (demo)",
+      steps: [
+        { ar: "قراءة النسخة الحالية من tasks-config.json", en: "Read current tasks-config.json", done: true },
+        { ar: "مراجعة الفروقات المقترحة مع المستخدم", en: "Review proposed diff with user", done: false },
+        { ar: "كتابة التحديث وحفظ نسخة احتياطية", en: "Write update & save backup", done: false },
+        { ar: "التحقق من سلامة صيغة JSON", en: "Validate JSON syntax", done: false },
+      ],
+      outputs: [
+        { name: "tasks-config.json", sizeAr: "614 بايت", sizeEn: "614 B" },
+        { name: "config-diff.txt", sizeAr: "1.1 كيلوبايت", sizeEn: "1.1 KB" },
+      ],
+      errors: [],
+      linkedPromptAr: "عايز أحدث ملف إعدادات المهام tasks-config.json مع مراجعة الفروقات قبل الحفظ.",
+      linkedPromptEn: "Update tasks-config.json and review the diff before saving.",
+      linkedReplyAr: "جهّزت التعديل المقترح لملف tasks-config.json وأوقفت التنفيذ لحين موافقتك على التغيير.\n\n(ملحوظة: مهمة ورد تجريبيان للعرض فقط.)",
+      linkedReplyEn: "Prepared the proposed edit for tasks-config.json and paused until you approve.\n\n(Note: Demo task & reply for preview only.)",
+    },
+    {
+      id: "ht_apr_2",
+      category: "approval",
+      outcome: null,
+      paused: false,
+      progress: 0,
+      titleAr: "تجهيز مسودة رد على 3 إشعارات",
+      titleEn: "Draft replies for 3 notifications",
+      actionDescAr: "قراءة ملخص التنبيهات الواردة وتجهيز مسودات ردود مختصرة دون إرسال تلقائي.",
+      actionDescEn: "Read incoming alerts summary and prepare short reply drafts without auto-sending.",
+      agentNameAr: "باحث سريع",
+      agentNameEn: "Quick Researcher",
+      modelAr: "نموذج فلاش 2.5",
+      modelEn: "Flash 2.5",
+      deviceAr: "هذا الهاتف",
+      deviceEn: "This phone",
+      startedAt: "10:24",
+      endedAt: "",
+      demoCostAr: "$0.002 (تجريبي)",
+      demoCostEn: "$0.002 (demo)",
+      steps: [
+        { ar: "فحص قائمة التنبيهات غير المقروءة", en: "Inspect unread notifications", done: true },
+        { ar: "طلب موافقة الوصول لتلخيص الرسائل", en: "Request approval to summarize messages", done: false },
+        { ar: "توليد 3 مسودات ردود قصيرة", en: "Generate 3 short reply drafts", done: false },
+      ],
+      outputs: [
+        { name: "reply-drafts.md", sizeAr: "1.8 كيلوبايت", sizeEn: "1.8 KB" },
+      ],
+      errors: [],
+      linkedPromptAr: "لخّص آخر 3 إشعارات وجهّز مسودات ردود مختصرة.",
+      linkedPromptEn: "Summarize my last 3 notifications and draft short replies.",
+      linkedReplyAr: "تم رصد 3 إشعارات جاهزة للتلخيص وبانتظار موافقتك للمتابعة.\n\n(ملحوظة: مهمة تجريبية للعرض فقط.)",
+      linkedReplyEn: "Found 3 alerts ready to summarize and awaiting your approval.\n\n(Note: Demo task for preview only.)",
+    },
+    {
+      id: "ht_run_1",
+      category: "running",
+      outcome: null,
+      paused: false,
+      progress: 50,
+      titleAr: "فحص وتنظيم ملفات مساحة العمل",
+      titleEn: "Scan & organize workspace files",
+      actionDescAr: "تحليل بنية الملفات الحالية وإنشاء تقرير ملخص بالتعديلات.",
+      actionDescEn: "Analyze current workspace structure and build a summary report.",
+      agentNameAr: "المساعد الرئيسي",
+      agentNameEn: "Main Assistant",
+      modelAr: "نموذج برو 2.5",
+      modelEn: "Pro 2.5",
+      deviceAr: "هذا الهاتف",
+      deviceEn: "This phone",
+      startedAt: "10:20",
+      endedAt: "",
+      demoCostAr: "$0.005 (تجريبي)",
+      demoCostEn: "$0.005 (demo)",
+      steps: [
+        { ar: "قراءة قائمة الملفات في ~/workspace", en: "List files in ~/workspace", done: true },
+        { ar: "فحص التكرارات والحجم", en: "Check duplicates and sizes", done: true },
+        { ar: "إنشاء تقرير summary-report.md", en: "Generate summary-report.md", done: false },
+        { ar: "التحقق النهائي وحفظ النتائج", en: "Final verification & save", done: false },
+      ],
+      outputs: [
+        { name: "summary-report.md", sizeAr: "2.8 كيلوبايت", sizeEn: "2.8 KB" },
+        { name: "daily-plan.md", sizeAr: "4.2 كيلوبايت", sizeEn: "4.2 KB" },
+      ],
+      errors: [],
+      linkedPromptAr: "افحص ملفات مساحة العمل وأنشئ تقرير ملخص مرتب.",
+      linkedPromptEn: "Inspect workspace files and generate an organized summary report.",
+      linkedReplyAr: "جارٍ فحص الملفات وتجهيز التقرير التجريبي خطوة بخطوة.\n\n(ملحوظة: تقدم تجريبي للعرض فقط.)",
+      linkedReplyEn: "Scanning files and preparing the demo report step by step.\n\n(Note: Demo progress for preview only.)",
+    },
+    {
+      id: "ht_sch_1",
+      category: "scheduled",
+      outcome: null,
+      paused: false,
+      progress: 0,
+      titleAr: "ملخص أولويات الصباح اليومي",
+      titleEn: "Daily morning priorities digest",
+      actionDescAr: "تجميع أهم المهام والمواعيد في قائمة مختصرة كل صباح.",
+      actionDescEn: "Compile top tasks and events into a short list every morning.",
+      agentNameAr: "منظّم المهام",
+      agentNameEn: "Task Organizer",
+      modelAr: "نموذج محلي 1.7B",
+      modelEn: "Local 1.7B",
+      deviceAr: "هذا الهاتف",
+      deviceEn: "This phone",
+      scheduleTime: "08:30",
+      scheduleRepeat: "daily",
+      startedAt: "08:30",
+      endedAt: "",
+      demoCostAr: "مجاني • محلي (تجريبي)",
+      demoCostEn: "Free • Local (demo)",
+      steps: [
+        { ar: "قراءة المهام المفتوحة", en: "Read open tasks", done: false },
+        { ar: "ترتيب الأولويات في ملخص واحد", en: "Sort priorities into one brief", done: false },
+      ],
+      outputs: [{ name: "morning-brief.md", sizeAr: "1.4 كيلوبايت", sizeEn: "1.4 KB" }],
+      errors: [],
+      linkedPromptAr: "جهّز لي ملخص أولويات الصباح يوميًا الساعة 08:30.",
+      linkedPromptEn: "Prepare my daily morning priority brief at 08:30.",
+      linkedReplyAr: "تم حفظ الجدولة التجريبية بنجاح.\n\n(ملحوظة: جدولة تجريبية لا تنفذ تلقائيًا بعد.)",
+      linkedReplyEn: "Demo schedule saved successfully.\n\n(Note: Demo schedule only — no automatic execution yet.)",
+    },
+    {
+      id: "ht_sch_2",
+      category: "scheduled",
+      outcome: null,
+      paused: false,
+      progress: 0,
+      titleAr: "مراجعة أسبوعية لحالة الأذونات",
+      titleEn: "Weekly permissions health check",
+      actionDescAr: "التأكد من تفعيل سياسة التأكيد ومراجعة الأذونات الممنوحة.",
+      actionDescEn: "Verify confirmation policies and review granted permissions.",
+      agentNameAr: "المساعد الرئيسي",
+      agentNameEn: "Main Assistant",
+      modelAr: "نموذج فلاش 2.5",
+      modelEn: "Flash 2.5",
+      deviceAr: "هذا الهاتف",
+      deviceEn: "This phone",
+      scheduleTime: "18:00",
+      scheduleRepeat: "weekly",
+      startedAt: "18:00",
+      endedAt: "",
+      demoCostAr: "$0.001 (تجريبي)",
+      demoCostEn: "$0.001 (demo)",
+      steps: [
+        { ar: "مراجعة قائمة الأذونات الخمسة", en: "Review the 5 permissions", done: false },
+        { ar: "إنشاء تقرير حالة الأمان", en: "Create safety status report", done: false },
+      ],
+      outputs: [{ name: "safety-check.txt", sizeAr: "920 بايت", sizeEn: "920 B" }],
+      errors: [],
+      linkedPromptAr: "اعمل فحص أسبوعي لحالة الأذونات وسياسة الأمان.",
+      linkedPromptEn: "Run a weekly permissions and safety policy check.",
+      linkedReplyAr: "تمت جدولة الفحص الأسبوعي تجريبيًا.\n\n(ملحوظة: واجهة تجريبية فقط.)",
+      linkedReplyEn: "Weekly check scheduled in demo mode.\n\n(Note: Demo UI only.)",
+    },
+    {
+      id: "ht_fin_1",
+      category: "finished",
+      outcome: "completed",
+      paused: false,
+      progress: 100,
+      titleAr: "مقارنة النماذج المحلية والسحابية",
+      titleEn: "Compare local & cloud models",
+      actionDescAr: "إعداد جدول مقارنة بين استهلاك البيانات والسرعة للنماذج المتاحة.",
+      actionDescEn: "Build a comparison of data usage and speed across available models.",
+      agentNameAr: "باحث سريع",
+      agentNameEn: "Quick Researcher",
+      modelAr: "نموذج فلاش 2.5",
+      modelEn: "Flash 2.5",
+      deviceAr: "هذا الهاتف",
+      deviceEn: "This phone",
+      startedAt: "09:10",
+      endedAt: "09:11",
+      demoCostAr: "$0.003 (تجريبي)",
+      demoCostEn: "$0.003 (demo)",
+      steps: [
+        { ar: "جمع بيانات النماذج الأربعة", en: "Gather specs for 4 models", done: true },
+        { ar: "مقارنة الاستهلاك والسرعة", en: "Compare data usage & speed", done: true },
+        { ar: "حفظ جدول المقارنة", en: "Save comparison table", done: true },
+      ],
+      outputs: [{ name: "models-comparison.md", sizeAr: "3.1 كيلوبايت", sizeEn: "3.1 KB" }],
+      errors: [],
+      linkedPromptAr: "قارن لي بين النماذج المحلية والسحابية من ناحية السرعة وتوفير البيانات.",
+      linkedPromptEn: "Compare local vs cloud models in speed and data savings.",
+      linkedReplyAr: "اكتملت المقارنة: النماذج المحلية توفر البيانات والخصوصية، والسحابية أقوى للمهام المعقدة.\n\n(ملحوظة: مهمة تجريبية مكتملة.)",
+      linkedReplyEn: "Comparison done: Local models save data & privacy; cloud models handle complex reasoning.\n\n(Note: Completed demo task.)",
+    },
+    {
+      id: "ht_fin_2",
+      category: "finished",
+      outcome: "rejected",
+      paused: false,
+      progress: 25,
+      titleAr: "تنظيف الملفات المؤقتة تلقائيًا",
+      titleEn: "Auto-clean temporary files",
+      actionDescAr: "حذف ملفات مؤقتة قديمة داخل مجلد التجارب — تم رفض الإجراء من المستخدم.",
+      actionDescEn: "Delete old temp files in scratch folder — rejected by user.",
+      agentNameAr: "منظّم المهام",
+      agentNameEn: "Task Organizer",
+      modelAr: "نموذج محلي 0.6B",
+      modelEn: "Local 0.6B",
+      deviceAr: "هذا الهاتف",
+      deviceEn: "This phone",
+      startedAt: "08:45",
+      endedAt: "08:46",
+      demoCostAr: "مجاني • محلي (تجريبي)",
+      demoCostEn: "Free • Local (demo)",
+      steps: [
+        { ar: "حصر الملفات المؤقتة", en: "Scan temporary files", done: true },
+        { ar: "طلب موافقة الحذف", en: "Request deletion approval", done: false, failed: true },
+      ],
+      outputs: [],
+      errors: [
+        {
+          ar: "تم رفض الإجراء من المستخدم قبل خطوة الحذف.",
+          en: "Action was rejected by the user before the delete step.",
+        },
+      ],
+      linkedPromptAr: "افحص الملفات المؤقتة قبل أي حذف.",
+      linkedPromptEn: "Scan temp files before any deletion.",
+      linkedReplyAr: "تم إيقاف التنظيف بناءً على رفضك ولم يتم حذف أي ملف.\n\n(ملحوظة: عرض تجريبي.)",
+      linkedReplyEn: "Cleanup stopped after your rejection; no files were deleted.\n\n(Note: Demo preview.)",
+    },
+  ];
+}
+
+function readSavedHubTasks() {
+  try {
+    const raw = localStorage.getItem(TASKS_HUB_STORAGE_KEY);
+    if (!raw) return getDefaultHubTasks();
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed) || parsed.length === 0) return getDefaultHubTasks();
+    return parsed;
+  } catch (_) {
+    return getDefaultHubTasks();
+  }
+}
+
+function saveHubTasks(list) {
+  try {
+    localStorage.setItem(TASKS_HUB_STORAGE_KEY, JSON.stringify(list));
+  } catch (_) {}
+}
+
+appState.hubTasks = readSavedHubTasks();
+let activeHubTasksTab = "approval"; // approval | running | scheduled | finished
+let activeHubTaskDetailsId = null;
+let draftScheduleRepeat = "daily";
+
+function getHubTaskText(task, fieldBase) {
+  const isEn = appState.lang === "en";
+  if (isEn && task[`${fieldBase}En`]) return task[`${fieldBase}En`];
+  return task[`${fieldBase}Ar`] || task[`${fieldBase}En`] || "";
+}
+
+function getRepeatLabel(repeatCode, isEn) {
+  const map = {
+    daily: isEn ? "Daily" : "يومي",
+    weekly: isEn ? "Weekly" : "أسبوعي",
+    once: isEn ? "Once" : "مرة واحدة",
+  };
+  return map[repeatCode] || map.daily;
+}
+
+function getCurrentRunningStepText(task, isEn) {
+  const steps = Array.isArray(task.steps) ? task.steps : [];
+  const nextStep = steps.find((s) => !s.done);
+  if (!nextStep) return isEn ? "Wrapping up final step..." : "جارٍ إنهاء الخطوة الأخيرة...";
+  return isEn ? nextStep.en || nextStep.ar : nextStep.ar || nextStep.en;
+}
+
+function renderTasksHubUI() {
+  const isEn = appState.lang === "en";
+  const listEl = document.getElementById("tasks-hub-list");
+  const emptyEl = document.getElementById("tasks-hub-empty");
+  if (!listEl) return;
+
+  const counts = {
+    approval: appState.hubTasks.filter((t) => t.category === "approval").length,
+    running: appState.hubTasks.filter((t) => t.category === "running").length,
+    scheduled: appState.hubTasks.filter((t) => t.category === "scheduled").length,
+    finished: appState.hubTasks.filter((t) => t.category === "finished").length,
+  };
+
+  const tabLabels = {
+    approval: isEn ? "Needs Approval" : "تحتاج موافقة",
+    running: isEn ? "Running" : "جارية",
+    scheduled: isEn ? "Scheduled" : "مجدولة",
+    finished: isEn ? "Finished" : "منتهية",
+  };
+
+  document.querySelectorAll("[data-tasks-tab]").forEach((btn) => {
+    const tab = btn.dataset.tasksTab;
+    const isActive = tab === activeHubTasksTab;
+    btn.classList.toggle("is-active", isActive);
+    btn.setAttribute("aria-selected", String(isActive));
+    const lbl = btn.querySelector("[data-tab-label]");
+    if (lbl && tabLabels[tab]) lbl.textContent = tabLabels[tab];
+  });
+
+  ["approval", "running", "scheduled", "finished"].forEach((k) => {
+    const el = document.getElementById(`tasks-count-${k}`);
+    if (el) el.textContent = String(counts[k]);
+  });
+
+  const schedBar = document.getElementById("tasks-scheduled-bar");
+  const schedHint = document.getElementById("tasks-scheduled-hint");
+  const openSchedBtn = document.getElementById("btn-open-schedule-task");
+  const demoNote = document.getElementById("tasks-hub-demo-note");
+  const legacySummary = document.getElementById("task-legacy-summary");
+
+  if (schedBar) schedBar.hidden = activeHubTasksTab !== "scheduled";
+  if (schedHint) {
+    schedHint.textContent = isEn
+      ? "Scheduled tasks saved locally"
+      : "المهام المجدولة المحفوظة محليًا";
+  }
+  if (openSchedBtn) {
+    openSchedBtn.textContent = isEn ? "+ Schedule Task" : "+ مهمة مجدولة";
+  }
+  if (demoNote) {
+    demoNote.textContent = isEn
+      ? "Note: These are demo tasks, approvals, and schedules saved in this browser only — no real phone tasks execute yet."
+      : "ملحوظة: هذه مهام وموافقات وجدولة تجريبية للعرض فقط؛ تُحفظ في هذا المتصفح ولا يتم تنفيذ أي مهام حقيقية على الهاتف بعد.";
+  }
+  if (legacySummary) {
+    legacySummary.textContent = isEn
+      ? "Quick Interactive Walkthrough (Step-by-Step Demo)"
+      : "معاينة المهمة التفاعلية السريعة (خطوة بخطوة)";
+  }
+
+  const visibleTasks = appState.hubTasks.filter((t) => t.category === activeHubTasksTab);
+  listEl.innerHTML = "";
+
+  visibleTasks.forEach((task) => {
+    const card = document.createElement("article");
+    card.className = `hub-task-card glass-surface${task.category === "approval" ? " hub-task-card--approval" : ""}`;
+
+    const top = document.createElement("div");
+    top.className = "hub-task-card__top";
+
+    const title = document.createElement("h3");
+    title.className = "hub-task-card__title";
+    title.textContent = getHubTaskText(task, "title");
+
+    const badge = document.createElement("span");
+    if (task.category === "approval") {
+      badge.className = "pill-tag pill-tag--amber";
+      badge.textContent = isEn ? "Awaiting Approval" : "بانتظار الموافقة";
+    } else if (task.category === "running") {
+      badge.className = task.paused ? "pill-tag pill-tag--amber" : "pill-tag pill-tag--blue";
+      badge.textContent = task.paused
+        ? isEn ? `Paused • ${task.progress}%` : `متوقفة • ${task.progress}%`
+        : isEn ? `Running • ${task.progress}%` : `جارية • ${task.progress}%`;
+    } else if (task.category === "scheduled") {
+      badge.className = "pill-tag pill-tag--cyan";
+      badge.textContent = `${task.scheduleTime || "09:00"} • ${getRepeatLabel(task.scheduleRepeat, isEn)}`;
+    } else {
+      if (task.outcome === "rejected") {
+        badge.className = "pill-tag pill-tag--amber";
+        badge.textContent = isEn ? "Rejected" : "مرفوضة";
+      } else if (task.outcome === "cancelled") {
+        badge.className = "pill-tag";
+        badge.textContent = isEn ? "Cancelled" : "ملغاة";
+      } else {
+        badge.className = "pill-tag pill-tag--green";
+        badge.textContent = isEn ? "Completed" : "مكتملة";
+      }
+    }
+
+    top.append(title, badge);
+
+    const desc = document.createElement("p");
+    desc.className = "hub-task-card__desc";
+    desc.textContent = getHubTaskText(task, "actionDesc");
+
+    const meta = document.createElement("div");
+    meta.className = "hub-task-card__meta";
+
+    const agentPill = document.createElement("span");
+    agentPill.className = "pill-tag";
+    agentPill.textContent = isEn
+      ? `Agent: ${getHubTaskText(task, "agentName")}`
+      : `الوكيل: ${getHubTaskText(task, "agentName")}`;
+
+    const devPill = document.createElement("span");
+    devPill.className = "pill-tag";
+    devPill.textContent = isEn
+      ? `Device: ${getHubTaskText(task, "device")}`
+      : `الجهاز: ${getHubTaskText(task, "device")}`;
+
+    meta.append(agentPill, devPill);
+    card.append(top, desc, meta);
+
+    if (task.category === "running") {
+      const stepTxt = document.createElement("div");
+      stepTxt.className = "hub-task-card__step";
+      stepTxt.textContent = isEn
+        ? `Current step: ${getCurrentRunningStepText(task, true)}`
+        : `الخطوة الحالية: ${getCurrentRunningStepText(task, false)}`;
+
+      const bar = document.createElement("div");
+      bar.className = "progress-bar";
+      bar.setAttribute("role", "progressbar");
+      bar.setAttribute("aria-valuenow", String(task.progress));
+      bar.setAttribute("aria-valuemin", "0");
+      bar.setAttribute("aria-valuemax", "100");
+      const fill = document.createElement("span");
+      fill.className = "progress-bar__fill";
+      fill.style.width = `${task.progress}%`;
+      bar.appendChild(fill);
+
+      card.append(stepTxt, bar);
+    }
+
+    const actions = document.createElement("div");
+    actions.className = "hub-task-card__actions";
+
+    if (task.category === "approval") {
+      const allowBtn = document.createElement("button");
+      allowBtn.type = "button";
+      allowBtn.className = "primary-btn primary-btn--xs";
+      allowBtn.dataset.hubTaskAllow = task.id;
+      allowBtn.textContent = isEn ? "Allow" : "سماح";
+
+      const rejectBtn = document.createElement("button");
+      rejectBtn.type = "button";
+      rejectBtn.className = "soft-btn soft-btn--danger";
+      rejectBtn.dataset.hubTaskReject = task.id;
+      rejectBtn.textContent = isEn ? "Reject" : "رفض";
+
+      const detBtn = document.createElement("button");
+      detBtn.type = "button";
+      detBtn.className = "soft-btn";
+      detBtn.dataset.hubTaskDetails = task.id;
+      detBtn.textContent = isEn ? "Details" : "التفاصيل";
+
+      actions.append(allowBtn, rejectBtn, detBtn);
+    } else if (task.category === "running") {
+      const pauseBtn = document.createElement("button");
+      pauseBtn.type = "button";
+      pauseBtn.className = task.paused ? "primary-btn primary-btn--xs" : "soft-btn";
+      pauseBtn.dataset.hubTaskPause = task.id;
+      pauseBtn.textContent = task.paused
+        ? isEn ? "Resume" : "استئناف"
+        : isEn ? "Pause" : "إيقاف مؤقت";
+
+      const cancelBtn = document.createElement("button");
+      cancelBtn.type = "button";
+      cancelBtn.className = "soft-btn soft-btn--danger";
+      cancelBtn.dataset.hubTaskCancel = task.id;
+      cancelBtn.textContent = isEn ? "Cancel" : "إلغاء";
+
+      const detBtn = document.createElement("button");
+      detBtn.type = "button";
+      detBtn.className = "soft-btn";
+      detBtn.dataset.hubTaskDetails = task.id;
+      detBtn.textContent = isEn ? "Details" : "التفاصيل";
+
+      actions.append(pauseBtn, cancelBtn, detBtn);
+    } else if (task.category === "scheduled") {
+      const detBtn = document.createElement("button");
+      detBtn.type = "button";
+      detBtn.className = "soft-btn";
+      detBtn.dataset.hubTaskDetails = task.id;
+      detBtn.textContent = isEn ? "Details" : "التفاصيل";
+
+      const delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.className = "soft-btn soft-btn--danger";
+      delBtn.dataset.hubTaskDelete = task.id;
+      delBtn.textContent = isEn ? "Delete" : "حذف";
+
+      actions.append(detBtn, delBtn);
+    } else {
+      const detBtn = document.createElement("button");
+      detBtn.type = "button";
+      detBtn.className = "primary-btn primary-btn--xs";
+      detBtn.dataset.hubTaskDetails = task.id;
+      detBtn.textContent = isEn ? "View Details" : "عرض التفاصيل";
+
+      actions.append(detBtn);
+    }
+
+    card.appendChild(actions);
+    listEl.appendChild(card);
+  });
+
+  if (emptyEl) {
+    emptyEl.hidden = visibleTasks.length > 0;
+    emptyEl.textContent = isEn
+      ? "No tasks in this tab right now."
+      : "لا توجد مهام في هذا القسم حاليًا.";
+  }
+}
+
+/* ---------- التقدم التجريبي التلقائي للمهام الجارية ---------- */
+setInterval(() => {
+  let changed = false;
+  let completedTitle = null;
+  const isEn = appState.lang === "en";
+
+  appState.hubTasks.forEach((task) => {
+    if (task.category !== "running" || task.paused) return;
+
+    task.progress = Math.min(100, (Number(task.progress) || 0) + 15);
+    const steps = Array.isArray(task.steps) ? task.steps : [];
+    const doneTarget = Math.min(
+      steps.length,
+      Math.floor((task.progress / 100) * steps.length)
+    );
+    steps.forEach((s, idx) => {
+      if (idx < doneTarget) s.done = true;
+    });
+
+    if (task.progress >= 100) {
+      steps.forEach((s) => { s.done = true; });
+      task.category = "finished";
+      task.outcome = "completed";
+      task.paused = false;
+      task.endedAt = getFormattedNowClock(isEn);
+      completedTitle = getHubTaskText(task, "title");
+    }
+    changed = true;
+  });
+
+  if (changed) {
+    saveHubTasks(appState.hubTasks);
+    renderTasksHubUI();
+    if (activeHubTaskDetailsId) renderHubTaskDetailsScreen();
+    if (completedTitle) {
+      showUiOnlyToast(
+        isEn
+          ? `Demo task finished: ${completedTitle}`
+          : `اكتملت المهمة التجريبية: ${completedTitle}`
+      );
+    }
+  }
+}, 2000);
+
+/* ---------- شاشة تفاصيل المهمة + فتح المحادثة + تصدير .txt ---------- */
+function renderHubTaskDetailsScreen() {
+  const task = appState.hubTasks.find((t) => t.id === activeHubTaskDetailsId);
+  if (!task) return;
+
+  const isEn = appState.lang === "en";
+  const setTxt = (id, val) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = val;
+  };
+
+  setTxt("htd-top-title", isEn ? "Task Details" : "تفاصيل المهمة");
+  setTxt("btn-htd-export-top", isEn ? "Export" : "تصدير");
+  setTxt("htd-title", getHubTaskText(task, "title"));
+  setTxt("htd-desc", getHubTaskText(task, "actionDesc"));
+  setTxt("btn-htd-open-chat", isEn ? "Open Linked Chat" : "فتح المحادثة المرتبطة");
+  setTxt("btn-htd-export", isEn ? "Export Results (.txt)" : "تصدير النتائج (.txt)");
+  setTxt("htd-meta-label", isEn ? "Execution Info" : "معلومات التشغيل");
+  setTxt("htd-steps-label", isEn ? "Completed & Remaining Steps" : "الخطوات المنتهية والمتبقية");
+  setTxt("htd-outputs-label", isEn ? "Output Files" : "ملفات الإخراج");
+  setTxt("htd-errors-label", isEn ? "Error Log" : "سجل الأخطاء");
+  setTxt(
+    "htd-demo-note",
+    isEn
+      ? "Note: All task details, output files, and costs above are demo previews only — no real phone tasks execute yet."
+      : "ملحوظة: جميع تفاصيل المهمة وملفات الإخراج والتكلفة أعلاه تجريبية للعرض فقط؛ لا يتم تنفيذ أي مهام حقيقية على الهاتف بعد."
+  );
+
+  const statusBadge = document.getElementById("htd-status-badge");
+  const progBadge = document.getElementById("htd-progress-badge");
+  if (statusBadge) {
+    if (task.category === "approval") {
+      statusBadge.className = "pill-tag pill-tag--amber";
+      statusBadge.textContent = isEn ? "Needs Approval" : "تحتاج موافقة";
+    } else if (task.category === "running") {
+      statusBadge.className = task.paused ? "pill-tag pill-tag--amber" : "pill-tag pill-tag--blue";
+      statusBadge.textContent = task.paused
+        ? isEn ? "Paused" : "متوقفة مؤقتًا"
+        : isEn ? "Running" : "جارية";
+    } else if (task.category === "scheduled") {
+      statusBadge.className = "pill-tag pill-tag--cyan";
+      statusBadge.textContent = isEn ? "Scheduled" : "مجدولة";
+    } else if (task.outcome === "rejected") {
+      statusBadge.className = "pill-tag pill-tag--amber";
+      statusBadge.textContent = isEn ? "Rejected" : "مرفوضة";
+    } else if (task.outcome === "cancelled") {
+      statusBadge.className = "pill-tag";
+      statusBadge.textContent = isEn ? "Cancelled" : "ملغاة";
+    } else {
+      statusBadge.className = "pill-tag pill-tag--green";
+      statusBadge.textContent = isEn ? "Completed" : "مكتملة";
+    }
+  }
+  if (progBadge) {
+    progBadge.textContent =
+      task.category === "scheduled"
+        ? `${task.scheduleTime || "09:00"} • ${getRepeatLabel(task.scheduleRepeat, isEn)}`
+        : `${task.progress || 0}%`;
+  }
+
+  const metaGrid = document.getElementById("htd-meta-grid");
+  if (metaGrid) {
+    const endDisplay = task.endedAt
+      ? task.endedAt
+      : task.category === "scheduled"
+        ? isEn ? "Pending schedule" : "حسب الجدولة"
+        : isEn ? "In progress" : "لم تنتهِ بعد";
+    const items = [
+      [isEn ? "Agent" : "الوكيل", getHubTaskText(task, "agentName")],
+      [isEn ? "Model" : "النموذج", getHubTaskText(task, "model")],
+      [isEn ? "Device" : "الجهاز", getHubTaskText(task, "device")],
+      [isEn ? "Start Time" : "البداية", task.startedAt || "—"],
+      [isEn ? "End Time" : "النهاية", endDisplay],
+      [isEn ? "Demo Cost" : "التكلفة التجريبية", getHubTaskText(task, "demoCost")],
+    ];
+    metaGrid.innerHTML = "";
+    items.forEach(([lbl, val]) => {
+      const box = document.createElement("div");
+      box.className = "htd-meta-item glass-surface";
+      box.innerHTML =
+        `<span class="htd-meta-item__label">${lbl}</span>` +
+        `<strong class="htd-meta-item__val">${val}</strong>`;
+      metaGrid.appendChild(box);
+    });
+  }
+
+  const stepsList = document.getElementById("htd-steps-list");
+  if (stepsList) {
+    stepsList.innerHTML = "";
+    const steps = Array.isArray(task.steps) ? task.steps : [];
+    let firstPendingMarked = false;
+    steps.forEach((step, idx) => {
+      const li = document.createElement("li");
+      li.className = "htd-step-item glass-surface";
+
+      let dotCls = "htd-step-dot";
+      let dotTxt = String(idx + 1);
+      let stateLabel = isEn ? "Remaining" : "متبقية";
+
+      if (step.done) {
+        dotCls += " htd-step-dot--done";
+        dotTxt = "✓";
+        stateLabel = isEn ? "Done" : "منتهية";
+      } else if (step.failed) {
+        dotCls += " htd-step-dot--failed";
+        dotTxt = "✕";
+        stateLabel = isEn ? "Stopped" : "متوقفة";
+      } else if (!firstPendingMarked && task.category === "running") {
+        firstPendingMarked = true;
+        dotCls += " htd-step-dot--active";
+        stateLabel = task.paused
+          ? isEn ? "Paused" : "متوقفة"
+          : isEn ? "Current" : "حالية";
+      }
+
+      const left = document.createElement("div");
+      left.className = "htd-step-item__left";
+      const dot = document.createElement("span");
+      dot.className = dotCls;
+      dot.textContent = dotTxt;
+      const txt = document.createElement("span");
+      txt.className = "htd-step-item__text";
+      txt.textContent = isEn ? step.en || step.ar : step.ar || step.en;
+      left.append(dot, txt);
+
+      const pill = document.createElement("span");
+      pill.className = "pill-tag";
+      pill.textContent = stateLabel;
+
+      li.append(left, pill);
+      stepsList.appendChild(li);
+    });
+  }
+
+  const outputsList = document.getElementById("htd-outputs-list");
+  if (outputsList) {
+    outputsList.innerHTML = "";
+    const outputs = Array.isArray(task.outputs) ? task.outputs : [];
+    if (outputs.length === 0) {
+      const emptyRow = document.createElement("div");
+      emptyRow.className = "list-row list-row--static";
+      emptyRow.innerHTML = `<span class="list-row__subtitle">${isEn ? "No output files generated yet." : "لا توجد ملفات إخراج لهذه المهمة."}</span>`;
+      outputsList.appendChild(emptyRow);
+    } else {
+      outputs.forEach((f) => {
+        const row = document.createElement("div");
+        row.className = "list-row list-row--static";
+        row.innerHTML =
+          '<span class="list-row__content">' +
+            `<span class="list-row__title mono-inline">${f.name}</span>` +
+            `<span class="list-row__subtitle">${isEn ? f.sizeEn || f.sizeAr : f.sizeAr}</span>` +
+          "</span>" +
+          `<span class="pill-tag pill-tag--cyan">${isEn ? "Demo File" : "ملف تجريبي"}</span>`;
+        outputsList.appendChild(row);
+      });
+    }
+  }
+
+  const errorsBox = document.getElementById("htd-errors-box");
+  if (errorsBox) {
+    errorsBox.innerHTML = "";
+    const errors = Array.isArray(task.errors) ? task.errors : [];
+    if (errors.length === 0) {
+      errorsBox.textContent = isEn
+        ? "No errors recorded."
+        : "لا توجد أخطاء مسجلة في هذه المهمة.";
+    } else {
+      const ul = document.createElement("ul");
+      ul.className = "htd-errors-list";
+      errors.forEach((err) => {
+        const li = document.createElement("li");
+        li.textContent = isEn ? err.en || err.ar : err.ar || err.en;
+        ul.appendChild(li);
+      });
+      errorsBox.appendChild(ul);
+    }
+  }
+}
+
+function exportHubTaskAsTxt(task) {
+  if (!task) return;
+  const isEn = appState.lang === "en";
+  const lines = [
+    isEn ? "=== mooni — Demo Task Export ===" : "=== mooni — تقرير نتائج مهمة (تجريبي) ===",
+    `${isEn ? "Title" : "العنوان"}: ${getHubTaskText(task, "title")}`,
+    `${isEn ? "Description" : "الوصف"}: ${getHubTaskText(task, "actionDesc")}`,
+    `${isEn ? "Agent" : "الوكيل"}: ${getHubTaskText(task, "agentName")}`,
+    `${isEn ? "Model" : "النموذج"}: ${getHubTaskText(task, "model")}`,
+    `${isEn ? "Device" : "الجهاز"}: ${getHubTaskText(task, "device")}`,
+    `${isEn ? "Start" : "البداية"}: ${task.startedAt || "-"}`,
+    `${isEn ? "End" : "النهاية"}: ${task.endedAt || "-"}`,
+    `${isEn ? "Demo Cost" : "التكلفة التجريبية"}: ${getHubTaskText(task, "demoCost")}`,
+    "",
+    isEn ? "--- Steps ---" : "--- الخطوات ---",
+    ...(task.steps || []).map(
+      (s, i) => `${i + 1}. [${s.done ? "x" : " "}] ${isEn ? s.en || s.ar : s.ar || s.en}`
+    ),
+    "",
+    isEn ? "--- Output Files ---" : "--- ملفات الإخراج ---",
+    ...((task.outputs && task.outputs.length)
+      ? task.outputs.map((f) => `- ${f.name} (${isEn ? f.sizeEn || f.sizeAr : f.sizeAr})`)
+      : [isEn ? "None" : "لا يوجد"]),
+    "",
+    isEn ? "--- Error Log ---" : "--- سجل الأخطاء ---",
+    ...((task.errors && task.errors.length)
+      ? task.errors.map((e) => `- ${isEn ? e.en || e.ar : e.ar || e.en}`)
+      : [isEn ? "No errors" : "لا توجد أخطاء"]),
+    "",
+    isEn
+      ? "Note: Demo export generated locally in browser; no real phone tasks executed."
+      : "ملحوظة: هذا ملف تصدير تجريبي من المتصفح ولا يعكس تنفيذًا حقيقيًا على الهاتف.",
+  ];
+
+  try {
+    const blob = new Blob(["\uFEFF" + lines.join("\n")], {
+      type: "text/plain;charset=utf-8",
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `mooni-task-${task.id}.txt`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showUiOnlyToast(
+      isEn ? "Task results exported as .txt" : "تم تصدير نتائج المهمة كملف نصي (.txt)"
+    );
+  } catch (_) {
+    showUiOnlyToast(
+      isEn ? "Could not export file in this browser" : "تعذّر تنزيل الملف في هذا المتصفح"
+    );
+  }
+}
+
+function openLinkedChatForTask(task) {
+  if (!task) return;
+  const isEn = appState.lang === "en";
+  navigateTo("home");
+  if (typeof syncBottomNavUI === "function") syncBottomNavUI();
+
+  if (welcomeState) welcomeState.hidden = true;
+  if (chatMessages) chatMessages.innerHTML = "";
+
+  const promptTxt = getHubTaskText(task, "linkedPrompt") || getHubTaskText(task, "title");
+  const replyTxt = getHubTaskText(task, "linkedReply") || getHubTaskText(task, "actionDesc");
+  const agentTxt = getHubTaskText(task, "agentName");
+
+  if (typeof appendMessage === "function") {
+    appendMessage("user", promptTxt, isEn ? "You • Linked Task" : "أنت • محادثة المهمة");
+    appendMessage("ai", replyTxt, `${agentTxt} • ${getHubTaskText(task, "model")}`);
+  }
+  showUiOnlyToast(
+    isEn ? "Opened linked task conversation" : "تم فتح المحادثة المرتبطة بالمهمة"
+  );
+}
+
+/* ---------- نافذة إنشاء مهمة مجدولة ---------- */
+function syncScheduleModalUI() {
+  const isEn = appState.lang === "en";
+  const map = {
+    "sched-modal-title": ["إنشاء مهمة مجدولة", "Create Scheduled Task"],
+    "sched-modal-subtitle": [
+      "حدد العنوان والوكيل ووقت التشغيل والتكرار",
+      "Set title, agent, run time, and repeat schedule",
+    ],
+    "sched-title-label": ["عنوان المهمة *", "Task Title *"],
+    "sched-agent-label": ["الوكيل", "Agent"],
+    "sched-time-label": ["الوقت", "Time"],
+    "sched-repeat-label": ["التكرار", "Repeat"],
+    "sched-demo-note": [
+      "ملحوظة: هذه جدولة تجريبية تُحفظ في المتصفح فقط ولا يتم تشغيل أي مهمة تلقائية حقيقية على الهاتف بعد.",
+      "Note: Demo schedule saved in this browser only — no automatic task executes on your phone yet.",
+    ],
+    "btn-save-schedule-task": ["حفظ الجدولة", "Save Schedule"],
+    "btn-close-schedule-task": ["إغلاق", "Close"],
+  };
+
+  Object.entries(map).forEach(([id, [ar, en]]) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = isEn ? en : ar;
+  });
+
+  const titleInput = document.getElementById("sched-title-input");
+  if (titleInput) {
+    titleInput.placeholder = isEn
+      ? "e.g. Daily morning tasks digest"
+      : "مثال: ملخص مهام الصباح اليومي";
+  }
+
+  document.querySelectorAll("[data-sched-repeat]").forEach((btn) => {
+    const val = btn.dataset.schedRepeat;
+    const isSel = val === draftScheduleRepeat;
+    btn.classList.toggle("is-selected", isSel);
+    btn.setAttribute("aria-checked", String(isSel));
+    const lbl = btn.querySelector(".segmented-control__label");
+    if (lbl) lbl.textContent = getRepeatLabel(val, isEn);
+  });
+
+  const selectEl = document.getElementById("sched-agent-select");
+  if (selectEl) {
+    const prevVal = selectEl.value;
+    selectEl.innerHTML = "";
+    const agentsList =
+      Array.isArray(appState.agents) && appState.agents.length
+        ? appState.agents
+        : [{ id: "agent_main", name: "المساعد الرئيسي", nameEn: "Main Assistant" }];
+
+    agentsList.forEach((ag) => {
+      const opt = document.createElement("option");
+      opt.value = ag.id;
+      opt.textContent =
+        typeof getAgentDisplayName === "function"
+          ? getAgentDisplayName(ag)
+          : isEn && ag.nameEn ? ag.nameEn : ag.name;
+      selectEl.appendChild(opt);
+    });
+    if (prevVal && agentsList.some((a) => a.id === prevVal)) {
+      selectEl.value = prevVal;
+    }
+  }
+}
+
+function openScheduleTaskModal() {
+  draftScheduleRepeat = "daily";
+  const titleInput = document.getElementById("sched-title-input");
+  const timeInput = document.getElementById("sched-time-input");
+  const fb = document.getElementById("sched-feedback");
+  if (titleInput) titleInput.value = "";
+  if (timeInput) timeInput.value = "09:00";
+  if (fb) {
+    fb.hidden = true;
+    fb.textContent = "";
+  }
+  syncScheduleModalUI();
+  openOverlay("modal-schedule-task");
+  if (titleInput) titleInput.focus();
+}
+
+const scheduleTaskForm = document.getElementById("schedule-task-form");
+if (scheduleTaskForm) {
+  scheduleTaskForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const isEn = appState.lang === "en";
+    const titleInput = document.getElementById("sched-title-input");
+    const agentSelect = document.getElementById("sched-agent-select");
+    const timeInput = document.getElementById("sched-time-input");
+    const fb = document.getElementById("sched-feedback");
+
+    const titleVal = (titleInput ? titleInput.value : "").trim();
+    if (!titleVal) {
+      if (fb) {
+        fb.hidden = false;
+        fb.className = "provider-test-result provider-test-result--error";
+        fb.textContent = isEn
+          ? "Please enter a task title first."
+          : "يرجى إدخال عنوان المهمة أولًا.";
+      }
+      if (titleInput) titleInput.focus();
+      return;
+    }
+
+    const chosenAgent =
+      (appState.agents || []).find((a) => a.id === (agentSelect ? agentSelect.value : "")) ||
+      null;
+    const modelMeta =
+      chosenAgent && typeof getModelMeta === "function"
+        ? getModelMeta(chosenAgent.modelId)
+        : { nameAr: "نموذج برو 2.5", nameEn: "Pro 2.5" };
+    const timeVal = (timeInput && timeInput.value) || "09:00";
+
+    const newTask = {
+      id: `ht_sch_${Date.now()}`,
+      category: "scheduled",
+      outcome: null,
+      paused: false,
+      progress: 0,
+      titleAr: titleVal,
+      titleEn: titleVal,
+      actionDescAr: `مهمة مجدولة (${getRepeatLabel(draftScheduleRepeat, false)}) عند الساعة ${timeVal}.`,
+      actionDescEn: `Scheduled task (${getRepeatLabel(draftScheduleRepeat, true)}) at ${timeVal}.`,
+      agentNameAr: chosenAgent ? chosenAgent.name : "المساعد الرئيسي",
+      agentNameEn: chosenAgent ? chosenAgent.nameEn || chosenAgent.name : "Main Assistant",
+      modelAr: modelMeta.nameAr,
+      modelEn: modelMeta.nameEn,
+      deviceAr: "هذا الهاتف",
+      deviceEn: "This phone",
+      scheduleTime: timeVal,
+      scheduleRepeat: draftScheduleRepeat,
+      startedAt: timeVal,
+      endedAt: "",
+      demoCostAr: "$0.002 (تقديري تجريبي)",
+      demoCostEn: "$0.002 (demo estimate)",
+      steps: [
+        { ar: "تجهيز سياق المهمة عند الوقت المحدد", en: "Prepare context at scheduled time", done: false },
+        { ar: "إنشاء ملخص النتيجة وحفظه", en: "Create & save result summary", done: false },
+      ],
+      outputs: [{ name: "scheduled-summary.md", sizeAr: "1.2 كيلوبايت", sizeEn: "1.2 KB" }],
+      errors: [],
+      linkedPromptAr: `جدول المهمة: ${titleVal}`,
+      linkedPromptEn: `Scheduled task: ${titleVal}`,
+      linkedReplyAr: `تم حفظ المهمة المجدولة «${titleVal}» بنجاح.\n\n(ملحوظة: جدولة تجريبية فقط.)`,
+      linkedReplyEn: `Saved scheduled task "${titleVal}".\n\n(Note: Demo schedule only.)`,
+    };
+
+    appState.hubTasks.unshift(newTask);
+    saveHubTasks(appState.hubTasks);
+    activeHubTasksTab = "scheduled";
+    renderTasksHubUI();
+    closeOverlay("modal-schedule-task");
+    showUiOnlyToast(
+      isEn ? "Scheduled task saved (demo)" : "تم حفظ المهمة المجدولة (تجريبي)"
+    );
+  });
+}
+
+/* ---------- (6) بطاقة تنفيذ قابلة للطي + بطاقة موافقة داخل المحادثة ---------- */
+function syncChatExecAndApprovalCardLabels(msgEl) {
+  const isEn = appState.lang === "en";
+  const execCard = msgEl.querySelector(".chat-exec-card");
+  const apprCard = msgEl.querySelector(".chat-approval-card");
+
+  if (execCard) {
+    const state = execCard.dataset.execState || "waiting"; // waiting | done | rejected | stopped
+    const titleEl = execCard.querySelector(".chat-exec-card__title");
+    const subEl = execCard.querySelector(".chat-exec-card__sub");
+    const stopBtn = execCard.querySelector(".chat-exec-card__stop");
+    const noteEl = execCard.querySelector(".chat-exec-card__note");
+    const lastStepState = execCard.querySelector('[data-exec-step-4-status]');
+
+    if (state === "done") {
+      if (titleEl) titleEl.textContent = isEn ? "4 of 4 steps • Completed (demo)" : "4 من 4 خطوات • مكتمل (تجريبي)";
+      if (subEl) subEl.textContent = isEn ? "Elapsed 00:16 • Tap for tool details" : "الوقت 00:16 • اضغط لتفاصيل الأدوات";
+      if (stopBtn) { stopBtn.disabled = true; stopBtn.textContent = isEn ? "Done" : "اكتمل"; }
+      if (lastStepState) lastStepState.textContent = isEn ? "Done • 2s" : "تم • 2ث";
+    } else if (state === "rejected") {
+      if (titleEl) titleEl.textContent = isEn ? "3 of 4 steps • Rejected (demo)" : "3 من 4 خطوات • تم الرفض (تجريبي)";
+      if (subEl) subEl.textContent = isEn ? "Elapsed 00:14 • Tap for tool details" : "الوقت 00:14 • اضغط لتفاصيل الأدوات";
+      if (stopBtn) { stopBtn.disabled = true; stopBtn.textContent = isEn ? "Stopped" : "متوقف"; }
+      if (lastStepState) lastStepState.textContent = isEn ? "Rejected" : "مرفوض";
+    } else if (state === "stopped") {
+      if (titleEl) titleEl.textContent = isEn ? "3 of 4 steps • Stopped (demo)" : "3 من 4 خطوات • تم الإيقاف (تجريبي)";
+      if (subEl) subEl.textContent = isEn ? "Elapsed 00:14 • Tap for tool details" : "الوقت 00:14 • اضغط لتفاصيل الأدوات";
+      if (stopBtn) { stopBtn.disabled = true; stopBtn.textContent = isEn ? "Stopped" : "متوقف"; }
+      if (lastStepState) lastStepState.textContent = isEn ? "Stopped" : "أُوقف";
+    } else {
+      if (titleEl) titleEl.textContent = isEn ? "3 of 4 steps • Awaiting approval" : "3 من 4 خطوات • بانتظار الموافقة";
+      if (subEl) subEl.textContent = isEn ? "Elapsed 00:14 • Tap for tool details" : "الوقت 00:14 • اضغط لتفاصيل الأدوات";
+      if (stopBtn) { stopBtn.disabled = false; stopBtn.textContent = isEn ? "Stop" : "إيقاف"; }
+      if (lastStepState) lastStepState.textContent = isEn ? "Waiting" : "بانتظار الموافقة";
+    }
+
+    if (noteEl) {
+      noteEl.textContent = isEn
+        ? "Demo execution log — no real tools ran on your phone."
+        : "سجل خطوات تجريبي للعرض فقط — لم تُنفّذ أدوات حقيقية على الهاتف.";
+    }
+  }
+
+  if (apprCard) {
+    const decision = apprCard.dataset.approvalDecision || "pending";
+    const titleEl = apprCard.querySelector(".chat-approval-card__title");
+    const descEl = apprCard.querySelector(".chat-approval-card__desc");
+    const allowBtn = apprCard.querySelector('[data-chat-appr="allow"]');
+    const rejectBtn = apprCard.querySelector('[data-chat-appr="reject"]');
+    const resEl = apprCard.querySelector(".chat-approval-card__result");
+
+    if (titleEl) {
+      titleEl.textContent = isEn ? "Action Approval Required (Demo)" : "طلب موافقة قبل التنفيذ (تجريبي)";
+    }
+    if (descEl) {
+      descEl.textContent = isEn
+        ? "Apply the proposed final step in workspace preview? No real phone change occurs."
+        : "هل تسمح بتطبيق الخطوة الأخيرة المقترحة في العرض التجريبي؟ لا يحدث أي تعديل حقيقي على الهاتف.";
+    }
+    if (allowBtn) allowBtn.textContent = isEn ? "Allow" : "سماح";
+    if (rejectBtn) rejectBtn.textContent = isEn ? "Reject" : "رفض";
+
+    if (resEl) {
+      if (decision === "approved") {
+        resEl.hidden = false;
+        resEl.textContent = isEn ? "✓ Approved — demo step completed." : "✓ تم السماح — اكتملت الخطوة التجريبية.";
+      } else if (decision === "rejected") {
+        resEl.hidden = false;
+        resEl.textContent = isEn ? "✕ Rejected — no action taken (demo)." : "✕ تم الرفض — لم يُنفّذ الإجراء (تجريبي).";
+      } else if (decision === "stopped") {
+        resEl.hidden = false;
+        resEl.textContent = isEn ? "■ Stopped manually before approval." : "■ تم إيقاف التنفيذ يدويًا قبل الموافقة.";
+      } else {
+        resEl.hidden = true;
+      }
+    }
+  }
+}
+
+function attachChatTaskCards(msgEl) {
+  if (!msgEl || !msgEl.classList || !msgEl.classList.contains("msg--ai")) return;
+  if (msgEl.dataset.chatTaskCardsAttached === "true") return;
+
+  const metaText = (msgEl.querySelector(".msg__meta")?.textContent || "").toLowerCase();
+  if (metaText.includes("تلخيص") || metaText.includes("summary")) {
+    msgEl.dataset.chatTaskCardsAttached = "true";
+    return;
+  }
+
+  msgEl.dataset.chatTaskCardsAttached = "true";
+  const bubble = msgEl.querySelector(".msg__bubble");
+  if (!bubble) return;
+
+  // (أ) بطاقة التنفيذ القابلة للطي قبل رد المساعد
+  const execCard = document.createElement("div");
+  execCard.className = "chat-exec-card";
+  execCard.dataset.execState = "waiting";
+  execCard.innerHTML =
+    '<div class="chat-exec-card__head">' +
+      '<button type="button" class="chat-exec-card__toggle" data-action="toggle-chat-exec" aria-expanded="false">' +
+        '<span class="chat-exec-card__dot" aria-hidden="true"></span>' +
+        '<span class="chat-exec-card__summary">' +
+          '<span class="chat-exec-card__title">3 من 4 خطوات • بانتظار الموافقة</span>' +
+          '<span class="chat-exec-card__sub">الوقت 00:14 • اضغط لتفاصيل الأدوات</span>' +
+        "</span>" +
+        '<span class="chat-exec-card__chevron" aria-hidden="true">▾</span>' +
+      "</button>" +
+      '<button type="button" class="chat-exec-card__stop" data-action="stop-chat-exec">إيقاف</button>' +
+    "</div>" +
+    '<div class="chat-exec-card__body" hidden>' +
+      '<div class="chat-exec-tool-row"><span class="chat-exec-tool-row__name">✓ 1. File Reader</span><span>00:04</span></div>' +
+      '<div class="chat-exec-tool-row"><span class="chat-exec-tool-row__name">✓ 2. Context Check</span><span>00:05</span></div>' +
+      '<div class="chat-exec-tool-row"><span class="chat-exec-tool-row__name">✓ 3. Draft Plan</span><span>00:05</span></div>' +
+      '<div class="chat-exec-tool-row"><span class="chat-exec-tool-row__name">• 4. Apply Action</span><span data-exec-step-4-status>بانتظار الموافقة</span></div>' +
+      '<div class="chat-exec-card__note"></div>' +
+    "</div>";
+
+  msgEl.insertBefore(execCard, bubble);
+
+  // (ب) بطاقة الموافقة داخل الرد (بعد الفقاعة وقبل أزرار النسخ/التقييم)
+  const apprCard = document.createElement("div");
+  apprCard.className = "chat-approval-card";
+  apprCard.dataset.approvalDecision = "pending";
+  apprCard.innerHTML =
+    '<div class="chat-approval-card__head">' +
+      '<span class="chat-approval-card__title">طلب موافقة قبل التنفيذ (تجريبي)</span>' +
+    "</div>" +
+    '<p class="chat-approval-card__desc"></p>' +
+    '<div class="chat-approval-card__actions">' +
+      '<button type="button" class="primary-btn primary-btn--xs" data-chat-appr="allow">سماح</button>' +
+      '<button type="button" class="soft-btn soft-btn--danger" data-chat-appr="reject">رفض</button>' +
+    "</div>" +
+    '<div class="chat-approval-card__result" hidden></div>';
+
+  const aiBar = msgEl.querySelector(".ai-msg-actions");
+  if (aiBar) {
+    msgEl.insertBefore(apprCard, aiBar);
+  } else {
+    msgEl.appendChild(apprCard);
+  }
+
+  syncChatExecAndApprovalCardLabels(msgEl);
+}
+
+function attachAllChatTaskCards() {
+  if (!chatMessages) return;
+  chatMessages.querySelectorAll(".msg--ai").forEach(attachChatTaskCards);
+}
+
+/* ---------- ربط أحداث الخطوة 5 ---------- */
+document.addEventListener("click", (e) => {
+  const isEn = appState.lang === "en";
+
+  // التبديل بين التبويبات الفرعية الأربعة في شاشة المهام
+  const tabBtn = e.target.closest("[data-tasks-tab]");
+  if (tabBtn) {
+    activeHubTasksTab = tabBtn.dataset.tasksTab;
+    renderTasksHubUI();
+    return;
+  }
+
+  // سماح على بطاقة «تحتاج موافقة» → نقلها إلى «جارية» ثم «منتهية» بتقدم تجريبي
+  const allowBtn = e.target.closest("[data-hub-task-allow]");
+  if (allowBtn) {
+    const task = appState.hubTasks.find((t) => t.id === allowBtn.dataset.hubTaskAllow);
+    if (!task) return;
+    task.category = "running";
+    task.paused = false;
+    task.progress = Math.max(25, Number(task.progress) || 25);
+    task.startedAt = getFormattedNowClock(isEn);
+    saveHubTasks(appState.hubTasks);
+    activeHubTasksTab = "running";
+    renderTasksHubUI();
+    showUiOnlyToast(
+      isEn
+        ? "Approved — moved to Running (demo progress)"
+        : "تم السماح — انتقلت المهمة إلى «جارية» بتقدم تجريبي"
+    );
+    return;
+  }
+
+  // رفض على بطاقة «تحتاج موافقة» → نقلها إلى «منتهية» بحالة مرفوضة
+  const rejectBtn = e.target.closest("[data-hub-task-reject]");
+  if (rejectBtn) {
+    const task = appState.hubTasks.find((t) => t.id === rejectBtn.dataset.hubTaskReject);
+    if (!task) return;
+    task.category = "finished";
+    task.outcome = "rejected";
+    task.paused = false;
+    task.endedAt = getFormattedNowClock(isEn);
+    const pendingStep = (task.steps || []).find((s) => !s.done);
+    if (pendingStep) pendingStep.failed = true;
+    task.errors = [
+      ...(task.errors || []),
+      {
+        ar: "تم رفض الإجراء من المستخدم ولم يتم التنفيذ.",
+        en: "Action rejected by user; execution aborted.",
+      },
+    ];
+    saveHubTasks(appState.hubTasks);
+    renderTasksHubUI();
+    showUiOnlyToast(
+      isEn ? "Task rejected and moved to Finished" : "تم رفض المهمة ونقلها إلى «منتهية»"
+    );
+    return;
+  }
+
+  // إيقاف مؤقت / استئناف لمهمة جارية
+  const pauseBtn = e.target.closest("[data-hub-task-pause]");
+  if (pauseBtn) {
+    const task = appState.hubTasks.find((t) => t.id === pauseBtn.dataset.hubTaskPause);
+    if (!task || task.category !== "running") return;
+    task.paused = !task.paused;
+    saveHubTasks(appState.hubTasks);
+    renderTasksHubUI();
+    showUiOnlyToast(
+      task.paused
+        ? isEn ? "Task paused (demo)" : "تم إيقاف المهمة مؤقتًا"
+        : isEn ? "Task resumed (demo)" : "تم استئناف المهمة"
+    );
+    return;
+  }
+
+  // إلغاء مهمة جارية
+  const cancelBtn = e.target.closest("[data-hub-task-cancel]");
+  if (cancelBtn) {
+    const task = appState.hubTasks.find((t) => t.id === cancelBtn.dataset.hubTaskCancel);
+    if (!task || task.category !== "running") return;
+    task.category = "finished";
+    task.outcome = "cancelled";
+    task.paused = false;
+    task.endedAt = getFormattedNowClock(isEn);
+    task.errors = [
+      ...(task.errors || []),
+      {
+        ar: "تم إلغاء المهمة يدويًا أثناء التشغيل.",
+        en: "Task was cancelled manually while running.",
+      },
+    ];
+    saveHubTasks(appState.hubTasks);
+    renderTasksHubUI();
+    showUiOnlyToast(
+      isEn ? "Task cancelled and moved to Finished" : "تم إلغاء المهمة ونقلها إلى «منتهية»"
+    );
+    return;
+  }
+
+  // حذف مهمة مجدولة
+  const delSchedBtn = e.target.closest("[data-hub-task-delete]");
+  if (delSchedBtn) {
+    const targetId = delSchedBtn.dataset.hubTaskDelete;
+    appState.hubTasks = appState.hubTasks.filter((t) => t.id !== targetId);
+    saveHubTasks(appState.hubTasks);
+    renderTasksHubUI();
+    showUiOnlyToast(isEn ? "Scheduled task deleted" : "تم حذف المهمة المجدولة");
+    return;
+  }
+
+  // فتح نافذة إنشاء مهمة مجدولة + اختيار التكرار
+  if (e.target.closest('[data-action="open-schedule-task"]')) {
+    openScheduleTaskModal();
+    return;
+  }
+  const repBtn = e.target.closest("[data-sched-repeat]");
+  if (repBtn) {
+    draftScheduleRepeat = repBtn.dataset.schedRepeat;
+    syncScheduleModalUI();
+    return;
+  }
+
+  // فتح شاشة تفاصيل المهمة
+  const detBtn = e.target.closest("[data-hub-task-details]");
+  if (detBtn) {
+    activeHubTaskDetailsId = detBtn.dataset.hubTaskDetails;
+    renderHubTaskDetailsScreen();
+    navigateTo("hub-task-details");
+    if (typeof syncBottomNavUI === "function") syncBottomNavUI();
+    return;
+  }
+
+  // تصدير النتائج أو فتح المحادثة المرتبطة من شاشة التفاصيل
+  if (e.target.closest('[data-action="htd-export-txt"]') && activeHubTaskDetailsId) {
+    const task = appState.hubTasks.find((t) => t.id === activeHubTaskDetailsId);
+    exportHubTaskAsTxt(task);
+    return;
+  }
+  if (e.target.closest('[data-action="htd-open-chat"]') && activeHubTaskDetailsId) {
+    const task = appState.hubTasks.find((t) => t.id === activeHubTaskDetailsId);
+    openLinkedChatForTask(task);
+    return;
+  }
+
+  // طي / فتح تفاصيل الأدوات في بطاقة التنفيذ داخل المحادثة
+  const toggleExecBtn = e.target.closest('[data-action="toggle-chat-exec"]');
+  if (toggleExecBtn) {
+    const card = toggleExecBtn.closest(".chat-exec-card");
+    if (!card) return;
+    const body = card.querySelector(".chat-exec-card__body");
+    const expanded = !card.classList.contains("is-expanded");
+    card.classList.toggle("is-expanded", expanded);
+    toggleExecBtn.setAttribute("aria-expanded", String(expanded));
+    if (body) body.hidden = !expanded;
+    return;
+  }
+
+  // زر إيقاف في بطاقة التنفيذ داخل المحادثة
+  const stopExecBtn = e.target.closest('[data-action="stop-chat-exec"]');
+  if (stopExecBtn) {
+    const msgEl = stopExecBtn.closest(".msg--ai");
+    const execCard = stopExecBtn.closest(".chat-exec-card");
+    if (!msgEl || !execCard) return;
+
+    execCard.dataset.execState = "stopped";
+    execCard.classList.remove("chat-exec-card--done");
+    execCard.classList.add("chat-exec-card--stopped");
+
+    const apprCard = msgEl.querySelector(".chat-approval-card");
+    if (apprCard && apprCard.dataset.approvalDecision === "pending") {
+      apprCard.dataset.approvalDecision = "stopped";
+      apprCard.classList.add("chat-approval-card--rejected");
+      const actRow = apprCard.querySelector(".chat-approval-card__actions");
+      if (actRow) actRow.hidden = true;
+    }
+
+    syncChatExecAndApprovalCardLabels(msgEl);
+    showUiOnlyToast(isEn ? "Execution stopped (demo)" : "تم إيقاف خطوات التنفيذ (تجريبي)");
+    return;
+  }
+
+  // سماح / رفض في بطاقة الموافقة داخل المحادثة
+  const chatApprBtn = e.target.closest("[data-chat-appr]");
+  if (chatApprBtn) {
+    const choice = chatApprBtn.dataset.chatAppr; // allow | reject
+    const msgEl = chatApprBtn.closest(".msg--ai");
+    const apprCard = chatApprBtn.closest(".chat-approval-card");
+    const execCard = msgEl ? msgEl.querySelector(".chat-exec-card") : null;
+    if (!msgEl || !apprCard) return;
+
+    const actRow = apprCard.querySelector(".chat-approval-card__actions");
+    if (actRow) actRow.hidden = true;
+
+    if (choice === "allow") {
+      apprCard.dataset.approvalDecision = "approved";
+      apprCard.classList.add("chat-approval-card--approved");
+      if (execCard) {
+        execCard.dataset.execState = "done";
+        execCard.classList.add("chat-exec-card--done");
+      }
+      showUiOnlyToast(
+        isEn ? "Approved — demo step completed" : "تم السماح — اكتملت الخطوة التجريبية"
+      );
+    } else {
+      apprCard.dataset.approvalDecision = "rejected";
+      apprCard.classList.add("chat-approval-card--rejected");
+      if (execCard) {
+        execCard.dataset.execState = "rejected";
+        execCard.classList.add("chat-exec-card--stopped");
+      }
+      showUiOnlyToast(
+        isEn ? "Rejected — no action executed" : "تم الرفض — لم يُنفّذ الإجراء"
+      );
+    }
+
+    syncChatExecAndApprovalCardLabels(msgEl);
+    return;
+  }
+
+  // مزامنة الترجمة عند تبديل اللغة
+  if (e.target.closest('#btn-toggle-lang, [data-action="toggle-lang"]')) {
+    renderTasksHubUI();
+    syncScheduleModalUI();
+    if (activeHubTaskDetailsId) renderHubTaskDetailsScreen();
+    if (chatMessages) {
+      chatMessages.querySelectorAll(".msg--ai").forEach(syncChatExecAndApprovalCardLabels);
+    }
+  }
+});
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    closeOverlay("modal-schedule-task");
+  }
+});
+
+if (chatMessages) {
+  const chatTaskCardsObserver = new MutationObserver(() => {
+    attachAllChatTaskCards();
+  });
+  chatTaskCardsObserver.observe(chatMessages, { childList: true });
+}
+
+renderTasksHubUI();
+attachAllChatTaskCards();

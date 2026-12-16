@@ -569,6 +569,66 @@
       </main>
     </section>
 
+    <!-- شاشة تفاصيل المهمة (الوكيل، النموذج، الجهاز، الخطوات، المخرجات، التكلفة، سجل الأخطاء، تصدير) -->
+    <section class="screen" id="screen-hub-task-details" hidden aria-labelledby="htd-top-title">
+      <header class="top-bar glass-surface">
+        <button type="button" class="icon-btn agents-back-btn" id="btn-htd-back" data-nav="task-run" aria-label="رجوع">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </button>
+        <div class="top-bar__center">
+          <h1 class="top-bar__title" id="htd-top-title">تفاصيل المهمة</h1>
+        </div>
+        <button type="button" class="text-btn" id="btn-htd-export-top" data-action="htd-export-txt">تصدير</button>
+      </header>
+
+      <main class="screen-body">
+        <!-- الملخص العلوي -->
+        <div class="hero-card glass-surface htd-hero">
+          <div class="htd-hero__top">
+            <span class="pill-tag pill-tag--blue" id="htd-status-badge">جارية</span>
+            <span class="pill-tag" id="htd-progress-badge">50%</span>
+          </div>
+          <h2 class="hero-card__title" id="htd-title">عنوان المهمة</h2>
+          <p class="hero-card__desc" id="htd-desc"></p>
+
+          <div class="htd-actions-row">
+            <button type="button" class="primary-btn" id="btn-htd-open-chat" data-action="htd-open-chat">فتح المحادثة المرتبطة</button>
+            <button type="button" class="soft-btn" id="btn-htd-export" data-action="htd-export-txt">تصدير النتائج (.txt)</button>
+          </div>
+        </div>
+
+        <!-- البيانات الأساسية (الوكيل، النموذج، الجهاز، البداية، النهاية، التكلفة التجريبية) -->
+        <div class="settings-group">
+          <div class="section-label" id="htd-meta-label">معلومات التشغيل</div>
+          <div class="htd-meta-grid" id="htd-meta-grid"></div>
+        </div>
+
+        <!-- الخطوات المنتهية والمتبقية -->
+        <div class="settings-group">
+          <div class="section-label" id="htd-steps-label">الخطوات المنتهية والمتبقية</div>
+          <ol class="htd-steps-list" id="htd-steps-list"></ol>
+        </div>
+
+        <!-- ملفات الإخراج -->
+        <div class="settings-group">
+          <div class="section-label" id="htd-outputs-label">ملفات الإخراج</div>
+          <div class="list-card glass-surface" id="htd-outputs-list"></div>
+        </div>
+
+        <!-- سجل الأخطاء -->
+        <div class="settings-group">
+          <div class="section-label" id="htd-errors-label">سجل الأخطاء</div>
+          <div class="glass-surface htd-errors-box" id="htd-errors-box"></div>
+        </div>
+
+        <div class="provider-note" id="htd-demo-note">
+          ملحوظة: جميع تفاصيل المهمة وملفات الإخراج والتكلفة أعلاه تجريبية للعرض فقط؛ لا يتم تنفيذ أي مهام حقيقية على الهاتف بعد.
+        </div>
+      </main>
+    </section>
+
     <section class="screen" id="screen-coming-soon" hidden aria-labelledby="coming-soon-top-title">
       <header class="top-bar glass-surface">
         <button type="button" class="icon-btn coming-soon-back-btn" id="btn-coming-soon-back" data-action="coming-soon-back" aria-label="رجوع">
@@ -2231,6 +2291,52 @@
       </header>
 
       <main class="screen-body">
+<!-- مركز المهام: 4 تبويبات فرعية (تحتاج موافقة أولًا مع عدّاد) -->
+        <div class="tasks-hub" id="tasks-hub">
+          <div class="tasks-hub__header">
+            <div class="tasks-hub__tabs" role="tablist" aria-label="تبويبات المهام">
+              <button type="button" class="tasks-tab-btn is-active" data-tasks-tab="approval" role="tab" aria-selected="true">
+                <span data-tab-label>تحتاج موافقة</span>
+                <span class="tasks-tab-count tasks-tab-count--alert" id="tasks-count-approval">2</span>
+              </button>
+              <button type="button" class="tasks-tab-btn" data-tasks-tab="running" role="tab" aria-selected="false">
+                <span data-tab-label>جارية</span>
+                <span class="tasks-tab-count" id="tasks-count-running">1</span>
+              </button>
+              <button type="button" class="tasks-tab-btn" data-tasks-tab="scheduled" role="tab" aria-selected="false">
+                <span data-tab-label>مجدولة</span>
+                <span class="tasks-tab-count" id="tasks-count-scheduled">2</span>
+              </button>
+              <button type="button" class="tasks-tab-btn" data-tasks-tab="finished" role="tab" aria-selected="false">
+                <span data-tab-label>منتهية</span>
+                <span class="tasks-tab-count" id="tasks-count-finished">2</span>
+              </button>
+            </div>
+
+            <div class="tasks-hub__bar" id="tasks-scheduled-bar" hidden>
+              <span class="tasks-hub__bar-hint" id="tasks-scheduled-hint">المهام المجدولة المحفوظة محليًا</span>
+              <button type="button" class="primary-btn primary-btn--xs" id="btn-open-schedule-task" data-action="open-schedule-task">
+                + مهمة مجدولة
+              </button>
+            </div>
+          </div>
+
+          <div class="tasks-cards-list" id="tasks-hub-list"></div>
+          <div class="history-empty" id="tasks-hub-empty" role="status" aria-live="polite" hidden>
+            لا توجد مهام في هذا القسم حاليًا.
+          </div>
+
+          <div class="provider-note" id="tasks-hub-demo-note">
+            ملحوظة: هذه مهام وموافقات وجدولة تجريبية للعرض فقط؛ تُحفظ في هذا المتصفح ولا يتم تنفيذ أي مهام حقيقية على الهاتف بعد.
+          </div>
+        </div>
+
+        <!-- غلاف قابل للطي يحافظ على المهمة التفاعلية السريعة والطرفية بدون أي كسر -->
+        <details class="task-legacy-demo glass-surface" id="task-legacy-demo">
+          <summary class="task-legacy-demo__summary" id="task-legacy-summary">
+            معاينة المهمة التفاعلية السريعة (خطوة بخطوة)
+          </summary>
+          <div class="task-legacy-demo__body">
         <!-- بطاقة التقدم الرئيسية -->
         <div class="hero-card glass-surface">
           <div class="task-hero__top">
@@ -2272,6 +2378,8 @@
         <div class="provider-note" id="task-run-demo-note">
           ملحوظة: هذه مهمة تجريبية للعرض فقط؛ لا يتم تنفيذ أي أوامر أو تعديل ملفات حقيقية على هاتفك، وتُحفظ حالة المهمة محليًا في هذا المتصفح فقط.
         </div>
+</div>
+        </details>
       </main>
     </section>
 
@@ -3248,6 +3356,72 @@
         <div class="sheet-footer user-msg-modal__footer">
           <button type="button" class="soft-btn primary-btn--full" id="btn-close-agent-menu" data-close-overlay="modal-agent-card-menu">إغلاق</button>
         </div>
+      </div>
+    </div>
+    <!-- نافذة إنشاء مهمة مجدولة -->
+    <div class="sheet-backdrop sheet-backdrop--center" id="modal-schedule-task" role="dialog" aria-modal="true" aria-labelledby="sched-modal-title" hidden>
+      <div class="confirm-modal provider-modal glass-surface--elevated">
+        <div class="confirm-modal__header">
+          <span class="sched-modal__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <polyline points="12 6 12 12 16 14"></polyline>
+            </svg>
+          </span>
+          <div class="confirm-modal__titles">
+            <h2 class="sheet-title" id="sched-modal-title">إنشاء مهمة مجدولة</h2>
+            <p class="confirm-modal__subtitle" id="sched-modal-subtitle">حدد العنوان والوكيل ووقت التشغيل والتكرار</p>
+          </div>
+          <button type="button" class="icon-btn icon-btn--sm" data-close-overlay="modal-schedule-task" aria-label="إغلاق">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <form class="provider-form" id="schedule-task-form" autocomplete="off" novalidate>
+          <div class="provider-field">
+            <label class="provider-label" id="sched-title-label" for="sched-title-input">عنوان المهمة *</label>
+            <input type="text" id="sched-title-input" class="provider-input" maxlength="60" placeholder="مثال: ملخص مهام الصباح اليومي" />
+          </div>
+
+          <div class="provider-field">
+            <label class="provider-label" id="sched-agent-label" for="sched-agent-select">الوكيل</label>
+            <select id="sched-agent-select" class="provider-input sched-select"></select>
+          </div>
+
+          <div class="provider-field">
+            <label class="provider-label" id="sched-time-label" for="sched-time-input">الوقت</label>
+            <input type="time" id="sched-time-input" class="provider-input" value="09:00" dir="ltr" />
+          </div>
+
+          <div class="provider-field">
+            <span class="provider-label" id="sched-repeat-label">التكرار</span>
+            <div class="segmented-control" role="radiogroup" aria-label="التكرار">
+              <button type="button" class="segmented-control__item is-selected" data-sched-repeat="daily" aria-checked="true">
+                <span class="segmented-control__label">يومي</span>
+              </button>
+              <button type="button" class="segmented-control__item" data-sched-repeat="weekly" aria-checked="false">
+                <span class="segmented-control__label">أسبوعي</span>
+              </button>
+              <button type="button" class="segmented-control__item" data-sched-repeat="once" aria-checked="false">
+                <span class="segmented-control__label">مرة واحدة</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="provider-note" id="sched-demo-note">
+            ملحوظة: هذه جدولة تجريبية تُحفظ في المتصفح فقط ولا يتم تشغيل أي مهمة تلقائية حقيقية على الهاتف بعد.
+          </div>
+
+          <div class="provider-test-result" id="sched-feedback" role="status" aria-live="polite" hidden></div>
+
+          <div class="add-ext-modal__actions">
+            <button type="submit" class="primary-btn" id="btn-save-schedule-task">حفظ الجدولة</button>
+            <button type="button" class="soft-btn" id="btn-close-schedule-task" data-close-overlay="modal-schedule-task">إغلاق</button>
+          </div>
+        </form>
       </div>
     </div>
     <div class="ui-toast" id="ui-toast" role="status" aria-live="polite" hidden></div>

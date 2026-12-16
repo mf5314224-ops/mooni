@@ -8590,3 +8590,1227 @@ if (chatMessages) {
 
 renderTasksHubUI();
 attachAllChatTaskCards();
+
+/* =========================================================
+   الخطوة 6: شاشة الأجهزة (هذا الهاتف + أجهزة بعيدة + تفاصيل الجهاز + الجلسات النشطة)
+   ========================================================= */
+const DEVICES_HUB_STORAGE_KEY = "mooni_devices_hub_v6";
+
+function getDefaultDevicesHubState() {
+  return {
+    localEngineRunning: true,
+    localFiles: [
+      { id: "lf_1", name: "daily-plan.md", sizeText: "4.2 KB", source: "local" },
+      { id: "lf_2", name: "summary-report.md", sizeText: "2.8 KB", source: "local" },
+      { id: "lf_3", name: "tasks-config.json", sizeText: "614 B", source: "local" },
+    ],
+    remoteDevices: [
+      {
+        id: "rem_laptop_1",
+        name: "كمبيوتر العمل",
+        nameEn: "Work Laptop",
+        type: "computer",
+        method: "ssh",
+        host: "192.168.1.42",
+        user: "dev",
+        port: "22",
+        pairCode: "",
+        connected: true,
+        latency: "18 ms",
+        netTypeAr: "شبكة محلية (Wi-Fi)",
+        netTypeEn: "Local Wi-Fi",
+        files: [
+          { id: "rf_1", name: "project-build.log", sizeText: "14.6 KB", source: "remote" },
+          { id: "rf_2", name: "deploy-notes.md", sizeText: "3.1 KB", source: "remote" },
+        ],
+        demoTasks: [
+          { titleAr: "مراجعة سجل البناء (تجريبي)", titleEn: "Inspect build log (demo)", status: "done" },
+          { titleAr: "فحص مساحة القرص (تجريبي)", titleEn: "Check disk usage (demo)", status: "running" },
+        ],
+      },
+      {
+        id: "rem_server_1",
+        name: "خادم التجارب السحابي",
+        nameEn: "Sandbox Server",
+        type: "server",
+        method: "code",
+        host: "sandbox.mooni.local",
+        user: "agent",
+        port: "2222",
+        pairCode: "MOONI-7391",
+        connected: false,
+        latency: "—",
+        netTypeAr: "نفق مشفّر (تجريبي)",
+        netTypeEn: "Encrypted Tunnel (demo)",
+        files: [
+          { id: "rf_3", name: "docker-compose.yml", sizeText: "1.9 KB", source: "remote" },
+        ],
+        demoTasks: [
+          { titleAr: "تجهيز حاوية الاختبار (تجريبي)", titleEn: "Prepare test container (demo)", status: "done" },
+        ],
+      },
+    ],
+    activeSessions: [
+      {
+        id: "sess_local_1",
+        deviceId: "local_phone",
+        scope: "local",
+        titleAr: "جلسة المحرك المحلي",
+        titleEn: "Local Engine Session",
+        deviceNameAr: "هذا الهاتف",
+        deviceNameEn: "This Phone",
+        channel: "Local IPC",
+        startedAt: "10:05",
+      },
+      {
+        id: "sess_rem_1",
+        deviceId: "rem_laptop_1",
+        scope: "remote",
+        titleAr: "جلسة SSH تجريبية",
+        titleEn: "Demo SSH Session",
+        deviceNameAr: "كمبيوتر العمل",
+        deviceNameEn: "Work Laptop",
+        channel: "SSH • 192.168.1.42",
+        startedAt: "10:19",
+      },
+    ],
+  };
+}
+
+function readSavedDevicesHub() {
+  const fallback = getDefaultDevicesHubState();
+  try {
+    const raw = localStorage.getItem(DEVICES_HUB_STORAGE_KEY);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object") return fallback;
+    return {
+      localEngineRunning:
+        typeof parsed.localEngineRunning === "boolean"
+          ? parsed.localEngineRunning
+          : fallback.localEngineRunning,
+      localFiles: Array.isArray(parsed.localFiles) ? parsed.localFiles : fallback.localFiles,
+      remoteDevices: Array.isArray(parsed.remoteDevices)
+        ? parsed.remoteDevices
+        : fallback.remoteDevices,
+      activeSessions: Array.isArray(parsed.activeSessions)
+        ? parsed.activeSessions
+        : fallback.activeSessions,
+    };
+  } catch (_) {
+    return fallback;
+  }
+}
+
+function saveDevicesHub(state) {
+  try {
+    localStorage.setItem(DEVICES_HUB_STORAGE_KEY, JSON.stringify(state));
+  } catch (_) {}
+}
+
+appState.devicesHub = readSavedDevicesHub();
+let localEngineCheckVisible = false;
+let activeDeviceDetailsId = "local_phone";
+let activeDeviceDetailsTab = "terminal"; // terminal | files | tasks
+let activeDeviceMenuId = null;
+const deviceTerminalLogs = {};
+
+const linkDeviceModalState = {
+  editingId: null,
+  type: "computer", // computer | server
+  method: "qr", // qr | ssh | code
+  qrToken: "QR-MOONI-8421",
+  errorCode: null,
+};
+
+function generateDemoPairCode(prefix) {
+  const num = Math.floor(1000 + Math.random() * 9000);
+  return `${prefix}-${num}`;
+}
+
+function getRemoteDeviceDisplayName(dev) {
+  if (!dev) return "";
+  if (appState.lang === "en" && dev.nameEn) return dev.nameEn;
+  return dev.name;
+}
+
+function getDeviceMethodLabel(method, isEn) {
+  if (method === "ssh") return "SSH";
+  if (method === "code") return isEn ? "Manual Code" : "كود يدوي";
+  return "QR";
+}
+
+function getDeviceTypeLabel(type, isEn) {
+  return type === "server"
+    ? isEn ? "Server" : "خادم"
+    : isEn ? "Computer" : "كمبيوتر";
+}
+
+function getDeviceEndpoint(dev) {
+  if (!dev) return "local://this-phone";
+  if (dev.method === "ssh") {
+    return `${dev.user || "user"}@${dev.host || "192.168.1.10"}:${dev.port || "22"}`;
+  }
+  if (dev.method === "code") {
+    return dev.pairCode || "MOONI-0000";
+  }
+  return dev.pairCode || "QR-MOONI-8421";
+}
+
+/* ---------- مزامنة مؤشر محرك التشغيل في القائمة الجانبية ---------- */
+function syncSidebarEngineStatusFromDevices() {
+  const isEn = appState.lang === "en";
+  const running = Boolean(appState.devicesHub.localEngineRunning);
+  const box = document.getElementById("drawer-engine-status");
+  const valEl = document.getElementById("drawer-engine-value");
+
+  if (box) box.classList.toggle("drawer-engine-status--stopped", !running);
+  if (valEl) {
+    valEl.textContent = running
+      ? isEn ? "Running — This phone" : "يعمل — هذا الهاتف"
+      : isEn ? "Stopped — This phone" : "متوقف — هذا الهاتف";
+  }
+}
+
+/* ---------- (1) + (2) + (4) رسم شاشة الأجهزة الرئيسية ---------- */
+function renderLocalEngineCheckBox() {
+  const box = document.getElementById("dev-local-check-result");
+  if (!box) return;
+  if (!localEngineCheckVisible) {
+    box.hidden = true;
+    return;
+  }
+
+  const isEn = appState.lang === "en";
+  const running = Boolean(appState.devicesHub.localEngineRunning);
+  const permsObj = appState.permissions || {};
+  const permKeys = Object.keys(permsObj);
+  const grantedCnt = permKeys.filter((k) => permsObj[k]).length;
+  const totalCnt = permKeys.length || 5;
+
+  box.hidden = false;
+  box.textContent = isEn
+    ? `Diagnostic check (demo): Local engine is ${running ? "Running" : "Stopped"} • ${grantedCnt}/${totalCnt} phone permissions marked granted • Browser storage OK. No real phone service is queried.`
+    : `نتيجة الفحص (تجريبي): المحرك المحلي ${running ? "يعمل" : "متوقف"} • أذونات الهاتف المفعّلة ${grantedCnt} من ${totalCnt} • التخزين المحلي سليم. لم يتم فحص خدمات هاتف حقيقية.`;
+}
+
+function renderRemoteDevicesCards() {
+  const listEl = document.getElementById("remote-devices-list");
+  const emptyEl = document.getElementById("remote-devices-empty");
+  if (!listEl) return;
+
+  const isEn = appState.lang === "en";
+  listEl.innerHTML = "";
+
+  appState.devicesHub.remoteDevices.forEach((dev) => {
+    const isConn = Boolean(dev.connected);
+    const card = document.createElement("article");
+    card.className = `device-card device-card--remote glass-surface${isConn ? "" : " device-card--offline"}`;
+
+    const iconSvg =
+      dev.type === "server"
+        ? '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="7" rx="2"></rect><rect x="2" y="14" width="20" height="7" rx="2"></rect><line x1="6" y1="6.5" x2="6.01" y2="6.5"></line><line x1="6" y1="17.5" x2="6.01" y2="17.5"></line></svg>'
+        : '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>';
+
+    const top = document.createElement("div");
+    top.className = "device-card__top";
+
+    const headInfo = document.createElement("div");
+    headInfo.className = "device-card__head-info";
+    headInfo.innerHTML =
+      `<span class="device-card__icon device-card__icon--remote" aria-hidden="true">${iconSvg}</span>` +
+      '<div class="device-card__titles">' +
+        '<div class="device-card__title-row">' +
+          `<strong class="device-card__name">${getRemoteDeviceDisplayName(dev)}</strong>` +
+          `<span class="device-scope-badge device-scope-badge--remote">${isEn ? "Remote" : "تنفيذ بعيد"}</span>` +
+        "</div>" +
+        `<span class="device-card__sub mono-inline" dir="ltr">${getDeviceEndpoint(dev)}</span>` +
+      "</div>";
+
+    const menuBtn = document.createElement("button");
+    menuBtn.type = "button";
+    menuBtn.className = "icon-btn icon-btn--sm";
+    menuBtn.dataset.openDeviceMenu = dev.id;
+    menuBtn.setAttribute("aria-label", isEn ? "Device options" : "خيارات الجهاز");
+    menuBtn.innerHTML =
+      '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">' +
+      '<circle cx="12" cy="5" r="1"></circle><circle cx="12" cy="12" r="1"></circle><circle cx="12" cy="19" r="1"></circle>' +
+      "</svg>";
+
+    top.append(headInfo, menuBtn);
+
+    const meta = document.createElement("div");
+    meta.className = "device-card__meta";
+
+    const statusPill = document.createElement("span");
+    statusPill.className = isConn ? "pill-tag pill-tag--green" : "pill-tag pill-tag--amber";
+    statusPill.textContent = isConn
+      ? isEn ? "Connected" : "متصل"
+      : isEn ? "Disconnected" : "غير متصل";
+
+    const typePill = document.createElement("span");
+    typePill.className = "pill-tag";
+    typePill.textContent = getDeviceTypeLabel(dev.type, isEn);
+
+    const methodPill = document.createElement("span");
+    methodPill.className = "pill-tag pill-tag--purple";
+    methodPill.textContent = getDeviceMethodLabel(dev.method, isEn);
+
+    meta.append(statusPill, typePill, methodPill);
+
+    const actions = document.createElement("div");
+    actions.className = "device-card__actions";
+
+    const detBtn = document.createElement("button");
+    detBtn.type = "button";
+    detBtn.className = "primary-btn primary-btn--xs";
+    detBtn.dataset.openDeviceDetails = dev.id;
+    detBtn.textContent = isEn ? "Device Details" : "تفاصيل الجهاز";
+
+    const toggleBtn = document.createElement("button");
+    toggleBtn.type = "button";
+    toggleBtn.className = isConn ? "soft-btn soft-btn--danger" : "soft-btn";
+    toggleBtn.dataset.toggleRemoteConn = dev.id;
+    toggleBtn.textContent = isConn
+      ? isEn ? "Disconnect" : "قطع اتصال"
+      : isEn ? "Reconnect" : "إعادة اتصال";
+
+    actions.append(detBtn, toggleBtn);
+    card.append(top, meta, actions);
+    listEl.appendChild(card);
+  });
+
+  if (emptyEl) {
+    emptyEl.hidden = appState.devicesHub.remoteDevices.length > 0;
+    emptyEl.textContent = isEn
+      ? "No remote devices linked yet. Tap “+ Link Device” to add a demo computer or server."
+      : "لا توجد أجهزة بعيدة مربوطة حاليًا. اضغط «+ ربط جهاز» لإضافة كمبيوتر أو خادم تجريبي.";
+  }
+}
+
+function renderActiveSessionsList() {
+  const listEl = document.getElementById("active-sessions-list");
+  const emptyEl = document.getElementById("active-sessions-empty");
+  if (!listEl) return;
+
+  const isEn = appState.lang === "en";
+  listEl.innerHTML = "";
+
+  appState.devicesHub.activeSessions.forEach((sess) => {
+    const isLocal = sess.scope === "local";
+    const row = document.createElement("div");
+    row.className = `session-card glass-surface ${isLocal ? "session-card--local" : "session-card--remote"}`;
+
+    const info = document.createElement("div");
+    info.className = "session-card__info";
+
+    const titleText = isEn ? sess.titleEn || sess.titleAr : sess.titleAr;
+    const devText = isEn ? sess.deviceNameEn || sess.deviceNameAr : sess.deviceNameAr;
+
+    info.innerHTML =
+      '<div class="session-card__top">' +
+        `<strong class="session-card__title">${titleText}</strong>` +
+        `<span class="device-scope-badge ${isLocal ? "device-scope-badge--local" : "device-scope-badge--remote"}">${isLocal ? (isEn ? "Local" : "محلي") : (isEn ? "Remote" : "بعيد")}</span>` +
+      "</div>" +
+      `<span class="session-card__sub">${devText} • ${sess.channel} • ${isEn ? "Since" : "منذ"} ${sess.startedAt}</span>`;
+
+    const endBtn = document.createElement("button");
+    endBtn.type = "button";
+    endBtn.className = "soft-btn soft-btn--danger";
+    endBtn.dataset.endActiveSession = sess.id;
+    endBtn.textContent = isEn ? "End" : "إنهاء";
+
+    row.append(info, endBtn);
+    listEl.appendChild(row);
+  });
+
+  if (emptyEl) {
+    emptyEl.hidden = appState.devicesHub.activeSessions.length > 0;
+    emptyEl.textContent = isEn
+      ? "No active sessions right now."
+      : "لا توجد جلسات نشطة حاليًا.";
+  }
+}
+
+function syncDevicesHubUI() {
+  const isEn = appState.lang === "en";
+  const running = Boolean(appState.devicesHub.localEngineRunning);
+
+  const screenTitle = document.querySelector("#screen-phone-control .top-bar__title");
+  if (screenTitle) screenTitle.textContent = isEn ? "Devices" : "الأجهزة";
+
+  const setTxt = (id, ar, en) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = isEn ? en : ar;
+  };
+
+  setTxt("dev-local-section-label", "التنفيذ المحلي", "Local Execution");
+  setTxt("dev-local-name", "هذا الهاتف", "This Phone");
+  setTxt("dev-local-scope", "تنفيذ محلي", "Local");
+  setTxt("dev-local-sub", "محرك التشغيل المحلي على هذا الجهاز", "On-device local execution engine");
+  setTxt("btn-local-engine-start", "تشغيل", "Start");
+  setTxt("btn-local-engine-stop", "إيقاف", "Stop");
+  setTxt("btn-local-engine-check", "فحص المحرك", "Check Engine");
+  setTxt("btn-local-device-details", "التفاصيل", "Details");
+  setTxt(
+    "dev-local-perm-note",
+    "ملحوظة: التحكم الحقيقي في هذا الهاتف يحتاج منح أذونات الهاتف (إمكانية الوصول والظهور فوق التطبيقات)؛ الحالة الحالية تجريبية للعرض فقط.",
+    "Note: Real control on this phone requires granting phone permissions (Accessibility & Overlay); current engine controls are demo previews only."
+  );
+
+  const statusPill = document.getElementById("dev-local-status-pill");
+  const startBtn = document.getElementById("btn-local-engine-start");
+  const stopBtn = document.getElementById("btn-local-engine-stop");
+  if (statusPill) {
+    statusPill.className = running ? "pill-tag pill-tag--green" : "pill-tag pill-tag--amber";
+    statusPill.textContent = running
+      ? isEn ? "Running" : "يعمل"
+      : isEn ? "Stopped" : "متوقف";
+  }
+  if (startBtn) startBtn.disabled = running;
+  if (stopBtn) stopBtn.disabled = !running;
+
+  setTxt("dev-remote-section-label", "أجهزة بعيدة", "Remote Devices");
+  setTxt("btn-open-link-device", "+ ربط جهاز", "+ Link Device");
+  setTxt(
+    "dev-sessions-section-label",
+    `جلسات نشطة (${appState.devicesHub.activeSessions.length})`,
+    `Active Sessions (${appState.devicesHub.activeSessions.length})`
+  );
+  setTxt(
+    "devices-hub-demo-note",
+    "ملحوظة: ربط الأجهزة البعيدة وفحص المحرك والجلسات النشطة تجريبية للعرض فقط؛ تُحفظ محليًا في هذا المتصفح ولا يتم إنشاء أي اتصال شبكة أو SSH حقيقي.",
+    "Note: Remote device linking, engine diagnostics, and active sessions are demo previews saved in this browser only — no real network or SSH connection is made."
+  );
+  setTxt(
+    "phone-control-legacy-summary",
+    "إعدادات التحكم بالهاتف والأذونات والفحص المتقدم",
+    "Phone Control, Permissions & Advanced Inspection"
+  );
+
+  renderLocalEngineCheckBox();
+  renderRemoteDevicesCards();
+  renderActiveSessionsList();
+  syncSidebarEngineStatusFromDevices();
+}
+
+/* ---------- (3) شاشة تفاصيل الجهاز (طرفية / ملفات / مهام + شبكة + رفع/تنزيل) ---------- */
+function getDeviceById(deviceId) {
+  if (deviceId === "local_phone") {
+    return {
+      id: "local_phone",
+      isLocal: true,
+      name: "هذا الهاتف",
+      nameEn: "This Phone",
+      connected: Boolean(appState.devicesHub.localEngineRunning),
+      endpoint: "local://this-phone",
+      latency: appState.devicesHub.localEngineRunning ? "1 ms" : "—",
+      netTypeAr: "محلي مباشر (بدون إنترنت)",
+      netTypeEn: "Direct Local (Offline)",
+      files: appState.devicesHub.localFiles,
+    };
+  }
+  const rem = appState.devicesHub.remoteDevices.find((d) => d.id === deviceId);
+  if (!rem) return null;
+  return {
+    ...rem,
+    isLocal: false,
+    endpoint: getDeviceEndpoint(rem),
+  };
+}
+
+function getOrInitDeviceTerminalLog(device) {
+  if (!deviceTerminalLogs[device.id]) {
+    deviceTerminalLogs[device.id] = [
+      `# Demo Shell (${device.endpoint}) — No real commands executed`,
+      device.connected
+        ? "✓ Session ready. Try: status, ls, ping, clear"
+        : "! Device disconnected. Tap Reconnect above to resume demo session.",
+    ];
+  }
+  return deviceTerminalLogs[device.id];
+}
+
+function renderDeviceDetailsScreen() {
+  const dev = getDeviceById(activeDeviceDetailsId);
+  if (!dev) return;
+
+  const isEn = appState.lang === "en";
+  const isLocal = dev.isLocal;
+  const isConn = Boolean(dev.connected);
+  const displayName = isEn ? dev.nameEn || dev.name : dev.name;
+
+  const setTxt = (id, val) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = val;
+  };
+
+  setTxt("dd-top-title", isEn ? "Device Details" : "تفاصيل الجهاز");
+  setTxt("dd-top-sub", isLocal ? (isEn ? "Local Execution" : "تنفيذ محلي") : (isEn ? "Remote Execution" : "تنفيذ بعيد"));
+
+  const scopeBadge = document.getElementById("dd-scope-badge");
+  if (scopeBadge) {
+    scopeBadge.className = `device-scope-badge ${isLocal ? "device-scope-badge--local" : "device-scope-badge--remote"}`;
+    scopeBadge.textContent = isLocal ? (isEn ? "Local" : "محلي") : (isEn ? "Remote" : "بعيد");
+  }
+
+  const heroCard = document.getElementById("dd-hero-card");
+  if (heroCard) {
+    heroCard.classList.toggle("dd-hero--local", isLocal);
+    heroCard.classList.toggle("dd-hero--remote", !isLocal);
+  }
+
+  const connPill = document.getElementById("dd-conn-pill");
+  if (connPill) {
+    connPill.className = isConn ? "pill-tag pill-tag--green" : "pill-tag pill-tag--amber";
+    connPill.textContent = isLocal
+      ? isConn ? (isEn ? "Engine Running" : "المحرك يعمل") : (isEn ? "Engine Stopped" : "المحرك متوقف")
+      : isConn ? (isEn ? "Connected" : "متصل") : (isEn ? "Disconnected" : "غير متصل");
+  }
+
+  setTxt("dd-endpoint", dev.endpoint);
+  setTxt("dd-name", displayName);
+  setTxt("btn-dd-reconnect", isEn ? "Reconnect" : "إعادة اتصال");
+  setTxt("btn-dd-end-session", isEn ? "End Session" : "إنهاء جلسة");
+
+  const netGrid = document.getElementById("dd-net-grid");
+  if (netGrid) {
+    const netItems = [
+      [isEn ? "Network" : "الشبكة", isEn ? dev.netTypeEn || "Demo Net" : dev.netTypeAr || "شبكة تجريبية"],
+      [isEn ? "Latency" : "الاستجابة", isConn ? dev.latency || "16 ms" : "—"],
+      [isEn ? "Mode" : "النطاق", isLocal ? (isEn ? "Local" : "محلي") : (isEn ? "Remote" : "بعيد")],
+    ];
+    netGrid.innerHTML = "";
+    netItems.forEach(([l, v]) => {
+      const box = document.createElement("div");
+      box.className = "dd-net-item";
+      box.innerHTML = `<span class="dd-net-item__label">${l}</span><strong class="dd-net-item__val">${v}</strong>`;
+      netGrid.appendChild(box);
+    });
+  }
+
+  // التبويبات الثلاثة
+  setTxt("dd-tab-btn-terminal", isEn ? "Terminal" : "طرفية");
+  setTxt("dd-tab-btn-files", isEn ? "Files" : "ملفات");
+  setTxt("dd-tab-btn-tasks", isEn ? "Tasks" : "مهام");
+
+  document.querySelectorAll("[data-dd-tab]").forEach((btn) => {
+    const isAct = btn.dataset.ddTab === activeDeviceDetailsTab;
+    btn.classList.toggle("is-active", isAct);
+    btn.setAttribute("aria-selected", String(isAct));
+  });
+
+  document.querySelectorAll("[data-dd-panel]").forEach((panel) => {
+    panel.hidden = panel.dataset.ddPanel !== activeDeviceDetailsTab;
+  });
+
+  // محتوى تبويب الطرفية
+  const termOut = document.getElementById("dd-terminal-output");
+  const termInput = document.getElementById("dd-terminal-input");
+  const termRunBtn = document.getElementById("btn-dd-term-run");
+  if (termOut) {
+    const lines = getOrInitDeviceTerminalLog(dev);
+    termOut.innerHTML = "";
+    lines.forEach((line) => {
+      const d = document.createElement("div");
+      d.textContent = line;
+      termOut.appendChild(d);
+    });
+    termOut.scrollTop = termOut.scrollHeight;
+  }
+  if (termInput) {
+    termInput.placeholder = isEn
+      ? "Type a demo command (status / ls / ping)..."
+      : "اكتب أمرًا تجريبيًا (status / ls / ping)...";
+  }
+  if (termRunBtn) termRunBtn.textContent = isEn ? "Run" : "تشغيل";
+
+  // محتوى تبويب الملفات (رفع وتنزيل تجريبي)
+  setTxt("dd-files-hint", isEn ? "Demo files on this device" : "ملفات تجريبية على هذا الجهاز");
+  setTxt("btn-dd-upload-file", isEn ? "Demo Upload" : "رفع ملف تجريبي");
+
+  const filesList = document.getElementById("dd-files-list");
+  if (filesList) {
+    filesList.innerHTML = "";
+    const files = Array.isArray(dev.files) ? dev.files : [];
+    if (files.length === 0) {
+      filesList.innerHTML = `<div class="list-row list-row--static"><span class="list-row__subtitle">${isEn ? "No demo files yet." : "لا توجد ملفات تجريبية بعد."}</span></div>`;
+    } else {
+      files.forEach((f) => {
+        const row = document.createElement("div");
+        row.className = "list-row list-row--static";
+        row.innerHTML =
+          '<span class="list-row__content">' +
+            `<span class="list-row__title mono-inline">${f.name}</span>` +
+            `<span class="list-row__subtitle">${f.sizeText} • ${isEn ? "Demo file" : "ملف تجريبي"}</span>` +
+          "</span>" +
+          '<div class="dd-file-actions">' +
+            `<button type="button" class="soft-btn" data-dd-download-file="${f.id}">${isEn ? "Download" : "تنزيل"}</button>` +
+          "</div>";
+        filesList.appendChild(row);
+      });
+    }
+  }
+
+  // محتوى تبويب المهام
+  const tasksList = document.getElementById("dd-tasks-list");
+  const tasksEmpty = document.getElementById("dd-tasks-empty");
+  if (tasksList) {
+    tasksList.innerHTML = "";
+    const items = isLocal
+      ? (appState.hubTasks || []).slice(0, 4).map((t) => ({
+          title: isEn ? t.titleEn || t.titleAr : t.titleAr,
+          status: t.category === "finished" ? (isEn ? "Finished" : "منتهية") : t.category === "running" ? (isEn ? "Running" : "جارية") : (isEn ? "Pending" : "معلقة"),
+        }))
+      : (dev.demoTasks || []).map((t) => ({
+          title: isEn ? t.titleEn || t.titleAr : t.titleAr,
+          status: t.status === "done" ? (isEn ? "Completed" : "مكتملة") : (isEn ? "Running" : "جارية"),
+        }));
+
+    items.forEach((it) => {
+      const card = document.createElement("div");
+      card.className = "hub-task-card glass-surface";
+      card.innerHTML =
+        '<div class="hub-task-card__top">' +
+          `<strong class="hub-task-card__title">${it.title}</strong>` +
+          `<span class="pill-tag pill-tag--blue">${it.status}</span>` +
+        "</div>";
+      tasksList.appendChild(card);
+    });
+
+    if (tasksEmpty) {
+      tasksEmpty.hidden = items.length > 0;
+      tasksEmpty.textContent = isEn
+        ? "No tasks recorded on this device."
+        : "لا توجد مهام مسجلة على هذا الجهاز حاليًا.";
+    }
+  }
+
+  setTxt(
+    "dd-demo-note",
+    isEn
+      ? "Note: Terminal, files, and upload/download actions above are demo previews only — no real remote connection or file transfer occurs."
+      : "ملحوظة: الطرفية والملفات وعمليات الرفع والتنزيل أعلاه تجريبية للعرض فقط؛ لا يتم الاتصال الفعلي بالجهاز أو نقل ملفات عبر الشبكة."
+  );
+}
+
+function runDeviceDetailsCommand(rawCmd) {
+  const cmd = (rawCmd || "").trim();
+  const dev = getDeviceById(activeDeviceDetailsId);
+  if (!cmd || !dev) return;
+
+  const isEn = appState.lang === "en";
+  const log = getOrInitDeviceTerminalLog(dev);
+  const lower = cmd.toLowerCase();
+
+  if (lower === "clear") {
+    deviceTerminalLogs[dev.id] = [
+      `# Demo Shell (${dev.endpoint}) cleared`,
+    ];
+    renderDeviceDetailsScreen();
+    return;
+  }
+
+  log.push(`$ ${cmd}`);
+  if (!dev.connected) {
+    log.push(isEn ? "[DEMO] Device is offline — tap Reconnect first." : "[تجريبي] الجهاز غير متصل — اضغط إعادة اتصال أولًا.");
+  } else if (lower === "status") {
+    log.push(`[DEMO] ${dev.endpoint} • status=OK • scope=${dev.isLocal ? "local" : "remote"}`);
+  } else if (lower === "ls") {
+    const names = (dev.files || []).map((f) => f.name).join("  ");
+    log.push(names || "(empty)");
+  } else if (lower === "ping") {
+    log.push(`[DEMO] pong from ${dev.endpoint} time=${dev.latency || "14 ms"}`);
+  } else {
+    log.push(
+      isEn
+        ? `[DEMO] Command "${cmd}" not recognized in demo shell (try: status, ls, ping, clear)`
+        : `[تجريبي] الأمر "${cmd}" غير معروف في الطرفية التجريبية (جرّب: status / ls / ping / clear)`
+    );
+  }
+
+  renderDeviceDetailsScreen();
+}
+
+function triggerDemoFileDownload(fileObj, deviceName) {
+  const isEn = appState.lang === "en";
+  const content =
+    (isEn ? `=== Demo File Download from ${deviceName} ===\n` : `=== تنزيل ملف تجريبي من ${deviceName} ===\n`) +
+    `File: ${fileObj.name}\nSize: ${fileObj.sizeText}\n\n` +
+    (isEn
+      ? "Note: This is a demo preview file generated locally in the browser."
+      : "ملحوظة: هذا ملف معاينة تجريبي تم توليده محليًا داخل المتصفح.");
+
+  try {
+    const blob = new Blob(["\uFEFF" + content], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = fileObj.name.endsWith(".txt") ? fileObj.name : `${fileObj.name}.txt`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showUiOnlyToast(
+      isEn ? `Downloaded demo file: ${fileObj.name}` : `تم تنزيل الملف التجريبي: ${fileObj.name}`
+    );
+  } catch (_) {
+    showUiOnlyToast(isEn ? "Download unavailable in this browser" : "تعذّر التنزيل في هذا المتصفح");
+  }
+}
+
+/* ---------- نافذة ربط / تعديل جهاز بعيد ---------- */
+function syncLinkDeviceModalUI() {
+  const isEn = appState.lang === "en";
+  const isEdit = Boolean(linkDeviceModalState.editingId);
+  const setTxt = (id, ar, en) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = isEn ? en : ar;
+  };
+
+  setTxt("ld-modal-title", isEdit ? "تعديل الجهاز البعيد" : "ربط جهاز بعيد", isEdit ? "Edit Remote Device" : "Link Remote Device");
+  setTxt("ld-modal-subtitle", "أضف كمبيوتر أو خادم بطريقة الربط المناسبة", "Add a computer or server using your preferred method");
+  setTxt("ld-name-label", "اسم الجهاز *", "Device Name *");
+  setTxt("ld-type-label", "نوع الجهاز", "Device Type");
+  setTxt("ld-method-label", "طريقة الربط", "Link Method");
+  setTxt("ld-qr-title", "رمز اقتران تجريبي سريع", "Quick Demo Pairing QR");
+  setTxt("ld-qr-desc", "امسح الرمز من تطبيق الوكيل على الجهاز البعيد (محاكاة فقط).", "Scan from the remote agent companion (demo simulation only).");
+  setTxt("ld-ssh-host-label", "عنوان الخادم / IP *", "Host / IP Address *");
+  setTxt("ld-ssh-user-label", "اسم المستخدم", "Username");
+  setTxt("ld-ssh-port-label", "المنفذ", "Port");
+  setTxt("ld-code-label", "كود الربط اليدوي *", "Manual Pairing Code *");
+  setTxt("btn-ld-gen-code", "توليد", "Generate");
+  setTxt(
+    "ld-demo-note",
+    "ملحوظة: هذا ربط تجريبي يُحفظ محليًا في هذا المتصفح فقط ولا يتم فتح اتصال SSH أو شبكة حقيقي.",
+    "Note: Demo device link saved in this browser only — no real SSH or network connection is opened."
+  );
+  setTxt("btn-ld-save", isEdit ? "حفظ التعديلات" : "ربط وحفظ", isEdit ? "Save Changes" : "Link & Save");
+  setTxt("btn-ld-close", "إغلاق", "Close");
+
+  const qrTokenEl = document.getElementById("ld-qr-token");
+  if (qrTokenEl) qrTokenEl.textContent = linkDeviceModalState.qrToken;
+
+  document.querySelectorAll("[data-ld-type]").forEach((btn) => {
+    const val = btn.dataset.ldType;
+    const sel = val === linkDeviceModalState.type;
+    btn.classList.toggle("is-selected", sel);
+    btn.setAttribute("aria-checked", String(sel));
+    const lbl = btn.querySelector(".segmented-control__label");
+    if (lbl) lbl.textContent = getDeviceTypeLabel(val, isEn);
+  });
+
+  document.querySelectorAll("[data-ld-method]").forEach((btn) => {
+    const val = btn.dataset.ldMethod;
+    const sel = val === linkDeviceModalState.method;
+    btn.classList.toggle("is-selected", sel);
+    btn.setAttribute("aria-checked", String(sel));
+    const lbl = btn.querySelector(".segmented-control__label");
+    if (lbl) lbl.textContent = getDeviceMethodLabel(val, isEn);
+  });
+
+  const boxQr = document.getElementById("ld-box-qr");
+  const boxSsh = document.getElementById("ld-box-ssh");
+  const boxCode = document.getElementById("ld-box-code");
+  if (boxQr) boxQr.hidden = linkDeviceModalState.method !== "qr";
+  if (boxSsh) boxSsh.hidden = linkDeviceModalState.method !== "ssh";
+  if (boxCode) boxCode.hidden = linkDeviceModalState.method !== "code";
+
+  const fb = document.getElementById("ld-feedback");
+  if (fb) {
+    if (!linkDeviceModalState.errorCode) {
+      fb.hidden = true;
+      fb.textContent = "";
+    } else {
+      const msgs = {
+        name: isEn ? "Please enter a device name." : "يرجى إدخال اسم الجهاز أولًا.",
+        ssh: isEn ? "Please enter a host or IP address for SSH." : "يرجى إدخال عنوان الخادم أو IP للربط عبر SSH.",
+        code: isEn ? "Please enter or generate a manual pairing code." : "يرجى إدخال أو توليد كود الربط اليدوي.",
+      };
+      fb.hidden = false;
+      fb.className = "provider-test-result provider-test-result--error";
+      fb.textContent = msgs[linkDeviceModalState.errorCode] || "";
+    }
+  }
+}
+
+function openLinkDeviceModal(editDeviceId = null) {
+  linkDeviceModalState.editingId = editDeviceId;
+  linkDeviceModalState.errorCode = null;
+
+  const nameIn = document.getElementById("ld-name-input");
+  const hostIn = document.getElementById("ld-ssh-host-input");
+  const userIn = document.getElementById("ld-ssh-user-input");
+  const portIn = document.getElementById("ld-ssh-port-input");
+  const codeIn = document.getElementById("ld-code-input");
+
+  const existing = editDeviceId
+    ? appState.devicesHub.remoteDevices.find((d) => d.id === editDeviceId)
+    : null;
+
+  if (existing) {
+    linkDeviceModalState.type = existing.type || "computer";
+    linkDeviceModalState.method = existing.method || "ssh";
+    linkDeviceModalState.qrToken = existing.method === "qr" && existing.pairCode ? existing.pairCode : generateDemoPairCode("QR-MOONI");
+    if (nameIn) nameIn.value = getRemoteDeviceDisplayName(existing);
+    if (hostIn) hostIn.value = existing.host || "";
+    if (userIn) userIn.value = existing.user || "dev";
+    if (portIn) portIn.value = existing.port || "22";
+    if (codeIn) codeIn.value = existing.pairCode || generateDemoPairCode("MOONI");
+  } else {
+    linkDeviceModalState.type = "computer";
+    linkDeviceModalState.method = "qr";
+    linkDeviceModalState.qrToken = generateDemoPairCode("QR-MOONI");
+    if (nameIn) nameIn.value = "";
+    if (hostIn) hostIn.value = "";
+    if (userIn) userIn.value = "dev";
+    if (portIn) portIn.value = "22";
+    if (codeIn) codeIn.value = generateDemoPairCode("MOONI");
+  }
+
+  syncLinkDeviceModalUI();
+  openOverlay("modal-link-device");
+  if (nameIn) nameIn.focus();
+}
+
+function syncDeviceMenuModalUI() {
+  const dev = appState.devicesHub.remoteDevices.find((d) => d.id === activeDeviceMenuId);
+  if (!dev) return;
+  const isEn = appState.lang === "en";
+  const isConn = Boolean(dev.connected);
+  const setTxt = (id, ar, en) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = isEn ? en : ar;
+  };
+
+  setTxt("dm-modal-title", "خيارات الجهاز", "Device Options");
+  const sub = document.getElementById("dm-modal-subtitle");
+  if (sub) sub.textContent = getRemoteDeviceDisplayName(dev);
+  setTxt("dm-label-details", "عرض التفاصيل", "View Details");
+  setTxt("dm-sub-details", "فتح الطرفية والملفات والمهام وحالة الشبكة", "Open terminal, files, tasks & network status");
+  setTxt("dm-label-edit", "تعديل", "Edit");
+  setTxt("dm-sub-edit", "تعديل اسم الجهاز أو طريقة الربط", "Edit device name or link method");
+  setTxt("dm-label-toggle", isConn ? "قطع اتصال" : "إعادة اتصال", isConn ? "Disconnect" : "Reconnect");
+  setTxt("dm-sub-toggle", "تغيير حالة اتصال الجهاز البعيد", "Toggle remote device connection state");
+  setTxt("dm-label-delete", "حذف", "Delete");
+  setTxt("dm-sub-delete", "إزالة هذا الجهاز من القائمة نهائيًا", "Remove this device permanently");
+  setTxt("btn-dm-close", "إغلاق", "Close");
+}
+
+function ensureSessionForDevice(deviceId) {
+  const isEn = appState.lang === "en";
+  const exists = appState.devicesHub.activeSessions.some((s) => s.deviceId === deviceId);
+  if (exists) return;
+
+  const nowStr =
+    typeof getFormattedNowClock === "function" ? getFormattedNowClock(isEn) : "10:30";
+
+  if (deviceId === "local_phone") {
+    appState.devicesHub.activeSessions.unshift({
+      id: `sess_local_${Date.now()}`,
+      deviceId: "local_phone",
+      scope: "local",
+      titleAr: "جلسة المحرك المحلي",
+      titleEn: "Local Engine Session",
+      deviceNameAr: "هذا الهاتف",
+      deviceNameEn: "This Phone",
+      channel: "Local IPC",
+      startedAt: nowStr,
+    });
+  } else {
+    const dev = appState.devicesHub.remoteDevices.find((d) => d.id === deviceId);
+    if (!dev) return;
+    appState.devicesHub.activeSessions.unshift({
+      id: `sess_rem_${Date.now()}`,
+      deviceId: dev.id,
+      scope: "remote",
+      titleAr: `جلسة ${getDeviceMethodLabel(dev.method, false)} تجريبية`,
+      titleEn: `Demo ${getDeviceMethodLabel(dev.method, true)} Session`,
+      deviceNameAr: dev.name,
+      deviceNameEn: dev.nameEn || dev.name,
+      channel: `${getDeviceMethodLabel(dev.method, true)} • ${getDeviceEndpoint(dev)}`,
+      startedAt: nowStr,
+    });
+  }
+}
+
+function removeSessionsForDevice(deviceId) {
+  appState.devicesHub.activeSessions = appState.devicesHub.activeSessions.filter(
+    (s) => s.deviceId !== deviceId
+  );
+}
+
+/* ---------- ربط النماذج والأحداث للخطوة 6 ---------- */
+const linkDeviceFormEl = document.getElementById("link-device-form");
+if (linkDeviceFormEl) {
+  linkDeviceFormEl.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const isEn = appState.lang === "en";
+    const nameVal = (document.getElementById("ld-name-input")?.value || "").trim();
+    const hostVal = (document.getElementById("ld-ssh-host-input")?.value || "").trim();
+    const userVal = (document.getElementById("ld-ssh-user-input")?.value || "").trim() || "dev";
+    const portVal = (document.getElementById("ld-ssh-port-input")?.value || "").trim() || "22";
+    const codeVal = (document.getElementById("ld-code-input")?.value || "").trim();
+
+    if (!nameVal) {
+      linkDeviceModalState.errorCode = "name";
+      syncLinkDeviceModalUI();
+      return;
+    }
+    if (linkDeviceModalState.method === "ssh" && !hostVal) {
+      linkDeviceModalState.errorCode = "ssh";
+      syncLinkDeviceModalUI();
+      return;
+    }
+    if (linkDeviceModalState.method === "code" && !codeVal) {
+      linkDeviceModalState.errorCode = "code";
+      syncLinkDeviceModalUI();
+      return;
+    }
+
+    const pairToken =
+      linkDeviceModalState.method === "qr"
+        ? linkDeviceModalState.qrToken
+        : linkDeviceModalState.method === "code"
+          ? codeVal
+          : "";
+
+    if (linkDeviceModalState.editingId) {
+      const target = appState.devicesHub.remoteDevices.find(
+        (d) => d.id === linkDeviceModalState.editingId
+      );
+      if (target) {
+        target.name = nameVal;
+        target.nameEn = "";
+        target.type = linkDeviceModalState.type;
+        target.method = linkDeviceModalState.method;
+        target.host = hostVal || target.host || "remote.local";
+        target.user = userVal;
+        target.port = portVal;
+        target.pairCode = pairToken;
+      }
+      showUiOnlyToast(isEn ? "Device updated (demo)" : "تم تحديث بيانات الجهاز");
+    } else {
+      const newDev = {
+        id: `rem_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+        name: nameVal,
+        nameEn: "",
+        type: linkDeviceModalState.type,
+        method: linkDeviceModalState.method,
+        host: hostVal || "remote.mooni.local",
+        user: userVal,
+        port: portVal,
+        pairCode: pairToken,
+        connected: true,
+        latency: "21 ms",
+        netTypeAr: "شبكة بعيدة (تجريبية)",
+        netTypeEn: "Remote Network (demo)",
+        files: [{ id: `rf_${Date.now()}`, name: "welcome-remote.txt", sizeText: "512 B", source: "remote" }],
+        demoTasks: [{ titleAr: "فحص الاتصال المبدئي (تجريبي)", titleEn: "Initial connection check (demo)", status: "done" }],
+      };
+      appState.devicesHub.remoteDevices.unshift(newDev);
+      ensureSessionForDevice(newDev.id);
+      showUiOnlyToast(isEn ? "Remote device linked (demo)" : "تم ربط الجهاز البعيد وحفظه (تجريبي)");
+    }
+
+    saveDevicesHub(appState.devicesHub);
+    syncDevicesHubUI();
+    closeOverlay("modal-link-device");
+  });
+}
+
+const ddTerminalFormEl = document.getElementById("dd-terminal-form");
+if (ddTerminalFormEl) {
+  ddTerminalFormEl.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const inp = document.getElementById("dd-terminal-input");
+    if (!inp) return;
+    runDeviceDetailsCommand(inp.value);
+    inp.value = "";
+    inp.focus();
+  });
+}
+
+const ddUploadInputEl = document.getElementById("dd-upload-file-input");
+if (ddUploadInputEl) {
+  ddUploadInputEl.addEventListener("change", () => {
+    const file = ddUploadInputEl.files && ddUploadInputEl.files[0];
+    if (!file) return;
+    const isEn = appState.lang === "en";
+    const sizeText =
+      typeof formatModelFileSize === "function"
+        ? formatModelFileSize(file.size, isEn)
+        : `${Math.max(1, Math.round(file.size / 1024))} KB`;
+
+    const newFile = {
+      id: `up_${Date.now()}`,
+      name: file.name,
+      sizeText,
+      source: activeDeviceDetailsId === "local_phone" ? "local" : "remote",
+    };
+
+    if (activeDeviceDetailsId === "local_phone") {
+      appState.devicesHub.localFiles.unshift(newFile);
+    } else {
+      const rem = appState.devicesHub.remoteDevices.find((d) => d.id === activeDeviceDetailsId);
+      if (rem) {
+        rem.files = [newFile, ...(rem.files || [])];
+      }
+    }
+
+    ddUploadInputEl.value = "";
+    saveDevicesHub(appState.devicesHub);
+    renderDeviceDetailsScreen();
+    showUiOnlyToast(
+      isEn
+        ? `Demo upload recorded: ${file.name} (not sent over network)`
+        : `تم تسجيل رفع تجريبي للملف: ${file.name} (دون نقل حقيقي)`
+    );
+  });
+}
+
+document.addEventListener("click", (e) => {
+  const isEn = appState.lang === "en";
+
+  // أزرار محرك «هذا الهاتف» (تشغيل / إيقاف / فحص)
+  if (e.target.closest('[data-action="local-engine-start"]')) {
+    appState.devicesHub.localEngineRunning = true;
+    ensureSessionForDevice("local_phone");
+    saveDevicesHub(appState.devicesHub);
+    syncDevicesHubUI();
+    showUiOnlyToast(isEn ? "Local engine started (demo)" : "تم تشغيل المحرك المحلي (تجريبي)");
+    return;
+  }
+
+  if (e.target.closest('[data-action="local-engine-stop"]')) {
+    appState.devicesHub.localEngineRunning = false;
+    removeSessionsForDevice("local_phone");
+    saveDevicesHub(appState.devicesHub);
+    syncDevicesHubUI();
+    showUiOnlyToast(isEn ? "Local engine stopped (demo)" : "تم إيقاف المحرك المحلي (تجريبي)");
+    return;
+  }
+
+  if (e.target.closest('[data-action="local-engine-check"]')) {
+    localEngineCheckVisible = true;
+    renderLocalEngineCheckBox();
+    showUiOnlyToast(isEn ? "Local engine check complete (demo)" : "اكتمل فحص المحرك المحلي (تجريبي)");
+    return;
+  }
+
+  // فتح نافذة ربط جهاز + اختيار النوع والطريقة وتوليد الكود
+  if (e.target.closest('[data-action="open-link-device"]')) {
+    openLinkDeviceModal(null);
+    return;
+  }
+
+  const ldTypeBtn = e.target.closest("[data-ld-type]");
+  if (ldTypeBtn) {
+    linkDeviceModalState.type = ldTypeBtn.dataset.ldType;
+    syncLinkDeviceModalUI();
+    return;
+  }
+
+  const ldMethodBtn = e.target.closest("[data-ld-method]");
+  if (ldMethodBtn) {
+    linkDeviceModalState.method = ldMethodBtn.dataset.ldMethod;
+    linkDeviceModalState.errorCode = null;
+    syncLinkDeviceModalUI();
+    return;
+  }
+
+  if (e.target.closest('[data-action="ld-gen-code"]')) {
+    const codeIn = document.getElementById("ld-code-input");
+    if (codeIn) codeIn.value = generateDemoPairCode("MOONI");
+    return;
+  }
+
+  // قطع / إعادة اتصال سريع من بطاقة جهاز بعيد
+  const toggleRemBtn = e.target.closest("[data-toggle-remote-conn]");
+  if (toggleRemBtn) {
+    const dev = appState.devicesHub.remoteDevices.find(
+      (d) => d.id === toggleRemBtn.dataset.toggleRemoteConn
+    );
+    if (!dev) return;
+    dev.connected = !dev.connected;
+    dev.latency = dev.connected ? "19 ms" : "—";
+    if (dev.connected) ensureSessionForDevice(dev.id);
+    else removeSessionsForDevice(dev.id);
+    saveDevicesHub(appState.devicesHub);
+    syncDevicesHubUI();
+    showUiOnlyToast(
+      dev.connected
+        ? isEn ? "Reconnected to remote device (demo)" : "تمت إعادة الاتصال بالجهاز البعيد (تجريبي)"
+        : isEn ? "Disconnected remote device (demo)" : "تم قطع الاتصال بالجهاز البعيد"
+    );
+    return;
+  }
+
+  // قائمة ⋮ للجهاز البعيد
+  const devMenuBtn = e.target.closest("[data-open-device-menu]");
+  if (devMenuBtn) {
+    activeDeviceMenuId = devMenuBtn.dataset.openDeviceMenu;
+    syncDeviceMenuModalUI();
+    openOverlay("modal-device-card-menu");
+    return;
+  }
+
+  const devMenuAct = e.target.closest("[data-device-menu-action]");
+  if (devMenuAct && activeDeviceMenuId) {
+    const act = devMenuAct.dataset.deviceMenuAction;
+    const targetId = activeDeviceMenuId;
+    closeOverlay("modal-device-card-menu");
+    activeDeviceMenuId = null;
+
+    const dev = appState.devicesHub.remoteDevices.find((d) => d.id === targetId);
+    if (act === "details" && dev) {
+      activeDeviceDetailsId = targetId;
+      activeDeviceDetailsTab = "terminal";
+      renderDeviceDetailsScreen();
+      navigateTo("device-details");
+      if (typeof syncBottomNavUI === "function") syncBottomNavUI();
+    } else if (act === "edit" && dev) {
+      openLinkDeviceModal(targetId);
+    } else if (act === "toggle-conn" && dev) {
+      dev.connected = !dev.connected;
+      dev.latency = dev.connected ? "19 ms" : "—";
+      if (dev.connected) ensureSessionForDevice(dev.id);
+      else removeSessionsForDevice(dev.id);
+      saveDevicesHub(appState.devicesHub);
+      syncDevicesHubUI();
+      showUiOnlyToast(
+        dev.connected
+          ? isEn ? "Device reconnected (demo)" : "تمت إعادة اتصال الجهاز"
+          : isEn ? "Device disconnected" : "تم قطع اتصال الجهاز"
+      );
+    } else if (act === "delete") {
+      appState.devicesHub.remoteDevices = appState.devicesHub.remoteDevices.filter(
+        (d) => d.id !== targetId
+      );
+      removeSessionsForDevice(targetId);
+      saveDevicesHub(appState.devicesHub);
+      syncDevicesHubUI();
+      showUiOnlyToast(isEn ? "Remote device deleted" : "تم حذف الجهاز البعيد");
+    }
+    return;
+  }
+
+  // إنهاء جلسة نشطة من القائمة
+  const endSessBtn = e.target.closest("[data-end-active-session]");
+  if (endSessBtn) {
+    const sessId = endSessBtn.dataset.endActiveSession;
+    const sess = appState.devicesHub.activeSessions.find((s) => s.id === sessId);
+    appState.devicesHub.activeSessions = appState.devicesHub.activeSessions.filter(
+      (s) => s.id !== sessId
+    );
+    if (sess) {
+      if (sess.deviceId === "local_phone") {
+        appState.devicesHub.localEngineRunning = false;
+      } else {
+        const rem = appState.devicesHub.remoteDevices.find((d) => d.id === sess.deviceId);
+        if (rem) {
+          rem.connected = false;
+          rem.latency = "—";
+        }
+      }
+    }
+    saveDevicesHub(appState.devicesHub);
+    syncDevicesHubUI();
+    showUiOnlyToast(isEn ? "Session ended (demo)" : "تم إنهاء الجلسة");
+    return;
+  }
+
+  // فتح شاشة تفاصيل جهاز (محلي أو بعيد)
+  const openDetBtn = e.target.closest("[data-open-device-details]");
+  if (openDetBtn) {
+    activeDeviceDetailsId = openDetBtn.dataset.openDeviceDetails;
+    activeDeviceDetailsTab = "terminal";
+    renderDeviceDetailsScreen();
+    navigateTo("device-details");
+    if (typeof syncBottomNavUI === "function") syncBottomNavUI();
+    return;
+  }
+
+  // تبويبات وأزرار شاشة تفاصيل الجهاز
+  const ddTabBtn = e.target.closest("[data-dd-tab]");
+  if (ddTabBtn) {
+    activeDeviceDetailsTab = ddTabBtn.dataset.ddTab;
+    renderDeviceDetailsScreen();
+    return;
+  }
+
+  if (e.target.closest('[data-action="dd-reconnect"]')) {
+    if (activeDeviceDetailsId === "local_phone") {
+      appState.devicesHub.localEngineRunning = true;
+      ensureSessionForDevice("local_phone");
+    } else {
+      const rem = appState.devicesHub.remoteDevices.find((d) => d.id === activeDeviceDetailsId);
+      if (rem) {
+        rem.connected = true;
+        rem.latency = "16 ms";
+        ensureSessionForDevice(rem.id);
+      }
+    }
+    saveDevicesHub(appState.devicesHub);
+    syncDevicesHubUI();
+    renderDeviceDetailsScreen();
+    showUiOnlyToast(isEn ? "Reconnected (demo)" : "تمت إعادة الاتصال (تجريبي)");
+    return;
+  }
+
+  if (e.target.closest('[data-action="dd-end-session"]')) {
+    if (activeDeviceDetailsId === "local_phone") {
+      appState.devicesHub.localEngineRunning = false;
+    } else {
+      const rem = appState.devicesHub.remoteDevices.find((d) => d.id === activeDeviceDetailsId);
+      if (rem) {
+        rem.connected = false;
+        rem.latency = "—";
+      }
+    }
+    removeSessionsForDevice(activeDeviceDetailsId);
+    saveDevicesHub(appState.devicesHub);
+    syncDevicesHubUI();
+    renderDeviceDetailsScreen();
+    showUiOnlyToast(isEn ? "Device session ended" : "تم إنهاء جلسة الجهاز");
+    return;
+  }
+
+  const ddCmdChip = e.target.closest("[data-dd-cmd]");
+  if (ddCmdChip) {
+    runDeviceDetailsCommand(ddCmdChip.dataset.ddCmd);
+    return;
+  }
+
+  if (e.target.closest('[data-action="dd-upload-file"]')) {
+    if (ddUploadInputEl) ddUploadInputEl.click();
+    return;
+  }
+
+  const ddDownBtn = e.target.closest("[data-dd-download-file]");
+  if (ddDownBtn) {
+    const dev = getDeviceById(activeDeviceDetailsId);
+    const fileObj = (dev && dev.files || []).find((f) => f.id === ddDownBtn.dataset.ddDownloadFile);
+    if (dev && fileObj) {
+      triggerDemoFileDownload(fileObj, isEn ? dev.nameEn || dev.name : dev.name);
+    }
+    return;
+  }
+
+  // مزامنة الترجمة عند تبديل اللغة
+  if (e.target.closest('#btn-toggle-lang, [data-action="toggle-lang"]')) {
+    syncDevicesHubUI();
+    syncLinkDeviceModalUI();
+    if (activeDeviceMenuId) syncDeviceMenuModalUI();
+    if (activeDeviceDetailsId) renderDeviceDetailsScreen();
+  }
+});
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    closeOverlay("modal-link-device");
+    closeOverlay("modal-device-card-menu");
+  }
+});
+
+syncDevicesHubUI();

@@ -5449,3 +5449,321 @@ input:focus-visible {
 [data-theme="light"] .drawer-engine-status--stopped .drawer-engine-status__dot {
   box-shadow: none;
 }
+
+/* =========================================================
+   الخطوة 7: النافذة السفلية لاختيار النموذج (داكن/فاتح + RTL/LTR)
+   ========================================================= */
+.model-picker-sheet {
+  width: 100%;
+  max-height: 86dvh;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px 14px calc(16px + env(safe-area-inset-bottom, 0px));
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  overflow: hidden;
+}
+
+.mp-sheet__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mp-sheet__titles {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.mp-sheet__header-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.mp-open-screen-btn {
+  padding: 6px 10px;
+  font-size: 11.5px;
+}
+
+.mp-inner-tabs {
+  flex-shrink: 0;
+}
+
+.mp-inner-tabs .tasks-tab-btn {
+  flex: 1;
+  justify-content: center;
+}
+
+.mp-sheet__body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-bottom: 4px;
+}
+
+.mp-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mp-panel[hidden] {
+  display: none;
+}
+
+.mp-filter-block {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.mp-filter-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+  padding: 0 2px;
+}
+
+.mp-chips-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+
+.mp-chips-row::-webkit-scrollbar {
+  display: none;
+}
+
+.mp-chips-row .agents-filter-chip {
+  flex-shrink: 0;
+  padding: 5px 11px;
+  font-size: 11.5px;
+}
+
+.mp-cards-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.mp-model-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 13px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--glass-border);
+  background: rgba(255, 255, 255, 0.04);
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.mp-model-card.is-selected {
+  border-color: rgba(91, 155, 255, 0.55);
+  background: rgba(91, 155, 255, 0.09);
+  box-shadow: 0 0 0 1px rgba(91, 155, 255, 0.2);
+}
+
+.mp-model-card__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mp-model-card__title-wrap {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.mp-model-card__name {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.mp-model-card__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.mp-model-card__caps {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.mp-model-card__stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.mp-stat-pill {
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid var(--glass-border);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.mp-stat-pill__label {
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+
+.mp-stat-pill__val {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.mp-select-btn {
+  flex-shrink: 0;
+}
+
+/* الإعدادات المتقدمة والنموذج الاحتياطي */
+.mp-setting-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 13px;
+  border-radius: var(--radius-lg);
+}
+
+.mp-range-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mp-range {
+  width: 100%;
+  accent-color: var(--accent-blue);
+  cursor: pointer;
+}
+
+.mp-range-hints {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.mp-adv-actions {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 8px;
+}
+
+.mp-fb-summary {
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+.mp-fb-warn {
+  margin: 0;
+}
+
+.mp-rules-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mp-rule-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.mp-rule-item input[type="checkbox"] {
+  margin-top: 3px;
+  accent-color: var(--accent-blue);
+  flex-shrink: 0;
+}
+
+/* بطاقة المزامنة المباشرة أعلى شاشة النماذج (#screen-models) */
+.mp-sync-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 13px;
+  border-radius: var(--radius-lg);
+  border-color: rgba(91, 155, 255, 0.38);
+  background: rgba(91, 155, 255, 0.08);
+}
+
+.mp-sync-banner__info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.mp-sync-banner__label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent-blue);
+}
+
+.mp-sync-banner__title {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.mp-sync-banner__sub {
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+/* توافق الوضع الفاتح */
+[data-theme="light"] .mp-model-card:not(.is-selected) {
+  background: rgba(15, 23, 42, 0.03);
+  border-color: rgba(15, 23, 42, 0.1);
+}
+
+[data-theme="light"] .mp-model-card.is-selected {
+  background: rgba(37, 99, 235, 0.07);
+  border-color: rgba(37, 99, 235, 0.4);
+  box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.16);
+}
+
+[data-theme="light"] .mp-stat-pill {
+  background: rgba(255, 255, 255, 0.78);
+  border-color: rgba(15, 23, 42, 0.09);
+}
+
+[data-theme="light"] .mp-sync-banner {
+  background: rgba(37, 99, 235, 0.07);
+  border-color: rgba(37, 99, 235, 0.28);
+}

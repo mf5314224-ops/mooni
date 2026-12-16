@@ -9814,3 +9814,889 @@ document.addEventListener("keydown", (e) => {
 });
 
 syncDevicesHubUI();
+
+/* =========================================================
+   الخطوة 7: النافذة السفلية المطوّرة لاختيار النموذج + إعدادات متقدمة + نموذج احتياطي
+   ========================================================= */
+const MODEL_PICKER_STORAGE_KEY = "mooni_model_picker_v7";
+
+const BASE_MODEL_PICKER_CATALOG = [
+  {
+    id: "pro-2.5",
+    provider: "cloud",
+    categories: ["cloud", "image", "audio"],
+    hasCost: true,
+    nameAr: "نموذج برو 2.5",
+    nameEn: "Pro 2.5",
+    capsAr: "تحليل عميق، برمجة، فهم صور وصوت وسياق طويل.",
+    capsEn: "Deep reasoning, coding, image & audio understanding, long context.",
+    speedAr: "متوسطة • ~1.4 ث",
+    speedEn: "Medium • ~1.4s",
+    costAr: "سحابي • $0.005 / رسالة (تجريبي)",
+    costEn: "Cloud • $0.005 / msg (demo)",
+  },
+  {
+    id: "flash-2.5",
+    provider: "cloud",
+    categories: ["cloud", "image", "audio"],
+    hasCost: true,
+    nameAr: "نموذج فلاش 2.5",
+    nameEn: "Flash 2.5",
+    capsAr: "ردود يومية سريعة، تلخيص، وقراءة صور وصوتيات.",
+    capsEn: "Fast daily replies, summaries, and image/audio input.",
+    speedAr: "سريعة جدًا • ~0.7 ث",
+    speedEn: "Very Fast • ~0.7s",
+    costAr: "سحابي • $0.001 / رسالة (تجريبي)",
+    costEn: "Cloud • $0.001 / msg (demo)",
+  },
+  {
+    id: "local-1.7b",
+    provider: "local",
+    categories: ["local"],
+    hasCost: false,
+    nameAr: "نموذج محلي 1.7B",
+    nameEn: "Local 1.7B",
+    capsAr: "يعمل على الجهاز بدون إنترنت للمحادثة وتنظيم المهام.",
+    capsEn: "Runs offline on-device for private chat and task planning.",
+    speedAr: "سريعة محليًا • ~1.1 ث",
+    speedEn: "Fast local • ~1.1s",
+    costAr: "مجاني • بدون باقة (محلي)",
+    costEn: "Free • Offline (Local)",
+  },
+  {
+    id: "local-0.6b",
+    provider: "local",
+    categories: ["local"],
+    hasCost: false,
+    nameAr: "نموذج محلي 0.6B",
+    nameEn: "Local 0.6B",
+    capsAr: "خفيف جدًا للأسئلة القصيرة وتوفير البطارية والبيانات.",
+    capsEn: "Ultra-light for quick prompts with minimal battery usage.",
+    speedAr: "فائقة محليًا • ~0.5 ث",
+    speedEn: "Ultra-fast local • ~0.5s",
+    costAr: "مجاني • بدون باقة (محلي)",
+    costEn: "Free • Offline (Local)",
+  },
+  {
+    id: "cloud-image-studio",
+    provider: "cloud",
+    categories: ["cloud", "image"],
+    hasCost: true,
+    nameAr: "استوديو الصور (تجريبي)",
+    nameEn: "Image Studio (Demo)",
+    capsAr: "توليد وتعديل الصور من الوصف النصي بدقة عالية.",
+    capsEn: "Generate and edit images directly from text descriptions.",
+    speedAr: "متوسطة • ~2.8 ث",
+    speedEn: "Medium • ~2.8s",
+    costAr: "سحابي • $0.02 / صورة (تجريبي)",
+    costEn: "Cloud • $0.02 / image (demo)",
+  },
+  {
+    id: "cloud-voice-live",
+    provider: "cloud",
+    categories: ["cloud", "audio"],
+    hasCost: true,
+    nameAr: "الصوت المباشر (تجريبي)",
+    nameEn: "Voice Live (Demo)",
+    capsAr: "محادثة صوتية فورية وتفريغ صوتي منخفض التأخير.",
+    capsEn: "Low-latency live voice chat and speech transcription.",
+    speedAr: "فورية • ~0.4 ث",
+    speedEn: "Instant • ~0.4s",
+    costAr: "سحابي • $0.01 / دقيقة (تجريبي)",
+    costEn: "Cloud • $0.01 / min (demo)",
+  },
+  {
+    id: "custom-gateway",
+    provider: "custom",
+    categories: ["custom", "cloud"],
+    hasCost: true,
+    nameAr: "نموذج البوابة المخصصة",
+    nameEn: "Custom Gateway Model",
+    capsAr: "يعمل عبر بوابة النماذج الإضافية أو خادمك المخصص.",
+    capsEn: "Runs via your additional models gateway or custom endpoint.",
+    speedAr: "حسب المزوّد • ~1.2 ث",
+    speedEn: "Provider-dependent • ~1.2s",
+    costAr: "مخصص • حسب تسعير البوابة (تجريبي)",
+    costEn: "Custom • Gateway pricing (demo)",
+  },
+];
+
+function getDefaultModelPickerState() {
+  return {
+    selectedModelId: "pro-2.5",
+    temperature: 0.7,
+    maxTokens: 2048,
+    instructions: "",
+    fallbackEnabled: true,
+    fallbackModelId: "local-1.7b",
+    fallbackRules: {
+      onError: true,
+      onRateLimit: true,
+      notifyBefore: true,
+    },
+  };
+}
+
+function readSavedModelPickerState() {
+  const def = getDefaultModelPickerState();
+  try {
+    const raw = localStorage.getItem(MODEL_PICKER_STORAGE_KEY);
+    if (!raw) return def;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object") return def;
+    const temp = Number(parsed.temperature);
+    const tokens = Number(parsed.maxTokens);
+    return {
+      selectedModelId:
+        typeof parsed.selectedModelId === "string" && parsed.selectedModelId
+          ? parsed.selectedModelId
+          : def.selectedModelId,
+      temperature: Number.isFinite(temp)
+        ? Math.min(2, Math.max(0, temp))
+        : def.temperature,
+      maxTokens: Number.isFinite(tokens)
+        ? Math.min(8192, Math.max(256, tokens))
+        : def.maxTokens,
+      instructions:
+        typeof parsed.instructions === "string" ? parsed.instructions : "",
+      fallbackEnabled:
+        typeof parsed.fallbackEnabled === "boolean"
+          ? parsed.fallbackEnabled
+          : def.fallbackEnabled,
+      fallbackModelId:
+        typeof parsed.fallbackModelId === "string" && parsed.fallbackModelId
+          ? parsed.fallbackModelId
+          : def.fallbackModelId,
+      fallbackRules: {
+        onError:
+          parsed.fallbackRules && typeof parsed.fallbackRules.onError === "boolean"
+            ? parsed.fallbackRules.onError
+            : true,
+        onRateLimit:
+          parsed.fallbackRules && typeof parsed.fallbackRules.onRateLimit === "boolean"
+            ? parsed.fallbackRules.onRateLimit
+            : true,
+        notifyBefore:
+          parsed.fallbackRules && typeof parsed.fallbackRules.notifyBefore === "boolean"
+            ? parsed.fallbackRules.notifyBefore
+            : true,
+      },
+    };
+  } catch (_) {
+    return def;
+  }
+}
+
+function saveModelPickerState(state) {
+  try {
+    localStorage.setItem(MODEL_PICKER_STORAGE_KEY, JSON.stringify(state));
+  } catch (_) {}
+}
+
+function getAllPickerModels() {
+  const isEn = appState.lang === "en";
+  const gw = appState.extraGateway;
+
+  const list = BASE_MODEL_PICKER_CATALOG.map((item) => {
+    if (item.id === "custom-gateway" && gw && gw.connected && gw.name) {
+      return {
+        ...item,
+        nameAr: `مخصص: ${gw.name}`,
+        nameEn: `Custom: ${gw.name}`,
+      };
+    }
+    return item;
+  });
+
+  const imported = Array.isArray(appState.importedLocalModels)
+    ? appState.importedLocalModels
+    : [];
+  imported.forEach((imp) => {
+    const sizeTxt =
+      typeof formatModelFileSize === "function"
+        ? formatModelFileSize(imp.sizeBytes, isEn)
+        : "";
+    list.push({
+      id: `imp_${imp.id}`,
+      provider: "custom",
+      categories: ["local", "custom"],
+      hasCost: false,
+      nameAr: imp.name,
+      nameEn: imp.name,
+      capsAr: `نموذج مستورد محليًا (${sizeTxt || "ملف محلي"}) — معاينة تجريبية.`,
+      capsEn: `Locally imported model (${sizeTxt || "local file"}) — demo preview.`,
+      speedAr: "محلي • حسب الجهاز",
+      speedEn: "Local • Device-dependent",
+      costAr: "مجاني • ملف مستورد (محلي)",
+      costEn: "Free • Imported file (Local)",
+    });
+  });
+
+  return list;
+}
+
+function getPickerModelById(id) {
+  const all = getAllPickerModels();
+  return all.find((m) => m.id === id) || all[0];
+}
+
+appState.modelPicker = readSavedModelPickerState();
+let activeMpTab = "models"; // models | advanced | fallback
+let mpProviderFilter = "all"; // all | local | cloud | custom
+let mpCategoryFilter = "all"; // all | local | cloud | custom | image | audio
+let mpSearchQuery = "";
+let isSyncingPickerModelName = false;
+
+function getMpTagMeta(tag, isEn) {
+  const map = {
+    local: { label: isEn ? "Local" : "محلي", cls: "pill-tag--green" },
+    cloud: { label: isEn ? "Cloud" : "سحابي", cls: "pill-tag--blue" },
+    custom: { label: isEn ? "Custom" : "مخصص", cls: "pill-tag--purple" },
+    image: { label: isEn ? "Image" : "صورة", cls: "pill-tag--amber" },
+    audio: { label: isEn ? "Audio" : "صوت", cls: "pill-tag--cyan" },
+  };
+  return map[tag] || { label: tag, cls: "" };
+}
+
+function updateHomeModelPillSafely(displayName) {
+  const pill = document.querySelector("#screen-home .model-pill");
+  if (!pill) return;
+
+  const explicitTarget = pill.querySelector(
+    ".model-pill__name, .model-pill__title, #home-model-name"
+  );
+  if (explicitTarget) {
+    explicitTarget.textContent = displayName;
+    return;
+  }
+
+  const candidateSpan = Array.from(pill.children).find(
+    (ch) =>
+      ch.tagName === "SPAN" &&
+      !ch.classList.contains("model-pill__thinking") &&
+      !ch.classList.contains("status-dot") &&
+      !ch.querySelector("svg")
+  );
+  if (candidateSpan) {
+    candidateSpan.textContent = displayName;
+    return;
+  }
+
+  const textNode = Array.from(pill.childNodes).find(
+    (n) => n.nodeType === Node.TEXT_NODE && n.textContent.trim().length > 0
+  );
+  if (textNode) {
+    textNode.textContent = ` ${displayName} `;
+  }
+}
+
+function syncSelectedModelToModelsScreen(selected) {
+  const modelsScreen = document.getElementById("screen-models");
+  if (!modelsScreen) return;
+
+  const isEn = appState.lang === "en";
+  const matchPatterns = {
+    "pro-2.5": /(برو\s*2\.5|pro\s*2\.5)/i,
+    "flash-2.5": /(فلاش\s*2\.5|flash\s*2\.5)/i,
+    "local-1.7b": /1\.7b/i,
+    "local-0.6b": /0\.6b/i,
+  };
+
+  const pattern = matchPatterns[selected.id] || null;
+  const cards = modelsScreen.querySelectorAll(".model-card");
+  if (cards.length > 0) {
+    cards.forEach((card) => {
+      const txt = `${card.textContent || ""} ${card.dataset.modelId || ""} ${card.dataset.model || ""}`;
+      const isMatch = Boolean(pattern && pattern.test(txt));
+      card.classList.toggle("is-selected", isMatch);
+      if (card.hasAttribute("aria-checked")) {
+        card.setAttribute("aria-checked", String(isMatch));
+      }
+    });
+  }
+
+  const bodyEl = modelsScreen.querySelector(".screen-body");
+  if (!bodyEl) return;
+
+  let banner = document.getElementById("mp-models-screen-sync-card");
+  if (!banner) {
+    banner = document.createElement("div");
+    banner.id = "mp-models-screen-sync-card";
+    banner.className = "mp-sync-banner glass-surface";
+    bodyEl.insertBefore(banner, bodyEl.firstChild);
+  }
+
+  const fbModel = getPickerModelById(appState.modelPicker.fallbackModelId);
+  const selName = isEn ? selected.nameEn : selected.nameAr;
+  const fbText = appState.modelPicker.fallbackEnabled
+    ? isEn
+      ? `Fallback: ${fbModel.nameEn}`
+      : `الاحتياطي: ${fbModel.nameAr}`
+    : isEn ? "Fallback: Off" : "الاحتياطي: متوقف";
+
+  banner.innerHTML =
+    '<div class="mp-sync-banner__info">' +
+      `<span class="mp-sync-banner__label">${isEn ? "Active Model in Chat" : "النموذج النشط في المحادثة"}</span>` +
+      `<strong class="mp-sync-banner__title">${selName}</strong>` +
+      `<span class="mp-sync-banner__sub">${isEn ? "Temp" : "الحرارة"} ${appState.modelPicker.temperature.toFixed(1)} • ${isEn ? "Max" : "الحد"} ${appState.modelPicker.maxTokens} • ${fbText}</span>` +
+    "</div>" +
+    `<button type="button" class="soft-btn" data-action="open-model-picker">${isEn ? "Quick Switch" : "تبديل سريع"}</button>`;
+}
+
+function syncModelPickerAcrossApp() {
+  const isEn = appState.lang === "en";
+  const selected = getPickerModelById(appState.modelPicker.selectedModelId);
+  const displayName = isEn ? selected.nameEn : selected.nameAr;
+  const isLocal =
+    selected.categories.includes("local") && selected.provider !== "cloud";
+  const isCustom =
+    selected.provider === "custom" && !selected.categories.includes("local");
+
+  isSyncingPickerModelName = true;
+  const modelEl = document.getElementById("chat-active-model");
+  const dotEl = document.getElementById("chat-agent-dot");
+  const connEl = document.getElementById("chat-conn-badge");
+
+  if (modelEl) modelEl.textContent = displayName;
+  if (dotEl) dotEl.classList.toggle("chat-agent-strip__dot--local", isLocal);
+  if (connEl) {
+    if (isLocal) {
+      connEl.className = "pill-tag pill-tag--green chat-agent-strip__conn";
+      connEl.textContent = isEn ? "Local" : "محلي";
+    } else if (isCustom) {
+      connEl.className = "pill-tag pill-tag--purple chat-agent-strip__conn";
+      connEl.textContent = isEn ? "Custom" : "مخصص";
+    } else {
+      connEl.className = "pill-tag pill-tag--blue chat-agent-strip__conn";
+      connEl.textContent = isEn ? "Cloud" : "سحابي";
+    }
+  }
+
+  updateHomeModelPillSafely(displayName);
+  syncSelectedModelToModelsScreen(selected);
+  isSyncingPickerModelName = false;
+}
+
+/* ---------- رسم محتوى النافذة السفلية (التبويبات الثلاثة) ---------- */
+function renderMpModelCards() {
+  const listEl = document.getElementById("mp-cards-list");
+  const emptyEl = document.getElementById("mp-empty-state");
+  if (!listEl) return;
+
+  const isEn = appState.lang === "en";
+  const norm =
+    typeof normalizeSearchText === "function"
+      ? normalizeSearchText
+      : (s) => (s || "").toLowerCase().trim();
+  const q = norm(mpSearchQuery);
+
+  const allModels = getAllPickerModels();
+  const filtered = allModels.filter((m) => {
+    if (mpProviderFilter !== "all") {
+      const matchesProv =
+        m.provider === mpProviderFilter ||
+        (mpProviderFilter === "local" && m.categories.includes("local"));
+      if (!matchesProv) return false;
+    }
+    if (mpCategoryFilter !== "all" && !m.categories.includes(mpCategoryFilter)) {
+      return false;
+    }
+    if (!q) return true;
+    const hay = norm(
+      `${m.nameAr} ${m.nameEn} ${m.capsAr} ${m.capsEn} ${m.costAr} ${m.costEn} ${m.categories.join(" ")}`
+    );
+    return hay.includes(q);
+  });
+
+  listEl.innerHTML = "";
+
+  filtered.forEach((m) => {
+    const isSel = m.id === appState.modelPicker.selectedModelId;
+    const card = document.createElement("article");
+    card.className = `mp-model-card${isSel ? " is-selected" : ""}`;
+
+    const tagsHtml = m.categories
+      .map((cat) => {
+        const meta = getMpTagMeta(cat, isEn);
+        return `<span class="pill-tag ${meta.cls}">${meta.label}</span>`;
+      })
+      .join("");
+
+    card.innerHTML =
+      '<div class="mp-model-card__top">' +
+        '<div class="mp-model-card__title-wrap">' +
+          `<strong class="mp-model-card__name">${isEn ? m.nameEn : m.nameAr}</strong>` +
+          `<div class="mp-model-card__tags">${tagsHtml}</div>` +
+        "</div>" +
+        `<button type="button" class="${isSel ? "soft-btn" : "primary-btn primary-btn--xs"} mp-select-btn" data-mp-select="${m.id}">` +
+          `${isSel ? (isEn ? "Selected" : "مختار") : (isEn ? "Select" : "اختيار")}` +
+        "</button>" +
+      "</div>" +
+      `<p class="mp-model-card__caps">${isEn ? m.capsEn : m.capsAr}</p>` +
+      '<div class="mp-model-card__stats">' +
+        '<div class="mp-stat-pill">' +
+          `<span class="mp-stat-pill__label">${isEn ? "Speed" : "السرعة"}</span>` +
+          `<span class="mp-stat-pill__val">${isEn ? m.speedEn : m.speedAr}</span>` +
+        "</div>" +
+        '<div class="mp-stat-pill">' +
+          `<span class="mp-stat-pill__label">${isEn ? "Demo Cost" : "التكلفة التجريبية"}</span>` +
+          `<span class="mp-stat-pill__val">${isEn ? m.costEn : m.costAr}</span>` +
+        "</div>" +
+      "</div>";
+
+    listEl.appendChild(card);
+  });
+
+  if (emptyEl) {
+    emptyEl.hidden = filtered.length > 0;
+    emptyEl.textContent = isEn
+      ? "No models match your search or selected filters."
+      : "لا توجد نماذج مطابقة للبحث أو الفلتر الحالي.";
+  }
+}
+
+function renderMpFallbackSection() {
+  const isEn = appState.lang === "en";
+  const allModels = getAllPickerModels();
+  const selectEl = document.getElementById("mp-fallback-select");
+  const enabledInput = document.getElementById("mp-fallback-enabled");
+  const metaEl = document.getElementById("mp-fb-selected-meta");
+  const warnEl = document.getElementById("mp-fallback-warning");
+
+  if (enabledInput) {
+    enabledInput.checked = Boolean(appState.modelPicker.fallbackEnabled);
+  }
+
+  if (selectEl) {
+    selectEl.innerHTML = "";
+    allModels.forEach((m) => {
+      const opt = document.createElement("option");
+      opt.value = m.id;
+      const scopeTag =
+        m.provider === "cloud"
+          ? isEn ? "Cloud" : "سحابي"
+          : m.provider === "custom"
+            ? isEn ? "Custom" : "مخصص"
+            : isEn ? "Local" : "محلي";
+      opt.textContent = `${isEn ? m.nameEn : m.nameAr} (${scopeTag})`;
+      selectEl.appendChild(opt);
+    });
+    if (allModels.some((m) => m.id === appState.modelPicker.fallbackModelId)) {
+      selectEl.value = appState.modelPicker.fallbackModelId;
+    } else if (allModels[0]) {
+      appState.modelPicker.fallbackModelId = allModels[0].id;
+      selectEl.value = allModels[0].id;
+    }
+    selectEl.disabled = !appState.modelPicker.fallbackEnabled;
+  }
+
+  const fbModel = getPickerModelById(appState.modelPicker.fallbackModelId);
+  const isSameAsPrimary = fbModel.id === appState.modelPicker.selectedModelId;
+  const isCloudOrPaid =
+    appState.modelPicker.fallbackEnabled &&
+    (fbModel.provider === "cloud" ||
+      fbModel.categories.includes("cloud") ||
+      fbModel.hasCost);
+
+  if (metaEl) {
+    metaEl.textContent = appState.modelPicker.fallbackEnabled
+      ? isEn
+        ? `${fbModel.capsEn} • ${fbModel.costEn}${isSameAsPrimary ? " (Note: Same as primary model)" : ""}`
+        : `${fbModel.capsAr} • ${fbModel.costAr}${isSameAsPrimary ? " (ملحوظة: مطابق للنموذج الأساسي)" : ""}`
+      : isEn
+        ? "Fallback switching is currently turned off."
+        : "التبديل التلقائي للنموذج الاحتياطي متوقف حاليًا.";
+  }
+
+  if (warnEl) {
+    warnEl.hidden = !isCloudOrPaid;
+    warnEl.textContent = isEn
+      ? `Warning: The selected fallback model (${fbModel.nameEn}) is cloud-based or has estimated usage cost (${fbModel.costEn}). Switch to a Local model if you want zero data or cost fallback. (Demo UI only)`
+      : `تنبيه: النموذج الاحتياطي المختار (${fbModel.nameAr}) سحابي أو يترتب عليه تكلفة استخدام تقديرية (${fbModel.costAr}). اختر نموذجًا محليًا إذا كنت تفضّل بديلًا مجانيًا بدون باقة. (إعداد تجريبي فقط)`;
+  }
+
+  document.querySelectorAll("[data-mp-rule]").forEach((cb) => {
+    const key = cb.dataset.mpRule;
+    cb.checked = Boolean(appState.modelPicker.fallbackRules[key]);
+    cb.disabled = !appState.modelPicker.fallbackEnabled;
+  });
+}
+
+function renderModelPickerSheetUI() {
+  const isEn = appState.lang === "en";
+  const setTxt = (id, ar, en) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = isEn ? en : ar;
+  };
+
+  setTxt("mp-sheet-title", "اختيار النموذج", "Select Model");
+  setTxt(
+    "mp-sheet-subtitle",
+    "اختر النموذج المناسب أو اضبط الإعدادات والبديل الاحتياطي",
+    "Choose a model or configure advanced and fallback settings"
+  );
+  setTxt("btn-mp-open-models-screen", "شاشة النماذج", "Models Screen");
+  setTxt("mp-tab-models", "النماذج", "Models");
+  setTxt("mp-tab-advanced", "إعدادات متقدمة", "Advanced");
+  setTxt("mp-tab-fallback", "نموذج احتياطي", "Fallback");
+
+  document.querySelectorAll("[data-mp-tab]").forEach((btn) => {
+    const isAct = btn.dataset.mpTab === activeMpTab;
+    btn.classList.toggle("is-active", isAct);
+    btn.setAttribute("aria-selected", String(isAct));
+  });
+  document.querySelectorAll("[data-mp-panel]").forEach((panel) => {
+    panel.hidden = panel.dataset.mpPanel !== activeMpTab;
+  });
+
+  const searchEl = document.getElementById("mp-search-input");
+  const clearBtn = document.getElementById("btn-clear-mp-search");
+  if (searchEl) {
+    searchEl.placeholder = isEn
+      ? "Search models or capabilities..."
+      : "بحث عن نموذج أو قدرة...";
+    searchEl.setAttribute("aria-label", isEn ? "Search models" : "بحث في النماذج");
+  }
+  if (clearBtn) clearBtn.hidden = !mpSearchQuery.length;
+
+  setTxt("mp-provider-filter-label", "المزوّد", "Provider");
+  setTxt("mp-category-filter-label", "التصنيف", "Category");
+
+  const provLabels = {
+    all: isEn ? "All" : "الكل",
+    local: isEn ? "Local" : "محلي",
+    cloud: isEn ? "Cloud" : "سحابي",
+    custom: isEn ? "Custom" : "مخصص",
+  };
+  document.querySelectorAll("[data-mp-provider]").forEach((btn) => {
+    const val = btn.dataset.mpProvider;
+    const act = val === mpProviderFilter;
+    btn.classList.toggle("is-active", act);
+    btn.setAttribute("aria-selected", String(act));
+    if (provLabels[val]) btn.textContent = provLabels[val];
+  });
+
+  const catLabels = {
+    all: isEn ? "All" : "الكل",
+    local: isEn ? "Local" : "محلي",
+    cloud: isEn ? "Cloud" : "سحابي",
+    custom: isEn ? "Custom" : "مخصص",
+    image: isEn ? "Image" : "صورة",
+    audio: isEn ? "Audio" : "صوت",
+  };
+  document.querySelectorAll("[data-mp-category]").forEach((btn) => {
+    const val = btn.dataset.mpCategory;
+    const act = val === mpCategoryFilter;
+    btn.classList.toggle("is-active", act);
+    btn.setAttribute("aria-selected", String(act));
+    if (catLabels[val]) btn.textContent = catLabels[val];
+  });
+
+  setTxt(
+    "mp-models-demo-note",
+    "ملحوظة: سرعات وتكاليف النماذج أعلاه تقديرات تجريبية للعرض فقط؛ اختيارك يُحفظ محليًا في هذا المتصفح دون استدعاء نماذج حقيقية.",
+    "Note: Model speeds and costs above are demo estimates only; your selection is saved locally in this browser without calling live models."
+  );
+
+  setTxt("mp-temp-label", "درجة الحرارة (الإبداع)", "Temperature (Creativity)");
+  setTxt("mp-temp-hint-low", "دقيق ومنضبط (0.0)", "Precise (0.0)");
+  setTxt("mp-temp-hint-high", "إبداعي ومتنوع (2.0)", "Creative (2.0)");
+  setTxt("mp-tokens-label", "الحد الأقصى لطول الرد (رموز)", "Max Output Length (Tokens)");
+  setTxt("mp-tokens-hint-low", "مختصر (256)", "Short (256)");
+  setTxt("mp-tokens-hint-high", "مفصّل (8192)", "Detailed (8192)");
+  setTxt("mp-inst-label", "تعليمات عامة للنموذج", "Model Instructions");
+  setTxt("btn-mp-save-advanced", "حفظ الإعدادات", "Save Settings");
+  setTxt("btn-mp-reset-advanced", "افتراضي", "Reset");
+  setTxt(
+    "mp-advanced-demo-note",
+    "ملحوظة: تُحفظ إعدادات الحرارة والحد الأقصى والتعليمات محليًا في هذا المتصفح للعرض التجريبي فقط.",
+    "Note: Temperature, max tokens, and instructions are saved locally in this browser for demo preview only."
+  );
+
+  const tempRange = document.getElementById("mp-temp-range");
+  const tempVal = document.getElementById("mp-temp-val");
+  const tokRange = document.getElementById("mp-max-tokens-range");
+  const tokVal = document.getElementById("mp-max-tokens-val");
+  const instInput = document.getElementById("mp-instructions-input");
+
+  if (tempRange) tempRange.value = String(appState.modelPicker.temperature);
+  if (tempVal) tempVal.textContent = Number(appState.modelPicker.temperature).toFixed(1);
+  if (tokRange) tokRange.value = String(appState.modelPicker.maxTokens);
+  if (tokVal) tokVal.textContent = String(appState.modelPicker.maxTokens);
+  if (instInput) {
+    instInput.placeholder = isEn
+      ? "e.g. Reply concisely with clear practical steps..."
+      : "مثال: أجب بإيجاز ووضوح باللغة العربية مع خطوات عملية...";
+    if (document.activeElement !== instInput) {
+      instInput.value = appState.modelPicker.instructions || "";
+    }
+  }
+
+  setTxt("mp-fb-toggle-title", "تفعيل النموذج الاحتياطي", "Enable Fallback Model");
+  setTxt(
+    "mp-fb-toggle-sub",
+    "تشغيل نموذج بديل تلقائيًا إذا تعذّر عمل النموذج الأساسي",
+    "Automatically switch to a backup model if the primary model fails"
+  );
+  setTxt("mp-fb-select-label", "النموذج البديل عند الفشل", "Fallback Model");
+  setTxt("mp-fb-rules-label", "قواعد التبديل التلقائي", "Fallback Switching Rules");
+  setTxt(
+    "mp-rule-text-onError",
+    "التبديل عند فشل الاتصال أو انتهاء المهلة",
+    "Switch on connection failure or request timeout"
+  );
+  setTxt(
+    "mp-rule-text-onRateLimit",
+    "التبديل عند تجاوز الحد المسموح أو الضغط العالي",
+    "Switch on rate limits or high server load"
+  );
+  setTxt(
+    "mp-rule-text-notifyBefore",
+    "عرض إشعار للمستخدم قبل استخدام النموذج الاحتياطي",
+    "Notify the user before switching to the fallback model"
+  );
+  setTxt("btn-mp-save-fallback", "حفظ إعدادات البديل", "Save Fallback Settings");
+  setTxt(
+    "mp-fallback-demo-note",
+    "ملحوظة: قواعد النموذج الاحتياطي وتنبيه التكلفة تجريبية للعرض فقط؛ تُحفظ في المتصفح دون إجراء اتصالات حقيقية.",
+    "Note: Fallback rules and cost warnings are demo previews saved in this browser only — no live model calls occur."
+  );
+
+  renderMpModelCards();
+  renderMpFallbackSection();
+}
+
+function openModelPickerSheet(initialTab = "models") {
+  activeMpTab = initialTab;
+  renderModelPickerSheetUI();
+  openOverlay("sheet-model-picker");
+}
+
+/* ---------- ربط المدخلات والأحداث للخطوة 7 ---------- */
+const mpSearchInputEl = document.getElementById("mp-search-input");
+const mpClearSearchBtn = document.getElementById("btn-clear-mp-search");
+const mpTempRangeEl = document.getElementById("mp-temp-range");
+const mpTokensRangeEl = document.getElementById("mp-max-tokens-range");
+const mpFbEnabledEl = document.getElementById("mp-fallback-enabled");
+const mpFbSelectEl = document.getElementById("mp-fallback-select");
+
+if (mpSearchInputEl) {
+  mpSearchInputEl.addEventListener("input", () => {
+    mpSearchQuery = mpSearchInputEl.value;
+    if (mpClearSearchBtn) mpClearSearchBtn.hidden = !mpSearchQuery.length;
+    renderMpModelCards();
+  });
+}
+
+if (mpClearSearchBtn) {
+  mpClearSearchBtn.addEventListener("click", () => {
+    mpSearchQuery = "";
+    if (mpSearchInputEl) {
+      mpSearchInputEl.value = "";
+      mpSearchInputEl.focus();
+    }
+    mpClearSearchBtn.hidden = true;
+    renderMpModelCards();
+  });
+}
+
+if (mpTempRangeEl) {
+  mpTempRangeEl.addEventListener("input", () => {
+    const val = Number(mpTempRangeEl.value);
+    const out = document.getElementById("mp-temp-val");
+    if (out) out.textContent = val.toFixed(1);
+  });
+}
+
+if (mpTokensRangeEl) {
+  mpTokensRangeEl.addEventListener("input", () => {
+    const out = document.getElementById("mp-max-tokens-val");
+    if (out) out.textContent = mpTokensRangeEl.value;
+  });
+}
+
+if (mpFbEnabledEl) {
+  mpFbEnabledEl.addEventListener("change", () => {
+    appState.modelPicker.fallbackEnabled = Boolean(mpFbEnabledEl.checked);
+    saveModelPickerState(appState.modelPicker);
+    renderMpFallbackSection();
+    syncModelPickerAcrossApp();
+  });
+}
+
+if (mpFbSelectEl) {
+  mpFbSelectEl.addEventListener("change", () => {
+    appState.modelPicker.fallbackModelId = mpFbSelectEl.value;
+    saveModelPickerState(appState.modelPicker);
+    renderMpFallbackSection();
+    syncModelPickerAcrossApp();
+  });
+}
+
+document.addEventListener("change", (e) => {
+  const ruleCb = e.target.closest("[data-mp-rule]");
+  if (!ruleCb) return;
+  const key = ruleCb.dataset.mpRule;
+  appState.modelPicker.fallbackRules[key] = Boolean(ruleCb.checked);
+  saveModelPickerState(appState.modelPicker);
+});
+
+// فتح النافذة السفلية عند الضغط على اسم النموذج العلوي في المحادثة (.model-pill)
+document.addEventListener(
+  "click",
+  (e) => {
+    const homePill = e.target.closest("#screen-home .model-pill");
+    if (!homePill) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    openModelPickerSheet("models");
+  },
+  true
+);
+
+document.addEventListener("click", (e) => {
+  const isEn = appState.lang === "en";
+
+  if (e.target.closest('[data-action="open-model-picker"]')) {
+    openModelPickerSheet("models");
+    return;
+  }
+
+  const mpTabBtn = e.target.closest("[data-mp-tab]");
+  if (mpTabBtn) {
+    activeMpTab = mpTabBtn.dataset.mpTab;
+    renderModelPickerSheetUI();
+    return;
+  }
+
+  const provBtn = e.target.closest("[data-mp-provider]");
+  if (provBtn) {
+    mpProviderFilter = provBtn.dataset.mpProvider;
+    renderModelPickerSheetUI();
+    return;
+  }
+
+  const catBtn = e.target.closest("[data-mp-category]");
+  if (catBtn) {
+    mpCategoryFilter = catBtn.dataset.mpCategory;
+    renderModelPickerSheetUI();
+    return;
+  }
+
+  // اختيار نموذج من النافذة السفلية ← تحديث المحادثة وشاشة النماذج فورًا
+  const selectBtn = e.target.closest("[data-mp-select]");
+  if (selectBtn) {
+    const modelId = selectBtn.dataset.mpSelect;
+    const chosen = getPickerModelById(modelId);
+    appState.modelPicker.selectedModelId = chosen.id;
+    saveModelPickerState(appState.modelPicker);
+    syncModelPickerAcrossApp();
+    renderModelPickerSheetUI();
+    closeOverlay("sheet-model-picker");
+    showUiOnlyToast(
+      isEn
+        ? `Selected model: ${chosen.nameEn} (demo)`
+        : `تم اختيار النموذج: ${chosen.nameAr} (تجريبي)`
+    );
+    return;
+  }
+
+  // حفظ الإعدادات المتقدمة
+  if (e.target.closest('[data-action="mp-save-advanced"]')) {
+    const tempVal = Number(document.getElementById("mp-temp-range")?.value);
+    const tokVal = Number(document.getElementById("mp-max-tokens-range")?.value);
+    const instVal = (
+      document.getElementById("mp-instructions-input")?.value || ""
+    ).trim();
+
+    appState.modelPicker.temperature = Number.isFinite(tempVal) ? tempVal : 0.7;
+    appState.modelPicker.maxTokens = Number.isFinite(tokVal) ? tokVal : 2048;
+    appState.modelPicker.instructions = instVal;
+    saveModelPickerState(appState.modelPicker);
+    syncModelPickerAcrossApp();
+    showUiOnlyToast(
+      isEn
+        ? "Advanced model settings saved (demo)"
+        : "تم حفظ إعدادات النموذج المتقدمة"
+    );
+    return;
+  }
+
+  // إعادة الإعدادات المتقدمة للافتراضي
+  if (e.target.closest('[data-action="mp-reset-advanced"]')) {
+    appState.modelPicker.temperature = 0.7;
+    appState.modelPicker.maxTokens = 2048;
+    appState.modelPicker.instructions = "";
+    saveModelPickerState(appState.modelPicker);
+    const instEl = document.getElementById("mp-instructions-input");
+    if (instEl) instEl.value = "";
+    renderModelPickerSheetUI();
+    syncModelPickerAcrossApp();
+    showUiOnlyToast(
+      isEn
+        ? "Reset to default model settings"
+        : "تمت إعادة إعدادات النموذج للافتراضي"
+    );
+    return;
+  }
+
+  // حفظ إعدادات النموذج الاحتياطي
+  if (e.target.closest('[data-action="mp-save-fallback"]')) {
+    saveModelPickerState(appState.modelPicker);
+    syncModelPickerAcrossApp();
+    showUiOnlyToast(
+      isEn
+        ? "Fallback model settings saved (demo)"
+        : "تم حفظ إعدادات النموذج الاحتياطي"
+    );
+    return;
+  }
+
+  // مزامنة عكسية إذا اختار المستخدم بطاقة من شاشة النماذج (#screen-models) مباشرة
+  const screenModelCard = e.target.closest("#screen-models .model-card");
+  if (screenModelCard) {
+    const txt = `${screenModelCard.textContent || ""} ${screenModelCard.dataset.modelId || ""}`;
+    let matchedId = null;
+    if (/(برو\s*2\.5|pro\s*2\.5)/i.test(txt)) matchedId = "pro-2.5";
+    else if (/(فلاش\s*2\.5|flash\s*2\.5)/i.test(txt)) matchedId = "flash-2.5";
+    else if (/1\.7b/i.test(txt)) matchedId = "local-1.7b";
+    else if (/0\.6b/i.test(txt)) matchedId = "local-0.6b";
+
+    if (matchedId) {
+      appState.modelPicker.selectedModelId = matchedId;
+      saveModelPickerState(appState.modelPicker);
+      requestAnimationFrame(() => {
+        syncModelPickerAcrossApp();
+      });
+    }
+    return;
+  }
+
+  // مزامنة الترجمة عند تبديل اللغة
+  if (e.target.closest('#btn-toggle-lang, [data-action="toggle-lang"]')) {
+    syncModelPickerAcrossApp();
+    renderModelPickerSheetUI();
+  }
+});
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    closeOverlay("sheet-model-picker");
+  }
+});
+
+// حماية اسم النموذج المختار في سطر المحادثة من أي تحديث غير متزامن
+const chatActiveModelEl = document.getElementById("chat-active-model");
+if (chatActiveModelEl) {
+  const pickerModelGuardObserver = new MutationObserver(() => {
+    if (isSyncingPickerModelName) return;
+    syncModelPickerAcrossApp();
+  });
+  pickerModelGuardObserver.observe(chatActiveModelEl, {
+    childList: true,
+    characterData: true,
+    subtree: true,
+  });
+}
+
+syncModelPickerAcrossApp();

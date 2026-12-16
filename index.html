@@ -52,7 +52,7 @@
 
       <!-- شريط الحالة المصغر (يظهر سياسة التحكم بالهاتف والوصول السريع لتنفيذ مهمة) -->
       <!-- سطر الوكيل الحالي والنموذج النشط وحالة الاتصال (ينقل لشاشة النماذج) -->
-      <button type="button" class="chat-agent-strip glass-surface" id="chat-agent-strip" data-nav="models" aria-label="تغيير النموذج النشط">
+      <button type="button" class="chat-agent-strip glass-surface" id="chat-agent-strip" data-action="open-model-picker" aria-label="اختيار النموذج النشط">
         <span class="chat-agent-strip__main">
           <span class="chat-agent-strip__dot" id="chat-agent-dot" aria-hidden="true"></span>
           <span class="chat-agent-strip__agent" id="chat-agent-name">المساعد الرئيسي</span>
@@ -1393,88 +1393,186 @@
     <!-- =========================================================
          اللوحة السفلية 6: اختيار النموذج (بطاقات النماذج + مستوى التفكير)
          ========================================================= -->
-    <div class="sheet-backdrop" id="sheet-model-picker" role="dialog" aria-modal="true" aria-labelledby="model-picker-title" hidden>
-      <div class="bottom-sheet glass-surface--elevated">
+    <!-- النافذة السفلية المطوّرة لاختيار النموذج (نماذج + إعدادات متقدمة + نموذج احتياطي) -->
+    <div class="sheet-backdrop" id="sheet-model-picker" role="dialog" aria-modal="true" aria-labelledby="mp-sheet-title" hidden>
+      <div class="sheet-panel model-picker-sheet glass-surface--elevated">
         <div class="sheet-handle" aria-hidden="true"></div>
 
-        <div class="sheet-header">
-          <h2 class="sheet-title" id="model-picker-title">اختيار النموذج</h2>
-          <button type="button" class="icon-btn icon-btn--sm" data-close-overlay="sheet-model-picker" aria-label="إغلاق">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-              <line x1="18" y1="6" x2="6" y2="18"></line>
-              <line x1="6" y1="6" x2="18" y2="18"></line>
-            </svg>
-          </button>
-        </div>
-
-        <!-- بطاقات النماذج (تعمل لتحديث النموذج المختار بالواجهة) -->
-        <div class="model-cards-grid" role="radiogroup" aria-label="بطاقات النماذج">
-          <button type="button" class="model-card is-selected" data-select-model="نموذج برو 2.5" aria-checked="true">
-            <div class="model-card__top">
-              <span class="model-card__name">نموذج برو 2.5</span>
-              <span class="pill-tag pill-tag--blue">الأقوى</span>
-            </div>
-            <p class="model-card__desc">تحليل دقيق، برمجة، وتخطيط للمهام المتعددة الخطوات.</p>
-            <div class="model-card__meta">سحابي • سياق طويل</div>
-          </button>
-
-          <button type="button" class="model-card" data-select-model="نموذج فلاش 2.5" aria-checked="false">
-            <div class="model-card__top">
-              <span class="model-card__name">نموذج فلاش 2.5</span>
-              <span class="pill-tag pill-tag--cyan">سريع</span>
-            </div>
-            <p class="model-card__desc">ردود فورية وخفيفة للمحادثات اليومية والبحث السريع.</p>
-            <div class="model-card__meta">سحابي • زمن استجابة منخفض</div>
-          </button>
-
-          <button type="button" class="model-card" data-select-model="نموذج محلي 1.7B" aria-checked="false">
-            <div class="model-card__top">
-              <span class="model-card__name">نموذج محلي 1.7B</span>
-              <span class="pill-tag pill-tag--green">على الجهاز</span>
-            </div>
-            <p class="model-card__desc">خصوصية كاملة وعمل مستمر حتى بدون اتصال بالإنترنت.</p>
-            <div class="model-card__meta">محلي • استهلاك متوازن</div>
-          </button>
-
-          <button type="button" class="model-card" data-select-model="نموذج محلي 0.6B" aria-checked="false">
-            <div class="model-card__top">
-              <span class="model-card__name">نموذج محلي 0.6B</span>
-              <span class="pill-tag">خفيف</span>
-            </div>
-            <p class="model-card__desc">استجابة فورية جدًا مع أقل استهلاك ممكن للبطارية.</p>
-            <div class="model-card__meta">محلي • خفيف وسريع</div>
-          </button>
-        </div>
-
-        <div class="sheet-divider"></div>
-
-        <!-- مستوى التفكير (يعمل لتحديث المستوى المختار بالواجهة) -->
-        <div class="thinking-block">
-          <div class="thinking-block__head">
-            <span class="thinking-block__title">مستوى التفكير</span>
-            <span class="thinking-block__hint">يتحكم في عمق التحليل قبل الرد</span>
+        <div class="mp-sheet__header">
+          <div class="mp-sheet__titles">
+            <h2 class="sheet-title" id="mp-sheet-title">اختيار النموذج</h2>
+            <p class="confirm-modal__subtitle" id="mp-sheet-subtitle">اختر النموذج المناسب أو اضبط الإعدادات والبديل الاحتياطي</p>
           </div>
-
-          <div class="segmented-control" role="radiogroup" aria-label="مستوى التفكير">
-            <button type="button" class="segmented-control__item" data-select-thinking="تفكير منخفض" aria-checked="false">
-              <span class="segmented-control__label">منخفض</span>
-              <span class="segmented-control__sub">مباشر وسريع</span>
+          <div class="mp-sheet__header-actions">
+            <button type="button" class="soft-btn mp-open-screen-btn" id="btn-mp-open-models-screen" data-nav="models" data-close-overlay="sheet-model-picker">
+              شاشة النماذج
             </button>
-            <button type="button" class="segmented-control__item is-selected" data-select-thinking="تفكير متوسط" aria-checked="true">
-              <span class="segmented-control__label">متوسط</span>
-              <span class="segmented-control__sub">متوازن</span>
-            </button>
-            <button type="button" class="segmented-control__item" data-select-thinking="تفكير عالٍ" aria-checked="false">
-              <span class="segmented-control__label">عالٍ</span>
-              <span class="segmented-control__sub">تحليل عميق</span>
+            <button type="button" class="icon-btn icon-btn--sm" data-close-overlay="sheet-model-picker" aria-label="إغلاق">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+              </svg>
             </button>
           </div>
         </div>
 
-        <div class="sheet-footer">
-          <button type="button" class="primary-btn primary-btn--full" data-close-overlay="sheet-model-picker">
-            اعتماد الاختيار
-          </button>
+        <!-- 3 تبويبات داخل النافذة السفلية -->
+        <div class="tasks-hub__tabs mp-inner-tabs" role="tablist" aria-label="أقسام اختيار النموذج">
+          <button type="button" class="tasks-tab-btn is-active" data-mp-tab="models" id="mp-tab-models" role="tab" aria-selected="true">النماذج</button>
+          <button type="button" class="tasks-tab-btn" data-mp-tab="advanced" id="mp-tab-advanced" role="tab" aria-selected="false">إعدادات متقدمة</button>
+          <button type="button" class="tasks-tab-btn" data-mp-tab="fallback" id="mp-tab-fallback" role="tab" aria-selected="false">نموذج احتياطي</button>
+        </div>
+
+        <div class="mp-sheet__body">
+          <!-- التبويب 1: قائمة النماذج + البحث + فلتر المزوّد + التصنيفات -->
+          <div class="mp-panel" id="mp-panel-models" data-mp-panel="models">
+            <div class="search-field">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+              <input
+                type="text"
+                id="mp-search-input"
+                class="search-field__input"
+                placeholder="بحث عن نموذج أو قدرة..."
+                autocomplete="off"
+                aria-label="بحث في النماذج"
+              />
+              <button type="button" class="search-field__clear" id="btn-clear-mp-search" aria-label="مسح البحث" hidden>✕</button>
+            </div>
+
+            <!-- فلتر المزوّد (الكل / محلي / سحابي / مخصص) -->
+            <div class="mp-filter-block">
+              <span class="mp-filter-label" id="mp-provider-filter-label">المزوّد</span>
+              <div class="mp-chips-row" role="tablist" aria-label="فلتر المزوّد">
+                <button type="button" class="agents-filter-chip is-active" data-mp-provider="all" aria-selected="true">الكل</button>
+                <button type="button" class="agents-filter-chip" data-mp-provider="local" aria-selected="false">محلي</button>
+                <button type="button" class="agents-filter-chip" data-mp-provider="cloud" aria-selected="false">سحابي</button>
+                <button type="button" class="agents-filter-chip" data-mp-provider="custom" aria-selected="false">مخصص</button>
+              </div>
+            </div>
+
+            <!-- التصنيفات (الكل / محلي / سحابي / مخصص / صورة / صوت) -->
+            <div class="mp-filter-block">
+              <span class="mp-filter-label" id="mp-category-filter-label">التصنيف</span>
+              <div class="mp-chips-row" role="tablist" aria-label="تصنيفات النماذج">
+                <button type="button" class="agents-filter-chip is-active" data-mp-category="all" aria-selected="true">الكل</button>
+                <button type="button" class="agents-filter-chip" data-mp-category="local" aria-selected="false">محلي</button>
+                <button type="button" class="agents-filter-chip" data-mp-category="cloud" aria-selected="false">سحابي</button>
+                <button type="button" class="agents-filter-chip" data-mp-category="custom" aria-selected="false">مخصص</button>
+                <button type="button" class="agents-filter-chip" data-mp-category="image" aria-selected="false">صورة</button>
+                <button type="button" class="agents-filter-chip" data-mp-category="audio" aria-selected="false">صوت</button>
+              </div>
+            </div>
+
+            <div class="mp-cards-list" id="mp-cards-list"></div>
+            <div class="history-empty" id="mp-empty-state" role="status" aria-live="polite" hidden>
+              لا توجد نماذج مطابقة للبحث أو الفلتر الحالي.
+            </div>
+
+            <div class="provider-note" id="mp-models-demo-note">
+              ملحوظة: سرعات وتكاليف النماذج أعلاه تقديرات تجريبية للعرض فقط؛ اختيارك يُحفظ محليًا في هذا المتصفح دون استدعاء نماذج حقيقية.
+            </div>
+          </div>
+
+          <!-- التبويب 2: الإعدادات المتقدمة (الحرارة + الحد الأقصى + التعليمات) -->
+          <div class="mp-panel" id="mp-panel-advanced" data-mp-panel="advanced" hidden>
+            <div class="mp-setting-box glass-surface">
+              <div class="mp-range-head">
+                <label class="provider-label" id="mp-temp-label" for="mp-temp-range">درجة الحرارة (الإبداع)</label>
+                <span class="pill-tag pill-tag--blue mono-inline" id="mp-temp-val" dir="ltr">0.7</span>
+              </div>
+              <input type="range" id="mp-temp-range" class="mp-range" min="0" max="2" step="0.1" value="0.7" />
+              <div class="mp-range-hints">
+                <span id="mp-temp-hint-low">دقيق ومنضبط (0.0)</span>
+                <span id="mp-temp-hint-high">إبداعي ومتنوع (2.0)</span>
+              </div>
+            </div>
+
+            <div class="mp-setting-box glass-surface">
+              <div class="mp-range-head">
+                <label class="provider-label" id="mp-tokens-label" for="mp-max-tokens-range">الحد الأقصى لطول الرد (رموز)</label>
+                <span class="pill-tag pill-tag--cyan mono-inline" id="mp-max-tokens-val" dir="ltr">2048</span>
+              </div>
+              <input type="range" id="mp-max-tokens-range" class="mp-range" min="256" max="8192" step="256" value="2048" />
+              <div class="mp-range-hints">
+                <span id="mp-tokens-hint-low">مختصر (256)</span>
+                <span id="mp-tokens-hint-high">مفصّل (8192)</span>
+              </div>
+            </div>
+
+            <div class="mp-setting-box glass-surface">
+              <label class="provider-label" id="mp-inst-label" for="mp-instructions-input">تعليمات عامة للنموذج</label>
+              <textarea
+                id="mp-instructions-input"
+                class="provider-input wizard-textarea"
+                rows="4"
+                maxlength="500"
+                placeholder="مثال: أجب بإيجاز ووضوح باللغة العربية مع خطوات عملية..."
+              ></textarea>
+            </div>
+
+            <div class="mp-adv-actions">
+              <button type="button" class="primary-btn" id="btn-mp-save-advanced" data-action="mp-save-advanced">حفظ الإعدادات</button>
+              <button type="button" class="soft-btn" id="btn-mp-reset-advanced" data-action="mp-reset-advanced">افتراضي</button>
+            </div>
+
+            <div class="provider-note" id="mp-advanced-demo-note">
+              ملحوظة: تُحفظ إعدادات الحرارة والحد الأقصى والتعليمات محليًا في هذا المتصفح للعرض التجريبي فقط.
+            </div>
+          </div>
+
+          <!-- التبويب 3: النموذج الاحتياطي وقواعد التبديل والتنبيه -->
+          <div class="mp-panel" id="mp-panel-fallback" data-mp-panel="fallback" hidden>
+            <div class="list-card glass-surface">
+              <div class="list-row list-row--static">
+                <span class="list-row__content">
+                  <span class="list-row__title" id="mp-fb-toggle-title">تفعيل النموذج الاحتياطي</span>
+                  <span class="list-row__subtitle" id="mp-fb-toggle-sub">تشغيل نموذج بديل تلقائيًا إذا تعذّر عمل النموذج الأساسي</span>
+                </span>
+                <label class="switch" aria-label="تفعيل النموذج الاحتياطي">
+                  <input type="checkbox" id="mp-fallback-enabled" checked />
+                  <span class="switch__track"></span>
+                </label>
+              </div>
+            </div>
+
+            <div class="mp-setting-box glass-surface">
+              <label class="provider-label" id="mp-fb-select-label" for="mp-fallback-select">النموذج البديل عند الفشل</label>
+              <select id="mp-fallback-select" class="provider-input sched-select"></select>
+              <div class="mp-fb-summary" id="mp-fb-selected-meta"></div>
+            </div>
+
+            <!-- تنبيه تلقائي إذا كان البديل سحابيًا أو له تكلفة -->
+            <div class="wizard-danger-warn mp-fb-warn" id="mp-fallback-warning" role="alert" hidden></div>
+
+            <div class="mp-setting-box glass-surface">
+              <span class="provider-label" id="mp-fb-rules-label">قواعد التبديل التلقائي</span>
+              <div class="mp-rules-list">
+                <label class="mp-rule-item">
+                  <input type="checkbox" data-mp-rule="onError" checked />
+                  <span id="mp-rule-text-onError">التبديل عند فشل الاتصال أو انتهاء المهلة</span>
+                </label>
+                <label class="mp-rule-item">
+                  <input type="checkbox" data-mp-rule="onRateLimit" checked />
+                  <span id="mp-rule-text-onRateLimit">التبديل عند تجاوز الحد المسموح أو الضغط العالي</span>
+                </label>
+                <label class="mp-rule-item">
+                  <input type="checkbox" data-mp-rule="notifyBefore" checked />
+                  <span id="mp-rule-text-notifyBefore">عرض إشعار للمستخدم قبل استخدام النموذج الاحتياطي</span>
+                </label>
+              </div>
+            </div>
+
+            <button type="button" class="primary-btn primary-btn--full" id="btn-mp-save-fallback" data-action="mp-save-fallback">
+              حفظ إعدادات البديل
+            </button>
+
+            <div class="provider-note" id="mp-fallback-demo-note">
+              ملحوظة: قواعد النموذج الاحتياطي وتنبيه التكلفة تجريبية للعرض فقط؛ تُحفظ في المتصفح دون إجراء اتصالات حقيقية.
+            </div>
+          </div>
         </div>
       </div>
     </div>

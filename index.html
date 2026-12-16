@@ -978,6 +978,148 @@
       </main>
     </section>
 
+    <!-- شاشة الذاكرة والملفات (الذاكرة + الملفات + قاعدة المعرفة) -->
+    <section class="screen" id="screen-memory-files" hidden aria-labelledby="mf-top-title">
+      <header class="top-bar glass-surface">
+        <button type="button" class="icon-btn agents-back-btn" id="btn-mf-back" data-nav="home" aria-label="رجوع">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </button>
+        <div class="top-bar__center">
+          <h1 class="top-bar__title" id="mf-top-title">الذاكرة والملفات</h1>
+        </div>
+        <button type="button" class="primary-btn primary-btn--xs" id="btn-mf-primary-add" data-action="mf-primary-add">
+          + إضافة ذاكرة
+        </button>
+      </header>
+
+      <main class="screen-body">
+        <!-- 3 تبويبات رئيسية: ذاكرة / ملفات / قاعدة معرفة -->
+        <div class="tasks-hub__tabs mf-tabs" role="tablist" aria-label="أقسام الذاكرة والملفات">
+          <button type="button" class="tasks-tab-btn is-active" data-mf-tab="memory" id="mf-tab-memory" role="tab" aria-selected="true">ذاكرة</button>
+          <button type="button" class="tasks-tab-btn" data-mf-tab="files" id="mf-tab-files" role="tab" aria-selected="false">ملفات</button>
+          <button type="button" class="tasks-tab-btn" data-mf-tab="kb" id="mf-tab-kb" role="tab" aria-selected="false">قاعدة معرفة</button>
+        </div>
+
+        <!-- (1) تبويب ذاكرة -->
+        <div class="mf-panel" id="mf-panel-memory" data-mf-panel="memory">
+          <div class="list-card glass-surface">
+            <div class="list-row list-row--static">
+              <span class="list-row__content">
+                <span class="list-row__title" id="mf-sw-disable-title">تعطيل الذاكرة مؤقتًا</span>
+                <span class="list-row__subtitle" id="mf-sw-disable-sub">إيقاف حفظ أو استخدام الذكريات في العرض التجريبي</span>
+              </span>
+              <label class="switch" aria-label="تعطيل الذاكرة مؤقتًا">
+                <input type="checkbox" id="mf-sw-disable-memory" />
+                <span class="switch__track"></span>
+              </label>
+            </div>
+
+            <div class="list-row list-row--static">
+              <span class="list-row__content">
+                <span class="list-row__title" id="mf-sw-tempchat-title">محادثة مؤقتة بدون حفظ</span>
+                <span class="list-row__subtitle" id="mf-sw-tempchat-sub">عدم تسجيل ذكريات جديدة أثناء الجلسة المؤقتة</span>
+              </span>
+              <label class="switch" aria-label="محادثة مؤقتة بدون حفظ">
+                <input type="checkbox" id="mf-sw-temp-chat" />
+                <span class="switch__track"></span>
+              </label>
+            </div>
+          </div>
+
+          <div class="search-field">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input
+              type="text"
+              id="mf-mem-search"
+              class="search-field__input"
+              placeholder="بحث في الذكريات والتفضيلات والمشاريع..."
+              autocomplete="off"
+              aria-label="بحث في الذاكرة"
+            />
+            <button type="button" class="search-field__clear" id="btn-clear-mf-mem-search" aria-label="مسح البحث" hidden>✕</button>
+          </div>
+
+          <div class="mf-mem-sections" id="mf-memory-sections"></div>
+          <div class="history-empty" id="mf-mem-empty" role="status" aria-live="polite" hidden>
+            لا توجد عناصر ذاكرة مطابقة للبحث الحالي.
+          </div>
+        </div>
+
+        <!-- (2) تبويب ملفات -->
+        <div class="mf-panel" id="mf-panel-files" data-mf-panel="files" hidden>
+          <div class="search-field">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input
+              type="text"
+              id="mf-files-search"
+              class="search-field__input"
+              placeholder="بحث باسم الملف أو نوعه..."
+              autocomplete="off"
+              aria-label="بحث في الملفات"
+            />
+            <button type="button" class="search-field__clear" id="btn-clear-mf-files-search" aria-label="مسح البحث" hidden>✕</button>
+          </div>
+
+          <div class="mf-files-filters" role="tablist" aria-label="تصنيف الملفات">
+            <button type="button" class="agents-filter-chip is-active" data-mf-file-cat="all" aria-selected="true">الكل</button>
+            <button type="button" class="agents-filter-chip" data-mf-file-cat="images" aria-selected="false">صور</button>
+            <button type="button" class="agents-filter-chip" data-mf-file-cat="docs" aria-selected="false">مستندات</button>
+            <button type="button" class="agents-filter-chip" data-mf-file-cat="code" aria-selected="false">كود</button>
+            <button type="button" class="agents-filter-chip" data-mf-file-cat="project" aria-selected="false">ملفات مشاريع</button>
+          </div>
+
+          <div class="mf-files-list" id="mf-files-list"></div>
+          <div class="history-empty" id="mf-files-empty" role="status" aria-live="polite" hidden>
+            لا توجد ملفات مطابقة للبحث أو الفلتر الحالي.
+          </div>
+        </div>
+
+        <!-- (3) تبويب قاعدة معرفة -->
+        <div class="mf-panel" id="mf-panel-kb" data-mf-panel="kb" hidden>
+          <div class="hero-card glass-surface mf-kb-hero">
+            <span class="pill-tag pill-tag--cyan" id="mf-kb-badge">مصدر معرفة واحد قابل للبحث</span>
+            <h2 class="hero-card__title" id="mf-kb-title">مجلد محل قطع الغيار (تجريبي)</h2>
+            <p class="hero-card__desc" id="mf-kb-desc">
+              فهرس تجريبي يجمع الكتالوجات والأسعار والمخزون كمصدر واحد قابل للبحث دون اتصال حقيقي بقاعدة بيانات.
+            </p>
+          </div>
+
+          <div class="search-field">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input
+              type="text"
+              id="mf-kb-search"
+              class="search-field__input"
+              placeholder="ابحث في الكتالوجات أو الأسعار أو المخزون (مثال: فلتر، زيت، فرامل)..."
+              autocomplete="off"
+              aria-label="بحث في قاعدة المعرفة"
+            />
+            <button type="button" class="search-field__clear" id="btn-clear-mf-kb-search" aria-label="مسح البحث" hidden>✕</button>
+          </div>
+
+          <div class="mf-kb-list" id="mf-kb-list"></div>
+          <div class="history-empty" id="mf-kb-empty" role="status" aria-live="polite" hidden>
+            لا توجد مستندات أو بنود مطابقة في قاعدة المعرفة.
+          </div>
+        </div>
+
+        <div class="provider-note" id="mf-demo-note">
+          ملحوظة: جميع الذكريات والملفات وقاعدة المعرفة أعلاه تجريبية للعرض فقط؛ تُحفظ محليًا في هذا المتصفح ولا يتم قراءة أو تحليل محتوى ملفات فعلية.
+        </div>
+      </main>
+    </section>
+
     <section class="screen" id="screen-coming-soon" hidden aria-labelledby="coming-soon-top-title">
       <header class="top-bar glass-surface">
         <button type="button" class="icon-btn coming-soon-back-btn" id="btn-coming-soon-back" data-action="coming-soon-back" aria-label="رجوع">
@@ -1214,14 +1356,14 @@
           <div class="drawer-section">
             <div class="drawer-section-label" id="drawer-label-memory">الذاكرة والملفات</div>
             <nav class="drawer-nav" aria-label="الذاكرة والملفات">
-              <button type="button" class="drawer-nav__item" id="drawer-item-memory" data-coming-soon="memory">
+              <button type="button" class="drawer-nav__item" id="drawer-item-memory" data-nav="memory-files" data-close-overlay="drawer-sidebar">
                 <span class="drawer-nav__icon" aria-hidden="true">
                   <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
                   </svg>
                 </span>
                 <span class="drawer-nav__text">الذاكرة والملفات</span>
-                <span class="drawer-nav__soon" data-soon-pill>قريبًا</span>
+                <span class="drawer-nav__badge" id="sidebar-memory-badge">4</span>
               </button>
             </nav>
           </div>
@@ -1446,12 +1588,12 @@
               </label>
             </div>
 
-            <button type="button" class="list-row" id="btn-settings-memory-screen" data-coming-soon="memory">
+            <button type="button" class="list-row" id="btn-settings-memory-screen" data-nav="memory-files">
               <span class="list-row__content">
                 <span class="list-row__title" id="settings-memory-row-title">الذاكرة والملفات</span>
-                <span class="list-row__subtitle" id="settings-memory-row-sub">استعراض الذاكرة المحفوظة وملفات مساحة العمل</span>
+                <span class="list-row__subtitle" id="settings-memory-row-sub">الذاكرة، الملفات، وقاعدة المعرفة التجريبية</span>
               </span>
-              <span class="pill-tag" id="settings-memory-row-badge">معاينة</span>
+              <span class="pill-tag pill-tag--purple" id="settings-memory-row-badge">مفعّل</span>
             </button>
           </div>
         </div>
@@ -4200,6 +4342,130 @@
 
         <div class="sheet-footer user-msg-modal__footer">
           <button type="button" class="soft-btn primary-btn--full" id="btn-dm-close" data-close-overlay="modal-device-card-menu">إغلاق</button>
+        </div>
+      </div>
+    </div>
+    <!-- نافذة إضافة / تعديل عنصر ذاكرة -->
+    <div class="sheet-backdrop sheet-backdrop--center" id="modal-mf-memory-edit" role="dialog" aria-modal="true" aria-labelledby="mf-mem-modal-title" hidden>
+      <div class="confirm-modal provider-modal glass-surface--elevated">
+        <div class="confirm-modal__header">
+          <div class="confirm-modal__titles">
+            <h2 class="sheet-title" id="mf-mem-modal-title">إضافة ذاكرة</h2>
+            <p class="confirm-modal__subtitle" id="mf-mem-modal-subtitle">يُحفظ محليًا في المتصفح للعرض التجريبي فقط</p>
+          </div>
+          <button type="button" class="icon-btn icon-btn--sm" data-close-overlay="modal-mf-memory-edit" aria-label="إغلاق">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <form class="provider-form" id="mf-memory-form" autocomplete="off" novalidate>
+          <div class="provider-field">
+            <label class="provider-label" id="mf-mem-cat-label" for="mf-mem-cat-select">التصنيف</label>
+            <select id="mf-mem-cat-select" class="provider-input sched-select">
+              <option value="persistent">ذكريات دائمة</option>
+              <option value="preferences">تفضيلات</option>
+              <option value="projects">معلومات مشاريع</option>
+              <option value="agents">تعليمات وكلاء</option>
+            </select>
+          </div>
+
+          <div class="provider-field">
+            <label class="provider-label" id="mf-mem-title-label" for="mf-mem-title-input">العنوان *</label>
+            <input type="text" id="mf-mem-title-input" class="provider-input" maxlength="60" placeholder="مثال: لغة الرد المفضلة" />
+          </div>
+
+          <div class="provider-field">
+            <label class="provider-label" id="mf-mem-body-label" for="mf-mem-body-input">النص *</label>
+            <textarea id="mf-mem-body-input" class="provider-input wizard-textarea" rows="3" maxlength="260" placeholder="اكتب تفاصيل الذاكرة أو التفضيل أو معلومة المشروع..."></textarea>
+          </div>
+
+          <div class="provider-note" id="mf-mem-modal-note">
+            ملحوظة: هذه ذاكرة تجريبية تُحفظ محليًا في هذا المتصفح فقط.
+          </div>
+
+          <div class="provider-test-result" id="mf-mem-feedback" role="status" aria-live="polite" hidden></div>
+
+          <div class="add-ext-modal__actions">
+            <button type="submit" class="primary-btn" id="btn-mf-mem-save">حفظ</button>
+            <button type="button" class="soft-btn" id="btn-mf-mem-close" data-close-overlay="modal-mf-memory-edit">إغلاق</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- نافذة إضافة ملف بالاسم فقط -->
+    <div class="sheet-backdrop sheet-backdrop--center" id="modal-mf-add-file" role="dialog" aria-modal="true" aria-labelledby="mf-file-modal-title" hidden>
+      <div class="confirm-modal provider-modal glass-surface--elevated">
+        <div class="confirm-modal__header">
+          <div class="confirm-modal__titles">
+            <h2 class="sheet-title" id="mf-file-modal-title">إضافة ملف بالاسم</h2>
+            <p class="confirm-modal__subtitle" id="mf-file-modal-subtitle">تسجيل اسم الملف ونوعه فقط دون قراءة المحتوى</p>
+          </div>
+          <button type="button" class="icon-btn icon-btn--sm" data-close-overlay="modal-mf-add-file" aria-label="إغلاق">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <form class="provider-form" id="mf-add-file-form" autocomplete="off" novalidate>
+          <div class="provider-field">
+            <label class="provider-label" id="mf-file-name-label" for="mf-file-name-input">اسم الملف *</label>
+            <input type="text" id="mf-file-name-input" class="provider-input" dir="ltr" maxlength="64" placeholder="catalog-parts.csv" />
+          </div>
+
+          <div class="provider-field">
+            <label class="provider-label" id="mf-file-cat-label" for="mf-file-cat-select">النوع</label>
+            <select id="mf-file-cat-select" class="provider-input sched-select">
+              <option value="docs">مستندات</option>
+              <option value="images">صور</option>
+              <option value="code">كود</option>
+              <option value="project">ملفات مشاريع</option>
+            </select>
+          </div>
+
+          <div class="provider-note" id="mf-file-unread-note">
+            ملحوظة صريحة: يتم تسجيل اسم الملف فقط؛ محتوى الملف لا يُقرأ ولا يُحلّل في هذه الواجهة التجريبية.
+          </div>
+
+          <div class="provider-test-result" id="mf-file-feedback" role="status" aria-live="polite" hidden></div>
+
+          <div class="add-ext-modal__actions">
+            <button type="submit" class="primary-btn" id="btn-mf-file-save">إضافة</button>
+            <button type="button" class="soft-btn" id="btn-mf-file-close" data-close-overlay="modal-mf-add-file">إغلاق</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- نافذة معاينة ملف أو مستند معرفة -->
+    <div class="sheet-backdrop sheet-backdrop--center" id="modal-mf-preview" role="dialog" aria-modal="true" aria-labelledby="mf-prev-title" hidden>
+      <div class="confirm-modal task-file-modal glass-surface--elevated">
+        <div class="confirm-modal__header">
+          <div class="confirm-modal__titles">
+            <h2 class="sheet-title" id="mf-prev-title">معاينة</h2>
+            <p class="confirm-modal__subtitle" id="mf-prev-sub"></p>
+          </div>
+          <button type="button" class="icon-btn icon-btn--sm" data-close-overlay="modal-mf-preview" aria-label="إغلاق">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <div class="task-file-viewer" id="mf-prev-body" tabindex="0"></div>
+
+        <div class="provider-note" id="mf-prev-note">
+          ملحوظة: هذه معاينة تجريبية للعرض فقط ولا يتم قراءة محتوى ملفات فعلية.
+        </div>
+
+        <div class="sheet-footer task-file-modal__footer">
+          <button type="button" class="soft-btn primary-btn--full" id="btn-mf-prev-close" data-close-overlay="modal-mf-preview">إغلاق</button>
         </div>
       </div>
     </div>

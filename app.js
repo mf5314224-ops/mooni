@@ -11800,3 +11800,888 @@ document.addEventListener("click", (e) => {
 });
 
 syncSettingsV9UI();
+
+/* =========================================================
+   الخطوة 10: تفعيل «الذاكرة والملفات» (الذاكرة + الملفات + قاعدة المعرفة)
+   ========================================================= */
+const MEMORY_FILES_STORAGE_KEY = "mooni_memory_files_v10";
+
+const MF_MEMORY_CATS = [
+  { id: "persistent", ar: "ذكريات دائمة", en: "Persistent Memories", cls: "pill-tag--blue" },
+  { id: "preferences", ar: "تفضيلات", en: "Preferences", cls: "pill-tag--green" },
+  { id: "projects", ar: "معلومات مشاريع", en: "Project Info", cls: "pill-tag--purple" },
+  { id: "agents", ar: "تعليمات وكلاء", en: "Agent Instructions", cls: "pill-tag--cyan" },
+];
+
+const MF_FILE_CATS = [
+  { id: "all", ar: "الكل", en: "All" },
+  { id: "images", ar: "صور", en: "Images" },
+  { id: "docs", ar: "مستندات", en: "Documents" },
+  { id: "code", ar: "كود", en: "Code" },
+  { id: "project", ar: "ملفات مشاريع", en: "Project Files" },
+];
+
+const SPARE_PARTS_KB_DOCS = [
+  {
+    id: "kb_catalogs",
+    titleAr: "كتالوجات قطع الغيار (مجلد محل قطع الغيار — تجريبي)",
+    titleEn: "Spare Parts Catalogs (Auto Parts Shop — Demo)",
+    descAr: "فهرس تجريبي لأرقام القطع وتوافقها مع المركبات الخفيفة.",
+    descEn: "Demo catalog index for part numbers and light-vehicle compatibility.",
+    entriesAr: [
+      "• كتالوج الفلاتر والزيوت (SP-FLT-101): فلتر زيت محرك، فلتر هواء، فلتر مكيف — متوافق مع عدة موديلات.",
+      "• كتالوج الفرامل والتعليق (SP-BRK-204): تيل فرامل أمامي، مساعدات خلفية، ذراع توازن.",
+    ],
+    entriesEn: [
+      "• Filters & Oils Catalog (SP-FLT-101): Oil filter, air filter, cabin filter — multi-model fitment.",
+      "• Brakes & Suspension Catalog (SP-BRK-204): Front brake pads, rear shocks, stabilizer link.",
+    ],
+  },
+  {
+    id: "kb_prices",
+    titleAr: "قائمة الأسعار التجريبية (محل قطع الغيار)",
+    titleEn: "Demo Price List (Auto Parts Shop)",
+    descAr: "أسعار استرشادية تجريبية للعرض فقط وليست تسعيرًا فعليًا.",
+    descEn: "Indicative demo prices for display only — not live pricing.",
+    entriesAr: [
+      "• طقم تيل فرامل أمامي (تجريبي): 420 ج.م / $12 (سعر تجريبي)",
+      "• فلتر هواء أصلي/بديل (تجريبي): 180 ج.م / $5 (سعر تجريبي)",
+    ],
+    entriesEn: [
+      "• Front Brake Pad Set (demo): $12 / 420 EGP (demo price)",
+      "• Air Filter (demo): $5 / 180 EGP (demo price)",
+    ],
+  },
+  {
+    id: "kb_inventory",
+    titleAr: "حالة المخزون التجريبية (محل قطع الغيار)",
+    titleEn: "Demo Inventory Status (Auto Parts Shop)",
+    descAr: "أرصدة مخزون محاكاة للبحث والاختبار داخل قاعدة المعرفة.",
+    descEn: "Simulated stock counts for search and lookup testing.",
+    entriesAr: [
+      "• المخزن الرئيسي: 24 وحدة من طقم التيل • 60 وحدة من فلاتر الزيت.",
+      "• تنبيه مخزون منخفض (تجريبي): 3 وحدات فقط من حساس الحرارة.",
+    ],
+    entriesEn: [
+      "• Main Shelf: 24 brake pad sets • 60 oil filters in stock.",
+      "• Low-stock alert (demo): Only 3 temperature sensors remaining.",
+    ],
+  },
+];
+
+function getDefaultMemoryFilesState() {
+  return {
+    memoryDisabled: false,
+    temporaryChat: false,
+    memories: [
+      {
+        id: "mem_1",
+        category: "persistent",
+        title: "تفضيل الشرح الواضح والخطوات العملية",
+        body: "أفضّل الإجابات المباشرة والخطوات المرتبة بدون حشو.",
+      },
+      {
+        id: "mem_2",
+        category: "preferences",
+        title: "الواجهة والحفظ المحلي",
+        body: "الاعتماد على حفظ التفضيلات محليًا في المتصفح مع واجهة واضحة باللغتين.",
+      },
+      {
+        id: "mem_3",
+        category: "projects",
+        title: "مشروع mooni التجريبي",
+        body: "تطوير واجهة مساعد ذكي متكاملة بالمحادثة والوكلاء والمهام والأجهزة والإعدادات.",
+      },
+      {
+        id: "mem_4",
+        category: "agents",
+        title: "قاعدة التأكيد قبل الإجراءات الحساسة",
+        body: "التأكيد على عرض ملخص واضح قبل أي إجراء تعديل أو إرسال في العروض التجريبية.",
+      },
+    ],
+    files: [
+      { id: "f_1", name: "mooni-ui-sketch.png", category: "images", sizeText: "420 KB (تجريبي)" },
+      { id: "f_2", name: "spare-parts-catalog-demo.pdf", category: "docs", sizeText: "1.2 MB (تجريبي)" },
+      { id: "f_3", name: "agent-workflow.js", category: "code", sizeText: "6.4 KB (تجريبي)" },
+      { id: "f_4", name: "shop-project-roadmap.md", category: "project", sizeText: "3.8 KB (تجريبي)" },
+    ],
+  };
+}
+
+function readSavedMemoryFilesState() {
+  const def = getDefaultMemoryFilesState();
+  try {
+    const raw = localStorage.getItem(MEMORY_FILES_STORAGE_KEY);
+    if (!raw) return def;
+    const p = JSON.parse(raw);
+    if (!p || typeof p !== "object") return def;
+    return {
+      memoryDisabled: Boolean(p.memoryDisabled),
+      temporaryChat: Boolean(p.temporaryChat),
+      memories: Array.isArray(p.memories) ? p.memories : def.memories,
+      files: Array.isArray(p.files) ? p.files : def.files,
+    };
+  } catch (_) {
+    return def;
+  }
+}
+
+function saveMemoryFilesState(st) {
+  try {
+    localStorage.setItem(MEMORY_FILES_STORAGE_KEY, JSON.stringify(st));
+  } catch (_) {}
+}
+
+appState.memoryFiles = readSavedMemoryFilesState();
+let activeMfTab = "memory"; // memory | files | kb
+let mfMemSearch = "";
+let mfFilesSearch = "";
+let mfFileCatFilter = "all";
+let mfKbSearch = "";
+let editingMemoryId = null;
+
+function inferFileCategoryFromName(fileName, fallbackCat) {
+  if (fallbackCat && fallbackCat !== "all") return fallbackCat;
+  const lower = (fileName || "").toLowerCase();
+  if (/\.(png|jpg|jpeg|webp|gif|svg)$/.test(lower)) return "images";
+  if (/\.(js|ts|jsx|tsx|py|html|css|json|sh)$/.test(lower)) return "code";
+  if (/(project|plan|roadmap|sprint)/.test(lower)) return "project";
+  return "docs";
+}
+
+function getFileCatLabel(cat, isEn) {
+  const found = MF_FILE_CATS.find((c) => c.id === cat);
+  return found ? (isEn ? found.en : found.ar) : (isEn ? "Document" : "مستند");
+}
+
+function syncMemoryBadges() {
+  const isEn = appState.lang === "en";
+  const st = appState.memoryFiles;
+  const sideBadge = document.getElementById("sidebar-memory-badge");
+  const setBadge = document.getElementById("settings-memory-row-badge");
+
+  if (sideBadge) sideBadge.textContent = String(st.memories.length);
+  if (setBadge) {
+    setBadge.className = st.memoryDisabled ? "pill-tag pill-tag--amber" : "pill-tag pill-tag--purple";
+    setBadge.textContent = st.memoryDisabled
+      ? isEn ? "Off" : "متوقف"
+      : `${st.memories.length} • ${isEn ? "Active" : "نشط"}`;
+  }
+}
+
+function renderMfMemoryTab() {
+  const isEn = appState.lang === "en";
+  const st = appState.memoryFiles;
+  const sectionsEl = document.getElementById("mf-memory-sections");
+  const emptyEl = document.getElementById("mf-mem-empty");
+  if (!sectionsEl) return;
+
+  const disSw = document.getElementById("mf-sw-disable-memory");
+  const tmpSw = document.getElementById("mf-sw-temp-chat");
+  if (disSw) disSw.checked = Boolean(st.memoryDisabled);
+  if (tmpSw) tmpSw.checked = Boolean(st.temporaryChat);
+
+  const norm =
+    typeof normalizeSearchText === "function"
+      ? normalizeSearchText
+      : (s) => (s || "").toLowerCase().trim();
+  const q = norm(mfMemSearch);
+
+  sectionsEl.innerHTML = "";
+  let totalVisible = 0;
+
+  MF_MEMORY_CATS.forEach((cat) => {
+    const items = st.memories.filter((m) => {
+      if (m.category !== cat.id) return false;
+      if (!q) return true;
+      return norm(`${m.title} ${m.body} ${cat.ar} ${cat.en}`).includes(q);
+    });
+
+    if (items.length === 0) return;
+    totalVisible += items.length;
+
+    const grp = document.createElement("div");
+    grp.className = "mf-mem-group";
+
+    const head = document.createElement("div");
+    head.className = "tools-group-head";
+    head.innerHTML =
+      `<div class="section-label">${isEn ? cat.en : cat.ar}</div>` +
+      `<span class="pill-tag ${cat.cls}">${items.length}</span>`;
+    grp.appendChild(head);
+
+    items.forEach((m) => {
+      const card = document.createElement("article");
+      card.className = "mf-mem-card glass-surface";
+
+      const title = document.createElement("h3");
+      title.className = "mf-mem-card__title";
+      title.textContent = m.title;
+
+      const body = document.createElement("p");
+      body.className = "mf-mem-card__body";
+      body.textContent = m.body;
+
+      const actions = document.createElement("div");
+      actions.className = "mf-mem-card__actions";
+
+      const editBtn = document.createElement("button");
+      editBtn.type = "button";
+      editBtn.className = "soft-btn";
+      editBtn.dataset.mfMemEdit = m.id;
+      editBtn.textContent = isEn ? "Edit" : "تعديل";
+
+      const delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.className = "soft-btn soft-btn--danger";
+      delBtn.dataset.mfMemDelete = m.id;
+      delBtn.textContent = isEn ? "Delete" : "حذف";
+
+      actions.append(editBtn, delBtn);
+      card.append(title, body, actions);
+      grp.appendChild(card);
+    });
+
+    sectionsEl.appendChild(grp);
+  });
+
+  if (emptyEl) {
+    emptyEl.hidden = totalVisible > 0;
+    emptyEl.textContent = isEn
+      ? "No matching memory items found."
+      : "لا توجد عناصر ذاكرة مطابقة للبحث الحالي.";
+  }
+}
+
+function renderMfFilesTab() {
+  const isEn = appState.lang === "en";
+  const listEl = document.getElementById("mf-files-list");
+  const emptyEl = document.getElementById("mf-files-empty");
+  if (!listEl) return;
+
+  document.querySelectorAll("[data-mf-file-cat]").forEach((btn) => {
+    const cid = btn.dataset.mfFileCat;
+    const act = cid === mfFileCatFilter;
+    btn.classList.toggle("is-active", act);
+    btn.setAttribute("aria-selected", String(act));
+    const meta = MF_FILE_CATS.find((c) => c.id === cid);
+    if (meta) btn.textContent = isEn ? meta.en : meta.ar;
+  });
+
+  const norm =
+    typeof normalizeSearchText === "function"
+      ? normalizeSearchText
+      : (s) => (s || "").toLowerCase().trim();
+  const q = norm(mfFilesSearch);
+
+  const filtered = appState.memoryFiles.files.filter((f) => {
+    if (mfFileCatFilter !== "all" && f.category !== mfFileCatFilter) return false;
+    if (!q) return true;
+    return norm(`${f.name} ${getFileCatLabel(f.category, isEn)}`).includes(q);
+  });
+
+  listEl.innerHTML = "";
+  filtered.forEach((f) => {
+    const card = document.createElement("article");
+    card.className = "mf-file-card glass-surface";
+
+    const top = document.createElement("div");
+    top.className = "mf-file-card__top";
+    top.innerHTML =
+      `<strong class="mf-file-card__name mono-inline" dir="ltr">${f.name}</strong>` +
+      `<span class="pill-tag pill-tag--blue">${getFileCatLabel(f.category, isEn)}</span>`;
+
+    const sub = document.createElement("p");
+    sub.className = "mf-file-card__sub";
+    sub.textContent = `${f.sizeText || (isEn ? "Demo item" : "عنصر تجريبي")} • ${
+      isEn ? "Name-only entry (content not read)" : "مسجّل بالاسم فقط (المحتوى لا يُقرأ)"
+    }`;
+
+    const actions = document.createElement("div");
+    actions.className = "mf-file-card__actions";
+
+    const prevBtn = document.createElement("button");
+    prevBtn.type = "button";
+    prevBtn.className = "soft-btn";
+    prevBtn.dataset.mfFilePreview = f.id;
+    prevBtn.textContent = isEn ? "Preview" : "معاينة";
+
+    const shareBtn = document.createElement("button");
+    shareBtn.type = "button";
+    shareBtn.className = "soft-btn";
+    shareBtn.dataset.mfFileShare = f.id;
+    shareBtn.textContent = isEn ? "Share" : "مشاركة";
+
+    const expBtn = document.createElement("button");
+    expBtn.type = "button";
+    expBtn.className = "soft-btn";
+    expBtn.dataset.mfFileExport = f.id;
+    expBtn.textContent = isEn ? "Export" : "تصدير";
+
+    const delBtn = document.createElement("button");
+    delBtn.type = "button";
+    delBtn.className = "soft-btn soft-btn--danger";
+    delBtn.dataset.mfFileDelete = f.id;
+    delBtn.textContent = isEn ? "Delete" : "حذف";
+
+    actions.append(prevBtn, shareBtn, expBtn, delBtn);
+    card.append(top, sub, actions);
+    listEl.appendChild(card);
+  });
+
+  if (emptyEl) {
+    emptyEl.hidden = filtered.length > 0;
+    emptyEl.textContent = isEn
+      ? "No matching files found."
+      : "لا توجد ملفات مطابقة للبحث أو الفلتر الحالي.";
+  }
+}
+
+function renderMfKbTab() {
+  const isEn = appState.lang === "en";
+  const listEl = document.getElementById("mf-kb-list");
+  const emptyEl = document.getElementById("mf-kb-empty");
+  if (!listEl) return;
+
+  const setTxt = (id, ar, en) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = isEn ? en : ar;
+  };
+
+  setTxt("mf-kb-badge", "مصدر معرفة واحد قابل للبحث", "Single Searchable Knowledge Source");
+  setTxt(
+    "mf-kb-title",
+    "مجلد محل قطع الغيار (تجريبي)",
+    "Auto Parts Shop Folder (Demo)"
+  );
+  setTxt(
+    "mf-kb-desc",
+    "فهرس تجريبي يجمع الكتالوجات والأسعار والمخزون كمصدر واحد قابل للبحث دون اتصال حقيقي بقاعدة بيانات.",
+    "Demo index combining catalogs, prices, and inventory as one searchable source without a live database."
+  );
+
+  const kbInput = document.getElementById("mf-kb-search");
+  const clearKbBtn = document.getElementById("btn-clear-mf-kb-search");
+  if (kbInput) {
+    kbInput.placeholder = isEn
+      ? "Search catalogs, prices, or stock (e.g. filter, oil, brake)..."
+      : "ابحث في الكتالوجات أو الأسعار أو المخزون (مثال: فلتر، زيت، فرامل)...";
+  }
+  if (clearKbBtn) clearKbBtn.hidden = !mfKbSearch.length;
+
+  const norm =
+    typeof normalizeSearchText === "function"
+      ? normalizeSearchText
+      : (s) => (s || "").toLowerCase().trim();
+  const q = norm(mfKbSearch);
+
+  listEl.innerHTML = "";
+  let shown = 0;
+
+  SPARE_PARTS_KB_DOCS.forEach((doc) => {
+    const title = isEn ? doc.titleEn : doc.titleAr;
+    const desc = isEn ? doc.descEn : doc.descAr;
+    const entries = isEn ? doc.entriesEn : doc.entriesAr;
+    const matchedEntries = q
+      ? entries.filter((line) => norm(line).includes(q))
+      : entries;
+
+    const titleOrDescMatch = q && norm(`${title} ${desc}`).includes(q);
+    if (q && !titleOrDescMatch && matchedEntries.length === 0) return;
+
+    shown += 1;
+    const linesToShow = matchedEntries.length > 0 ? matchedEntries : entries;
+
+    const card = document.createElement("article");
+    card.className = "mf-kb-card glass-surface";
+
+    const top = document.createElement("div");
+    top.className = "mf-kb-card__top";
+    top.innerHTML =
+      `<strong class="mf-file-card__name">${title}</strong>` +
+      `<span class="pill-tag pill-tag--cyan">${isEn ? "KB Doc" : "معرفة"}</span>`;
+
+    const descEl = document.createElement("p");
+    descEl.className = "mf-kb-card__desc";
+    descEl.textContent = desc;
+
+    const box = document.createElement("div");
+    box.className = "mf-kb-card__entries";
+    linesToShow.forEach((line) => {
+      const row = document.createElement("div");
+      row.textContent = line;
+      box.appendChild(row);
+    });
+
+    const prevBtn = document.createElement("button");
+    prevBtn.type = "button";
+    prevBtn.className = "soft-btn";
+    prevBtn.dataset.mfKbPreview = doc.id;
+    prevBtn.textContent = isEn ? "Preview Source" : "معاينة المصدر";
+
+    card.append(top, descEl, box, prevBtn);
+    listEl.appendChild(card);
+  });
+
+  if (emptyEl) {
+    emptyEl.hidden = shown > 0;
+    emptyEl.textContent = isEn
+      ? "No matching knowledge items found."
+      : "لا توجد مستندات أو بنود مطابقة في قاعدة المعرفة.";
+  }
+}
+
+function syncMemoryFilesScreenUI() {
+  const isEn = appState.lang === "en";
+  const setTxt = (id, ar, en) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = isEn ? en : ar;
+  };
+
+  setTxt("mf-top-title", "الذاكرة والملفات", "Memory & Files");
+  setTxt("mf-tab-memory", "ذاكرة", "Memory");
+  setTxt("mf-tab-files", "ملفات", "Files");
+  setTxt("mf-tab-kb", "قاعدة معرفة", "Knowledge Base");
+
+  const primaryAddBtn = document.getElementById("btn-mf-primary-add");
+  if (primaryAddBtn) {
+    if (activeMfTab === "files") {
+      primaryAddBtn.hidden = false;
+      primaryAddBtn.textContent = isEn ? "+ Add File" : "+ إضافة ملف";
+    } else if (activeMfTab === "kb") {
+      primaryAddBtn.hidden = true;
+    } else {
+      primaryAddBtn.hidden = false;
+      primaryAddBtn.textContent = isEn ? "+ Add Memory" : "+ إضافة ذاكرة";
+    }
+  }
+
+  document.querySelectorAll("[data-mf-tab]").forEach((btn) => {
+    const act = btn.dataset.mfTab === activeMfTab;
+    btn.classList.toggle("is-active", act);
+    btn.setAttribute("aria-selected", String(act));
+  });
+  document.querySelectorAll("[data-mf-panel]").forEach((panel) => {
+    panel.hidden = panel.dataset.mfPanel !== activeMfTab;
+  });
+
+  setTxt("mf-sw-disable-title", "تعطيل الذاكرة مؤقتًا", "Disable Memory Temporarily");
+  setTxt(
+    "mf-sw-disable-sub",
+    "إيقاف حفظ أو استخدام الذكريات في العرض التجريبي",
+    "Pause saving or using memories in this demo preview"
+  );
+  setTxt("mf-sw-tempchat-title", "محادثة مؤقتة بدون حفظ", "Temporary Chat (No Save)");
+  setTxt(
+    "mf-sw-tempchat-sub",
+    "عدم تسجيل ذكريات جديدة أثناء الجلسة المؤقتة",
+    "Do not record new memories during temporary session"
+  );
+
+  const memSearch = document.getElementById("mf-mem-search");
+  const clearMemBtn = document.getElementById("btn-clear-mf-mem-search");
+  if (memSearch) {
+    memSearch.placeholder = isEn
+      ? "Search memories, preferences, and projects..."
+      : "بحث في الذكريات والتفضيلات والمشاريع...";
+  }
+  if (clearMemBtn) clearMemBtn.hidden = !mfMemSearch.length;
+
+  const filesSearch = document.getElementById("mf-files-search");
+  const clearFilesBtn = document.getElementById("btn-clear-mf-files-search");
+  if (filesSearch) {
+    filesSearch.placeholder = isEn ? "Search by file name or type..." : "بحث باسم الملف أو نوعه...";
+  }
+  if (clearFilesBtn) clearFilesBtn.hidden = !mfFilesSearch.length;
+
+  setTxt(
+    "mf-demo-note",
+    "ملحوظة: جميع الذكريات والملفات وقاعدة المعرفة أعلاه تجريبية للعرض فقط؛ تُحفظ محليًا في هذا المتصفح ولا يتم قراءة أو تحليل محتوى ملفات فعلية.",
+    "Note: All memories, files, and knowledge base items above are demo previews saved locally in this browser — actual file contents are never read."
+  );
+
+  renderMfMemoryTab();
+  renderMfFilesTab();
+  renderMfKbTab();
+  syncMemoryBadges();
+}
+
+function openMfMemoryModal(memoryId = null) {
+  const isEn = appState.lang === "en";
+  editingMemoryId = memoryId;
+
+  const catSel = document.getElementById("mf-mem-cat-select");
+  const titleIn = document.getElementById("mf-mem-title-input");
+  const bodyIn = document.getElementById("mf-mem-body-input");
+  const fb = document.getElementById("mf-mem-feedback");
+
+  if (catSel) {
+    Array.from(catSel.options).forEach((opt) => {
+      const meta = MF_MEMORY_CATS.find((c) => c.id === opt.value);
+      if (meta) opt.textContent = isEn ? meta.en : meta.ar;
+    });
+  }
+
+  const existing = memoryId
+    ? appState.memoryFiles.memories.find((m) => m.id === memoryId)
+    : null;
+
+  if (catSel) catSel.value = existing ? existing.category : "persistent";
+  if (titleIn) titleIn.value = existing ? existing.title : "";
+  if (bodyIn) bodyIn.value = existing ? existing.body : "";
+  if (fb) fb.hidden = true;
+
+  const mTitle = document.getElementById("mf-mem-modal-title");
+  if (mTitle) {
+    mTitle.textContent = existing
+      ? isEn ? "Edit Memory" : "تعديل ذاكرة"
+      : isEn ? "Add Memory" : "إضافة ذاكرة";
+  }
+
+  openOverlay("modal-mf-memory-edit");
+  if (titleIn) titleIn.focus();
+}
+
+function openMfAddFileModal() {
+  const isEn = appState.lang === "en";
+  const nameIn = document.getElementById("mf-file-name-input");
+  const catSel = document.getElementById("mf-file-cat-select");
+  const fb = document.getElementById("mf-file-feedback");
+  const noteEl = document.getElementById("mf-file-unread-note");
+  const titleEl = document.getElementById("mf-file-modal-title");
+  const subEl = document.getElementById("mf-file-modal-subtitle");
+  const saveBtn = document.getElementById("btn-mf-file-save");
+
+  if (titleEl) titleEl.textContent = isEn ? "Add File by Name" : "إضافة ملف بالاسم";
+  if (subEl) {
+    subEl.textContent = isEn
+      ? "Record file name and type only without reading content"
+      : "تسجيل اسم الملف ونوعه فقط دون قراءة المحتوى";
+  }
+  if (noteEl) {
+    noteEl.textContent = isEn
+      ? "Explicit note: Only the file name is recorded; file contents are never read or parsed in this demo interface."
+      : "ملحوظة صريحة: يتم تسجيل اسم الملف فقط؛ محتوى الملف لا يُقرأ ولا يُحلّل في هذه الواجهة التجريبية.";
+  }
+  if (saveBtn) saveBtn.textContent = isEn ? "Add" : "إضافة";
+
+  if (catSel) {
+    Array.from(catSel.options).forEach((opt) => {
+      const meta = MF_FILE_CATS.find((c) => c.id === opt.value);
+      if (meta) opt.textContent = isEn ? meta.en : meta.ar;
+    });
+    catSel.value =
+      mfFileCatFilter !== "all" ? mfFileCatFilter : "docs";
+  }
+  if (nameIn) nameIn.value = "";
+  if (fb) fb.hidden = true;
+
+  openOverlay("modal-mf-add-file");
+  if (nameIn) nameIn.focus();
+}
+
+function openMfPreviewModal(title, subtitle, bodyText) {
+  const isEn = appState.lang === "en";
+  const tEl = document.getElementById("mf-prev-title");
+  const sEl = document.getElementById("mf-prev-sub");
+  const bEl = document.getElementById("mf-prev-body");
+  const nEl = document.getElementById("mf-prev-note");
+  const cBtn = document.getElementById("btn-mf-prev-close");
+
+  if (tEl) tEl.textContent = title;
+  if (sEl) sEl.textContent = subtitle;
+  if (bEl) bEl.innerHTML = `<pre class="task-file-pre">${bodyText}</pre>`;
+  if (nEl) {
+    nEl.textContent = isEn
+      ? "Note: Demo preview only — actual file contents are never read."
+      : "ملحوظة: هذه معاينة تجريبية للعرض فقط ولا يتم قراءة محتوى ملفات فعلية.";
+  }
+  if (cBtn) cBtn.textContent = isEn ? "Close" : "إغلاق";
+
+  openOverlay("modal-mf-preview");
+}
+
+function exportMfFileDemo(fileObj) {
+  const isEn = appState.lang === "en";
+  const lines = [
+    isEn ? "=== mooni — Demo File Record Export ===" : "=== mooni — تصدير سجل ملف تجريبي ===",
+    `${isEn ? "File Name" : "اسم الملف"}: ${fileObj.name}`,
+    `${isEn ? "Category" : "التصنيف"}: ${getFileCatLabel(fileObj.category, isEn)}`,
+    isEn
+      ? "Note: Name-only demo record; actual file content was never read."
+      : "ملحوظة: سجل بالاسم فقط؛ محتوى الملف الفعلي لم يُقرأ.",
+  ];
+  try {
+    const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${fileObj.name}-record.txt`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showUiOnlyToast(isEn ? `Exported record for ${fileObj.name}` : `تم تصدير سجل ${fileObj.name}`);
+  } catch (_) {
+    showUiOnlyToast(isEn ? "Export unavailable" : "تعذّر التصدير في هذا المتصفح");
+  }
+}
+
+/* ---------- ربط النماذج والأحداث للخطوة 10 ---------- */
+const mfMemoryFormEl = document.getElementById("mf-memory-form");
+if (mfMemoryFormEl) {
+  mfMemoryFormEl.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const isEn = appState.lang === "en";
+    const catVal = document.getElementById("mf-mem-cat-select")?.value || "persistent";
+    const titleVal = (document.getElementById("mf-mem-title-input")?.value || "").trim();
+    const bodyVal = (document.getElementById("mf-mem-body-input")?.value || "").trim();
+    const fb = document.getElementById("mf-mem-feedback");
+
+    if (!titleVal || !bodyVal) {
+      if (fb) {
+        fb.hidden = false;
+        fb.className = "provider-test-result provider-test-result--error";
+        fb.textContent = isEn
+          ? "Please enter both title and memory text."
+          : "يرجى إدخال عنوان الذاكرة ونصها.";
+      }
+      return;
+    }
+
+    if (editingMemoryId) {
+      const idx = appState.memoryFiles.memories.findIndex((m) => m.id === editingMemoryId);
+      if (idx !== -1) {
+        appState.memoryFiles.memories[idx] = {
+          ...appState.memoryFiles.memories[idx],
+          category: catVal,
+          title: titleVal,
+          body: bodyVal,
+        };
+      }
+      showUiOnlyToast(isEn ? "Memory updated (demo)" : "تم تحديث الذاكرة");
+    } else {
+      appState.memoryFiles.memories.unshift({
+        id: `mem_${Date.now()}`,
+        category: catVal,
+        title: titleVal,
+        body: bodyVal,
+      });
+      showUiOnlyToast(
+        appState.memoryFiles.temporaryChat
+          ? isEn ? "Saved in demo memory (Temp Chat toggle is on)" : "تم الحفظ في ذاكرة العرض (محادثة مؤقتة مفعّلة)"
+          : isEn ? "Memory added and saved (demo)" : "تمت إضافة الذاكرة وحفظها"
+      );
+    }
+
+    saveMemoryFilesState(appState.memoryFiles);
+    syncMemoryFilesScreenUI();
+    closeOverlay("modal-mf-memory-edit");
+  });
+}
+
+const mfAddFileFormEl = document.getElementById("mf-add-file-form");
+if (mfAddFileFormEl) {
+  mfAddFileFormEl.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const isEn = appState.lang === "en";
+    const rawName = (document.getElementById("mf-file-name-input")?.value || "").trim();
+    const chosenCat = document.getElementById("mf-file-cat-select")?.value || "docs";
+    const fb = document.getElementById("mf-file-feedback");
+
+    if (!rawName) {
+      if (fb) {
+        fb.hidden = false;
+        fb.className = "provider-test-result provider-test-result--error";
+        fb.textContent = isEn ? "Please enter a file name." : "يرجى إدخال اسم الملف أولًا.";
+      }
+      return;
+    }
+
+    const finalCat = inferFileCategoryFromName(rawName, chosenCat);
+    appState.memoryFiles.files.unshift({
+      id: `f_${Date.now()}`,
+      name: rawName,
+      category: finalCat,
+      sizeText: isEn ? "Name only (content not read)" : "بالاسم فقط (المحتوى لا يُقرأ)",
+    });
+
+    saveMemoryFilesState(appState.memoryFiles);
+    syncMemoryFilesScreenUI();
+    closeOverlay("modal-mf-add-file");
+    showUiOnlyToast(
+      isEn
+        ? `Added "${rawName}" by name only (content not read)`
+        : `تمت إضافة «${rawName}» بالاسم فقط (المحتوى لا يُقرأ)`
+    );
+  });
+}
+
+document.getElementById("mf-mem-search")?.addEventListener("input", (e) => {
+  mfMemSearch = e.target.value;
+  syncMemoryFilesScreenUI();
+});
+document.getElementById("btn-clear-mf-mem-search")?.addEventListener("click", () => {
+  mfMemSearch = "";
+  const el = document.getElementById("mf-mem-search");
+  if (el) { el.value = ""; el.focus(); }
+  syncMemoryFilesScreenUI();
+});
+
+document.getElementById("mf-files-search")?.addEventListener("input", (e) => {
+  mfFilesSearch = e.target.value;
+  syncMemoryFilesScreenUI();
+});
+document.getElementById("btn-clear-mf-files-search")?.addEventListener("click", () => {
+  mfFilesSearch = "";
+  const el = document.getElementById("mf-files-search");
+  if (el) { el.value = ""; el.focus(); }
+  syncMemoryFilesScreenUI();
+});
+
+document.getElementById("mf-kb-search")?.addEventListener("input", (e) => {
+  mfKbSearch = e.target.value;
+  renderMfKbTab();
+});
+document.getElementById("btn-clear-mf-kb-search")?.addEventListener("click", () => {
+  mfKbSearch = "";
+  const el = document.getElementById("mf-kb-search");
+  if (el) { el.value = ""; el.focus(); }
+  renderMfKbTab();
+});
+
+document.addEventListener("change", (e) => {
+  const isEn = appState.lang === "en";
+  if (e.target && e.target.id === "mf-sw-disable-memory") {
+    appState.memoryFiles.memoryDisabled = Boolean(e.target.checked);
+    saveMemoryFilesState(appState.memoryFiles);
+    syncMemoryBadges();
+    showUiOnlyToast(
+      appState.memoryFiles.memoryDisabled
+        ? isEn ? "Memory disabled (demo)" : "تم تعطيل الذاكرة مؤقتًا (تجريبي)"
+        : isEn ? "Memory enabled (demo)" : "تم تفعيل الذاكرة (تجريبي)"
+    );
+  } else if (e.target && e.target.id === "mf-sw-temp-chat") {
+    appState.memoryFiles.temporaryChat = Boolean(e.target.checked);
+    saveMemoryFilesState(appState.memoryFiles);
+    showUiOnlyToast(
+      appState.memoryFiles.temporaryChat
+        ? isEn ? "Temporary chat mode enabled (demo)" : "تم تفعيل وضع المحادثة المؤقتة بدون حفظ"
+        : isEn ? "Temporary chat mode off" : "تم إيقاف وضع المحادثة المؤقتة"
+    );
+  }
+});
+
+document.addEventListener("click", (e) => {
+  const isEn = appState.lang === "en";
+
+  const tabBtn = e.target.closest("[data-mf-tab]");
+  if (tabBtn) {
+    activeMfTab = tabBtn.dataset.mfTab;
+    syncMemoryFilesScreenUI();
+    return;
+  }
+
+  if (e.target.closest('[data-action="mf-primary-add"]')) {
+    if (activeMfTab === "files") openMfAddFileModal();
+    else openMfMemoryModal(null);
+    return;
+  }
+
+  const memEditBtn = e.target.closest("[data-mf-mem-edit]");
+  if (memEditBtn) {
+    openMfMemoryModal(memEditBtn.dataset.mfMemEdit);
+    return;
+  }
+
+  const memDelBtn = e.target.closest("[data-mf-mem-delete]");
+  if (memDelBtn) {
+    const id = memDelBtn.dataset.mfMemDelete;
+    appState.memoryFiles.memories = appState.memoryFiles.memories.filter((m) => m.id !== id);
+    saveMemoryFilesState(appState.memoryFiles);
+    syncMemoryFilesScreenUI();
+    showUiOnlyToast(isEn ? "Memory deleted" : "تم حذف الذاكرة");
+    return;
+  }
+
+  const catBtn = e.target.closest("[data-mf-file-cat]");
+  if (catBtn) {
+    mfFileCatFilter = catBtn.dataset.mfFileCat;
+    renderMfFilesTab();
+    return;
+  }
+
+  const fPrevBtn = e.target.closest("[data-mf-file-preview]");
+  if (fPrevBtn) {
+    const f = appState.memoryFiles.files.find((x) => x.id === fPrevBtn.dataset.mfFilePreview);
+    if (f) {
+      openMfPreviewModal(
+        f.name,
+        `${getFileCatLabel(f.category, isEn)} • ${f.sizeText || ""}`,
+        isEn
+          ? `File name: ${f.name}\nCategory: ${getFileCatLabel(f.category, true)}\n\nNote: File content is not read in this demo UI.`
+          : `اسم الملف: ${f.name}\nالتصنيف: ${getFileCatLabel(f.category, false)}\n\nملحوظة: محتوى الملف لا يُقرأ في هذه الواجهة التجريبية.`
+      );
+    }
+    return;
+  }
+
+  const fShareBtn = e.target.closest("[data-mf-file-share]");
+  if (fShareBtn) {
+    const f = appState.memoryFiles.files.find((x) => x.id === fShareBtn.dataset.mfFileShare);
+    if (f && typeof safeCopyText === "function") {
+      safeCopyText(`${f.name} (${getFileCatLabel(f.category, isEn)})`).then((ok) => {
+        showUiOnlyToast(
+          ok
+            ? isEn ? "Copied file info to clipboard" : "تم نسخ بيانات الملف للمشاركة"
+            : isEn ? "Could not copy automatically" : "تعذّر النسخ التلقائي"
+        );
+      });
+    }
+    return;
+  }
+
+  const fExpBtn = e.target.closest("[data-mf-file-export]");
+  if (fExpBtn) {
+    const f = appState.memoryFiles.files.find((x) => x.id === fExpBtn.dataset.mfFileExport);
+    if (f) exportMfFileDemo(f);
+    return;
+  }
+
+  const fDelBtn = e.target.closest("[data-mf-file-delete]");
+  if (fDelBtn) {
+    const id = fDelBtn.dataset.mfFileDelete;
+    appState.memoryFiles.files = appState.memoryFiles.files.filter((x) => x.id !== id);
+    saveMemoryFilesState(appState.memoryFiles);
+    syncMemoryFilesScreenUI();
+    showUiOnlyToast(isEn ? "File removed" : "تم حذف الملف");
+    return;
+  }
+
+  const kbPrevBtn = e.target.closest("[data-mf-kb-preview]");
+  if (kbPrevBtn) {
+    const doc = SPARE_PARTS_KB_DOCS.find((d) => d.id === kbPrevBtn.dataset.mfKbPreview);
+    if (doc) {
+      openMfPreviewModal(
+        isEn ? doc.titleEn : doc.titleAr,
+        isEn ? "Knowledge Base Source (Demo)" : "مصدر قاعدة المعرفة (تجريبي)",
+        (isEn ? doc.entriesEn : doc.entriesAr).join("\n\n")
+      );
+    }
+    return;
+  }
+
+  if (e.target.closest('#btn-toggle-lang, [data-action="toggle-lang"]')) {
+    syncMemoryFilesScreenUI();
+  }
+});
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    closeOverlay("modal-mf-memory-edit");
+    closeOverlay("modal-mf-add-file");
+    closeOverlay("modal-mf-preview");
+  }
+});
+
+syncMemoryFilesScreenUI();

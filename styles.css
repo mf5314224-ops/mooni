@@ -6004,3 +6004,129 @@ input:focus-visible {
   flex-direction: column;
   gap: 6px;
 }
+
+/* =========================================================
+   الخطوة 10: شاشة الذاكرة والملفات وقاعدة المعرفة (داكن/فاتح + RTL/LTR)
+   ========================================================= */
+.mf-tabs .tasks-tab-btn {
+  flex: 1;
+  justify-content: center;
+}
+
+.mf-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.mf-panel[hidden] {
+  display: none;
+}
+
+.mf-mem-sections,
+.mf-files-list,
+.mf-kb-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.mf-mem-group {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.mf-mem-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 13px;
+  border-radius: var(--radius-lg);
+}
+
+.mf-mem-card__title {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.mf-mem-card__body {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--text-secondary);
+}
+
+.mf-mem-card__actions,
+.mf-file-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.mf-files-filters {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+
+.mf-files-filters::-webkit-scrollbar {
+  display: none;
+}
+
+.mf-files-filters .agents-filter-chip {
+  flex-shrink: 0;
+}
+
+.mf-file-card,
+.mf-kb-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 13px;
+  border-radius: var(--radius-lg);
+}
+
+.mf-file-card__top,
+.mf-kb-card__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mf-file-card__name {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+  word-break: break-word;
+}
+
+.mf-file-card__sub,
+.mf-kb-card__desc {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.mf-kb-card__entries {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid var(--glass-border);
+  font-size: 12px;
+  color: var(--text-primary);
+}
+
+[data-theme="light"] .mf-kb-card__entries {
+  background: rgba(15, 23, 42, 0.03);
+}

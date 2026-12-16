@@ -744,6 +744,30 @@
             <button type="button" class="primary-btn" id="btn-td-install" data-action="td-toggle-install">تثبيت</button>
             <button type="button" class="soft-btn" id="btn-td-enable" data-action="td-toggle-enable" hidden>تفعيل</button>
           </div>
+
+          <div class="td-live-runner" id="td-live-runner">
+            <div class="td-live-runner__head">
+              <span class="pill-tag pill-tag--cyan" id="td-runner-badge">تنفيذ أداة الهاتف</span>
+              <button type="button" class="soft-btn" id="btn-td-open-a11y" data-action="open-accessibility-settings" hidden>
+                فتح إعدادات إمكانية الوصول
+              </button>
+            </div>
+
+            <div class="td-live-runner__controls" id="td-runner-controls">
+              <input
+                type="text"
+                id="td-runner-input"
+                class="provider-input"
+                dir="ltr"
+                placeholder="مثال: com.whatsapp أو نص للكتابة..."
+              />
+              <button type="button" class="primary-btn primary-btn--xs" id="btn-td-run-tool" data-action="td-execute-native-tool">
+                تنفيذ فعلي
+              </button>
+            </div>
+
+            <div class="td-live-runner__output" id="td-runner-output" role="status" aria-live="polite" hidden></div>
+          </div>
         </div>
 
         <!-- الوظيفة -->
@@ -2335,6 +2359,13 @@
               </div>
 
               <div class="device-check-box" id="dev-local-check-result" role="status" aria-live="polite" hidden></div>
+              <div class="device-live-telemetry" id="dev-local-live-telemetry"></div>
+              <div class="device-a11y-bar" id="dev-local-a11y-bar" hidden>
+                <span class="device-a11y-bar__text" id="dev-local-a11y-text">خدمة إمكانية الوصول غير مفعّلة على الهاتف.</span>
+                <button type="button" class="soft-btn" id="btn-open-a11y-settings" data-action="open-accessibility-settings">
+                  فتح إعدادات إمكانية الوصول
+                </button>
+              </div>
 
               <div class="provider-note device-perm-note" id="dev-local-perm-note">
                 ملحوظة: التحكم الحقيقي في هذا الهاتف يحتاج منح أذونات الهاتف (إمكانية الوصول والظهور فوق التطبيقات)؛ الحالة الحالية تجريبية للعرض فقط.

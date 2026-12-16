@@ -11473,3 +11473,330 @@ document.addEventListener("click", (e) => {
 });
 
 renderToolsHubUI();
+
+/* =========================================================
+   الخطوة 9: تنظيم الإعدادات في 11 مجموعة + الشاشات التجريبية (الاستخدام/الاشتراك/الإشعارات)
+   ========================================================= */
+const SETTINGS_V9_STORAGE_KEY = "mooni_settings_v9";
+
+function getDefaultSettingsV9State() {
+  return {
+    notifApprovals: true,
+    notifCompleted: true,
+    notifAutoSchedule: false,
+    usageMessages: 38,
+    usageTokensK: 42.6,
+    usageCost: 0.14,
+    subscriptionPlan: "free_demo", // free_demo | plus_demo
+  };
+}
+
+function readSavedSettingsV9State() {
+  const def = getDefaultSettingsV9State();
+  try {
+    const raw = localStorage.getItem(SETTINGS_V9_STORAGE_KEY);
+    if (!raw) return def;
+    const p = JSON.parse(raw);
+    if (!p || typeof p !== "object") return def;
+    return {
+      notifApprovals: typeof p.notifApprovals === "boolean" ? p.notifApprovals : def.notifApprovals,
+      notifCompleted: typeof p.notifCompleted === "boolean" ? p.notifCompleted : def.notifCompleted,
+      notifAutoSchedule: typeof p.notifAutoSchedule === "boolean" ? p.notifAutoSchedule : def.notifAutoSchedule,
+      usageMessages: Number.isFinite(Number(p.usageMessages)) ? Number(p.usageMessages) : def.usageMessages,
+      usageTokensK: Number.isFinite(Number(p.usageTokensK)) ? Number(p.usageTokensK) : def.usageTokensK,
+      usageCost: Number.isFinite(Number(p.usageCost)) ? Number(p.usageCost) : def.usageCost,
+      subscriptionPlan: p.subscriptionPlan === "plus_demo" ? "plus_demo" : "free_demo",
+    };
+  } catch (_) {
+    return def;
+  }
+}
+
+function saveSettingsV9State(st) {
+  try {
+    localStorage.setItem(SETTINGS_V9_STORAGE_KEY, JSON.stringify(st));
+  } catch (_) {}
+}
+
+appState.settingsV9 = readSavedSettingsV9State();
+
+function syncSettingsV9UI() {
+  const isEn = appState.lang === "en";
+  const st = appState.settingsV9;
+  const setTxt = (id, ar, en) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = isEn ? en : ar;
+  };
+
+  // 1. عناوين المجموعات الـ 11 بالترتيب المطلوب
+  setTxt("sg-label-account", "الحساب", "Account");
+  setTxt("sg-label-models", "النماذج والمزوّدون", "Models & Providers");
+  setTxt("sg-label-agent-tools", "الوكيل والأدوات", "Agent & Tools");
+  setTxt("sg-label-security", "الأمان والخصوصية", "Security & Privacy");
+  setTxt("sg-label-memory", "الذاكرة والملفات", "Memory & Files");
+  setTxt("sg-label-appearance", "المظهر", "Appearance");
+  setTxt("sg-label-language", "اللغة وإمكانية الوصول", "Language & Accessibility");
+  setTxt("sg-label-notifications", "الإشعارات والأتمتة", "Notifications & Automation");
+  setTxt("sg-label-usage", "الاستخدام والتكلفة", "Usage & Cost");
+  setTxt("sg-label-subscription", "الاشتراك", "Subscription");
+  setTxt("sg-label-about", "حول التطبيق", "About App");
+
+  // مزامنة شارات العناصر داخل الإعدادات
+  setTxt("settings-account-title", "حساب المستخدم والوضع", "User Account & Mode");
+  setTxt("settings-account-badge", "إدارة", "Manage");
+
+  const mpTemp =
+    appState.modelPicker && Number.isFinite(Number(appState.modelPicker.temperature))
+      ? Number(appState.modelPicker.temperature).toFixed(1)
+      : "0.7";
+  setTxt("settings-mp-row-title", "اختيار النموذج والبديل الاحتياطي", "Model Picker & Fallback");
+  setTxt(
+    "settings-mp-row-sub",
+    "الحرارة، الحد الأقصى، وقواعد النموذج الاحتياطي",
+    "Temperature, max tokens, and fallback rules"
+  );
+  setTxt("settings-mp-row-badge", mpTemp, mpTemp);
+
+  const agentsCnt = Array.isArray(appState.agents) ? appState.agents.length : 3;
+  setTxt("settings-agents-row-title", "الوكلاء وإنشاء وكيل", "Agents & Agent Builder");
+  setTxt(
+    "settings-agents-row-sub",
+    "إدارة الوكلاء والقوالب الجاهزة وتحديد النموذج",
+    "Manage agents, templates, and active model"
+  );
+  setTxt("settings-agents-row-badge", String(agentsCnt), String(agentsCnt));
+
+  setTxt("settings-tools-row-title", "الأدوات والإضافات", "Tools & Extensions");
+  setTxt(
+    "settings-tools-row-sub",
+    "4 مجموعات أدوات ومتجر الإضافات والأذونات الفردية",
+    "4 tool groups, extensions store & individual permissions"
+  );
+
+  setTxt("settings-memory-row-title", "الذاكرة والملفات", "Memory & Files");
+  setTxt(
+    "settings-memory-row-sub",
+    "استعراض الذاكرة المحفوظة وملفات مساحة العمل",
+    "Browse saved memory and workspace files"
+  );
+  setTxt("settings-memory-row-badge", "معاينة", "Preview");
+
+  const activeNotifCnt = [st.notifApprovals, st.notifCompleted, st.notifAutoSchedule].filter(Boolean).length;
+  setTxt("settings-notif-row-title", "الإشعارات والأتمتة", "Notifications & Automation");
+  setTxt(
+    "settings-notif-row-sub",
+    "تنبيهات الموافقات، ملخصات المهام، وقواعد الأتمتة التجريبية",
+    "Approval alerts, task summaries & demo automation rules"
+  );
+  setTxt(
+    "settings-notif-row-badge",
+    `${activeNotifCnt}/3 • تجريبي`,
+    `${activeNotifCnt}/3 • Demo`
+  );
+
+  const costStr = `$${Number(st.usageCost || 0).toFixed(2)}`;
+  setTxt("settings-usage-row-title", "الاستخدام والتكلفة", "Usage & Cost");
+  setTxt(
+    "settings-usage-row-sub",
+    "عداد الرسائل والرموز والتكلفة التقديرية التجريبية",
+    "Demo message, token & estimated cost counters"
+  );
+  setTxt("settings-usage-row-badge", costStr, costStr);
+
+  const isPlusDemo = st.subscriptionPlan === "plus_demo";
+  setTxt("settings-sub-row-title", "الاشتراك والخطة", "Subscription & Plan");
+  setTxt(
+    "settings-sub-row-sub",
+    "باقة تجريبية • بدون دفع حقيقي أو بطاقة",
+    "Demo plan • No real payment or card"
+  );
+  setTxt(
+    "settings-sub-row-badge",
+    isPlusDemo ? "معاينة • تجريبي" : "مجانية • تجريبي",
+    isPlusDemo ? "Preview • Demo" : "Free • Demo"
+  );
+
+  // 2. شاشة الإشعارات والأتمتة
+  setTxt("snotif-top-title", "الإشعارات والأتمتة", "Notifications & Automation");
+  setTxt("snotif-badge", "واجهة تجريبية", "Demo UI");
+  setTxt("snotif-heading", "تنبيهات المهام وقواعد الأتمتة", "Task Alerts & Automation Rules");
+  setTxt(
+    "snotif-desc",
+    "تحكّم في التنبيهات التجريبية للموافقات والمهام المجدولة. لا يتم إرسال إشعارات نظام أو أتمتة حقيقية على الهاتف.",
+    "Configure demo alerts for approvals and scheduled tasks. No real system notifications or phone automation run."
+  );
+  setTxt("snotif-list-label", "خيارات التنبيه والأتمتة", "Alert & Automation Options");
+  setTxt("snotif-opt-approvals-title", "تنبيه عند طلب موافقة مهمة", "Alert when a task needs approval");
+  setTxt(
+    "snotif-opt-approvals-sub",
+    "إظهار إشعار تجريبي عند وجود إجراء بانتظار قرارك",
+    "Show a demo alert when an action awaits your decision"
+  );
+  setTxt("snotif-opt-completed-title", "ملخص عند اكتمال المهمة", "Summary when a task finishes");
+  setTxt(
+    "snotif-opt-completed-sub",
+    "تنبيه مختصر بعد انتهاء الخطوات التجريبية",
+    "Short notice after demo steps finish"
+  );
+  setTxt("snotif-opt-auto-title", "أتمتة المهام المجدولة (محاكاة)", "Scheduled task automation (demo)");
+  setTxt(
+    "snotif-opt-auto-sub",
+    "تجهيز معاينة المهام المجدولة دون تنفيذ تلقائي على الهاتف",
+    "Prepare scheduled task previews without auto-running on the phone"
+  );
+  setTxt(
+    "snotif-demo-note",
+    "ملحوظة: هذه إعدادات واجهة تجريبية فقط؛ تُحفظ محليًا في هذا المتصفح ولا يتم إرسال إشعارات حقيقية أو تشغيل أتمتة فعلية على الهاتف.",
+    "Note: Demo UI settings only; saved locally in this browser with no real notifications or phone automation."
+  );
+
+  const swApp = document.getElementById("snotif-sw-approvals");
+  const swComp = document.getElementById("snotif-sw-completed");
+  const swAuto = document.getElementById("snotif-sw-auto");
+  if (swApp) swApp.checked = Boolean(st.notifApprovals);
+  if (swComp) swComp.checked = Boolean(st.notifCompleted);
+  if (swAuto) swAuto.checked = Boolean(st.notifAutoSchedule);
+
+  // 3. شاشة الاستخدام والتكلفة
+  setTxt("susage-top-title", "الاستخدام والتكلفة", "Usage & Cost");
+  setTxt("btn-susage-reset", "تصفير", "Reset");
+  setTxt("susage-badge", "تقدير تجريبي", "Demo Estimate");
+  setTxt("susage-heading", "ملخص الاستهلاك التجريبي", "Demo Usage Summary");
+  setTxt(
+    "susage-desc",
+    "أرقام استهلاك وتكلفة تقديرية للعرض فقط؛ لا يتم احتساب رسوم أو فوترة حقيقية.",
+    "Estimated usage and cost figures for display only; no real billing or charges apply."
+  );
+  setTxt("susage-m-msgs-label", "الرسائل", "Messages");
+  setTxt("susage-m-msgs-sub", "هذا الشهر (تجريبي)", "This month (demo)");
+  setTxt("susage-m-tokens-label", "الرموز", "Tokens");
+  setTxt("susage-m-tokens-sub", "تقديري (تجريبي)", "Estimated (demo)");
+  setTxt("susage-m-cost-label", "التكلفة", "Cost");
+  setTxt("susage-m-cost-sub", "محاكاة فقط", "Demo only");
+  setTxt("susage-breakdown-label", "توزيع الاستهلاك التجريبي", "Demo Usage Breakdown");
+  setTxt("susage-row-local-title", "النماذج المحلية على الجهاز", "On-Device Local Models");
+  setTxt(
+    "susage-row-local-sub",
+    "بدون استهلاك باقة إنترنت أو تكلفة",
+    "Zero internet data usage or cost"
+  );
+  setTxt("susage-row-cloud-title", "النماذج السحابية (تقديري)", "Cloud Models (Estimated)");
+  setTxt(
+    "susage-row-cloud-sub",
+    "محاكاة تقديرية للعرض في الواجهة",
+    "Estimated UI simulation only"
+  );
+  setTxt(
+    "susage-demo-note",
+    "ملحوظة: هذه أرقام استخدام وتكلفة تجريبية محفوظة في هذا المتصفح للعرض فقط ولا تمثّل فاتورة أو استهلاكًا حقيقيًا.",
+    "Note: Demo usage and cost figures saved in this browser for display only — not a real bill."
+  );
+
+  setTxt("susage-m-msgs-val", String(st.usageMessages), String(st.usageMessages));
+  const tokStr = `${Number(st.usageTokensK || 0).toFixed(1)}k`;
+  setTxt("susage-m-tokens-val", tokStr, tokStr);
+  setTxt("susage-m-cost-val", costStr, costStr);
+  setTxt("susage-row-cloud-val", costStr, costStr);
+
+  // 4. شاشة الاشتراك
+  setTxt("ssub-top-title", "الاشتراك", "Subscription");
+  setTxt("ssub-badge", "باقة تجريبية • لا يوجد دفع حقيقي", "Demo Plan • No Real Payment");
+  setTxt(
+    "ssub-current-plan-title",
+    isPlusDemo ? "الباقة الحالية: معاينة متقدمة (تجريبية)" : "الباقة الحالية: تجريبية مجانية",
+    isPlusDemo ? "Current Plan: Advanced Preview (Demo)" : "Current Plan: Free Demo"
+  );
+  setTxt(
+    "ssub-current-plan-desc",
+    "لا يوجد دفع حقيقي ولا يتم إدخال أو خصم أي بطاقة بنكية. تبديل الباقات هنا عرض تجريبي محفوظ في المتصفح فقط.",
+    "There is no real payment and no bank card is entered or charged. Plan switching here is a local demo preview only."
+  );
+  setTxt("ssub-plans-label", "الباقات التجريبية المتاحة", "Available Demo Plans");
+  setTxt("ssub-plan-free-title", "تجريبية مجانية", "Free Demo");
+  setTxt(
+    "ssub-plan-free-desc",
+    "استعراض المحادثة والنماذج المحلية والأدوات الأساسية بدون أي رسوم.",
+    "Explore chat, local models, and core tools with zero charges."
+  );
+  setTxt("ssub-plan-plus-title", "معاينة متقدمة (تجريبية)", "Advanced Preview (Demo)");
+  setTxt("ssub-plan-plus-tag", "معاينة فقط • بدون بطاقة", "Preview Only • No Card");
+  setTxt(
+    "ssub-plan-plus-desc",
+    "معاينة خيارات النماذج الإضافية والوكلاء والجدولة دون أي دفع حقيقي.",
+    "Preview extra models, agents, and scheduling with no real payment."
+  );
+  setTxt(
+    "ssub-no-payment-note",
+    "تنبيه صريح: هذه شاشة اشتراك تجريبية فقط؛ لا يوجد دفع حقيقي ولا بطاقة بنكية أو بوابة دفع مفعّلة في التطبيق، ويُحفظ اختيارك محليًا في هذا المتصفح فقط.",
+    "Explicit notice: Demo subscription screen only — no real payment, card, or billing gateway exists in this app; selection is saved locally in this browser."
+  );
+
+  document.querySelectorAll("[data-ssub-plan]").forEach((btn) => {
+    const sel = btn.dataset.ssubPlan === st.subscriptionPlan;
+    btn.classList.toggle("is-selected", sel);
+    btn.setAttribute("aria-checked", String(sel));
+  });
+}
+
+document.addEventListener("change", (e) => {
+  const st = appState.settingsV9;
+  const isEn = appState.lang === "en";
+  if (e.target && e.target.id === "snotif-sw-approvals") {
+    st.notifApprovals = Boolean(e.target.checked);
+    saveSettingsV9State(st);
+    syncSettingsV9UI();
+    showUiOnlyToast(isEn ? "Saved approval alert setting (demo)" : "تم حفظ إعداد تنبيه الموافقات (تجريبي)");
+  } else if (e.target && e.target.id === "snotif-sw-completed") {
+    st.notifCompleted = Boolean(e.target.checked);
+    saveSettingsV9State(st);
+    syncSettingsV9UI();
+    showUiOnlyToast(isEn ? "Saved completion alert setting (demo)" : "تم حفظ إعداد ملخص الاكتمال (تجريبي)");
+  } else if (e.target && e.target.id === "snotif-sw-auto") {
+    st.notifAutoSchedule = Boolean(e.target.checked);
+    saveSettingsV9State(st);
+    syncSettingsV9UI();
+    showUiOnlyToast(isEn ? "Saved scheduled automation setting (demo)" : "تم حفظ إعداد أتمتة المجدولة (تجريبي)");
+  }
+});
+
+document.addEventListener("click", (e) => {
+  const isEn = appState.lang === "en";
+
+  const openSubBtn = e.target.closest("[data-open-settings-sub]");
+  if (openSubBtn) {
+    const key = openSubBtn.dataset.openSettingsSub;
+    syncSettingsV9UI();
+    navigateTo(`settings-${key}`);
+    if (typeof syncBottomNavUI === "function") syncBottomNavUI();
+    return;
+  }
+
+  if (e.target.closest('[data-action="susage-reset"]')) {
+    appState.settingsV9.usageMessages = 0;
+    appState.settingsV9.usageTokensK = 0;
+    appState.settingsV9.usageCost = 0;
+    saveSettingsV9State(appState.settingsV9);
+    syncSettingsV9UI();
+    showUiOnlyToast(isEn ? "Demo usage counters reset" : "تم تصفير عدادات الاستخدام التجريبية");
+    return;
+  }
+
+  const planBtn = e.target.closest("[data-ssub-plan]");
+  if (planBtn) {
+    appState.settingsV9.subscriptionPlan = planBtn.dataset.ssubPlan;
+    saveSettingsV9State(appState.settingsV9);
+    syncSettingsV9UI();
+    showUiOnlyToast(
+      isEn
+        ? "Demo plan updated — no real payment or card used"
+        : "تم تحديث الباقة التجريبية — لا يوجد دفع حقيقي أو بطاقة"
+    );
+    return;
+  }
+
+  if (e.target.closest('#btn-toggle-lang, [data-action="toggle-lang"], [data-action="toggle-theme"]')) {
+    syncSettingsV9UI();
+  }
+});
+
+syncSettingsV9UI();

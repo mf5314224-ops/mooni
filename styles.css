@@ -5991,3 +5991,16 @@ input:focus-visible {
   background: rgba(15, 23, 42, 0.045);
   border-color: rgba(15, 23, 42, 0.1);
 }
+
+/* =========================================================
+   الخطوة 9: مجموعات الإعدادات الـ 11 + الشاشات التجريبية الثلاث (داكن/فاتح)
+   ========================================================= */
+#settings-grouped-body {
+  gap: 16px;
+}
+
+[data-settings-group] {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}

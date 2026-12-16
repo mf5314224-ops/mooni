@@ -785,6 +785,199 @@
       </main>
     </section>
 
+    <!-- شاشة الإشعارات والأتمتة (تجريبية) -->
+    <section class="screen" id="screen-settings-notifications" hidden aria-labelledby="snotif-top-title">
+      <header class="top-bar glass-surface">
+        <button type="button" class="icon-btn agents-back-btn" id="btn-snotif-back" data-nav="settings" aria-label="رجوع">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </button>
+        <div class="top-bar__center">
+          <h1 class="top-bar__title" id="snotif-top-title">الإشعارات والأتمتة</h1>
+        </div>
+        <span class="top-bar__spacer" aria-hidden="true"></span>
+      </header>
+
+      <main class="screen-body">
+        <div class="hero-card glass-surface">
+          <span class="pill-tag pill-tag--cyan" id="snotif-badge">واجهة تجريبية</span>
+          <h2 class="hero-card__title" id="snotif-heading">تنبيهات المهام وقواعد الأتمتة</h2>
+          <p class="hero-card__desc" id="snotif-desc">
+            تحكّم في التنبيهات التجريبية للموافقات والمهام المجدولة. لا يتم إرسال إشعارات نظام أو أتمتة حقيقية على الهاتف.
+          </p>
+        </div>
+
+        <div class="settings-group">
+          <div class="section-label" id="snotif-list-label">خيارات التنبيه والأتمتة</div>
+          <div class="list-card glass-surface">
+            <div class="list-row list-row--static">
+              <span class="list-row__content">
+                <span class="list-row__title" id="snotif-opt-approvals-title">تنبيه عند طلب موافقة مهمة</span>
+                <span class="list-row__subtitle" id="snotif-opt-approvals-sub">إظهار إشعار تجريبي عند وجود إجراء بانتظار قرارك</span>
+              </span>
+              <label class="switch" aria-label="تنبيه عند طلب موافقة مهمة">
+                <input type="checkbox" id="snotif-sw-approvals" checked />
+                <span class="switch__track"></span>
+              </label>
+            </div>
+
+            <div class="list-row list-row--static">
+              <span class="list-row__content">
+                <span class="list-row__title" id="snotif-opt-completed-title">ملخص عند اكتمال المهمة</span>
+                <span class="list-row__subtitle" id="snotif-opt-completed-sub">تنبيه مختصر بعد انتهاء الخطوات التجريبية</span>
+              </span>
+              <label class="switch" aria-label="ملخص عند اكتمال المهمة">
+                <input type="checkbox" id="snotif-sw-completed" checked />
+                <span class="switch__track"></span>
+              </label>
+            </div>
+
+            <div class="list-row list-row--static">
+              <span class="list-row__content">
+                <span class="list-row__title" id="snotif-opt-auto-title">أتمتة المهام المجدولة (محاكاة)</span>
+                <span class="list-row__subtitle" id="snotif-opt-auto-sub">تجهيز معاينة المهام المجدولة دون تنفيذ تلقائي على الهاتف</span>
+              </span>
+              <label class="switch" aria-label="أتمتة المهام المجدولة">
+                <input type="checkbox" id="snotif-sw-auto" />
+                <span class="switch__track"></span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="provider-note" id="snotif-demo-note">
+          ملحوظة: هذه إعدادات واجهة تجريبية فقط؛ تُحفظ محليًا في هذا المتصفح ولا يتم إرسال إشعارات حقيقية أو تشغيل أتمتة فعلية على الهاتف.
+        </div>
+      </main>
+    </section>
+
+    <!-- شاشة الاستخدام والتكلفة (تجريبية) -->
+    <section class="screen" id="screen-settings-usage" hidden aria-labelledby="susage-top-title">
+      <header class="top-bar glass-surface">
+        <button type="button" class="icon-btn agents-back-btn" id="btn-susage-back" data-nav="settings" aria-label="رجوع">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </button>
+        <div class="top-bar__center">
+          <h1 class="top-bar__title" id="susage-top-title">الاستخدام والتكلفة</h1>
+        </div>
+        <button type="button" class="text-btn" id="btn-susage-reset" data-action="susage-reset">تصفير</button>
+      </header>
+
+      <main class="screen-body">
+        <div class="hero-card glass-surface">
+          <span class="pill-tag pill-tag--blue" id="susage-badge">تقدير تجريبي</span>
+          <h2 class="hero-card__title" id="susage-heading">ملخص الاستهلاك التجريبي</h2>
+          <p class="hero-card__desc" id="susage-desc">
+            أرقام استهلاك وتكلفة تقديرية للعرض فقط؛ لا يتم احتساب رسوم أو فوترة حقيقية.
+          </p>
+        </div>
+
+        <div class="metrics-grid">
+          <div class="metric-card glass-surface">
+            <span class="metric-card__label" id="susage-m-msgs-label">الرسائل</span>
+            <strong class="metric-card__value" id="susage-m-msgs-val" dir="ltr">38</strong>
+            <span class="metric-card__sub" id="susage-m-msgs-sub">هذا الشهر (تجريبي)</span>
+          </div>
+
+          <div class="metric-card glass-surface">
+            <span class="metric-card__label" id="susage-m-tokens-label">الرموز</span>
+            <strong class="metric-card__value" id="susage-m-tokens-val" dir="ltr">42.6k</strong>
+            <span class="metric-card__sub" id="susage-m-tokens-sub">تقديري (تجريبي)</span>
+          </div>
+
+          <div class="metric-card glass-surface">
+            <span class="metric-card__label" id="susage-m-cost-label">التكلفة</span>
+            <strong class="metric-card__value" id="susage-m-cost-val" dir="ltr">$0.14</strong>
+            <span class="metric-card__sub" id="susage-m-cost-sub">محاكاة فقط</span>
+          </div>
+        </div>
+
+        <div class="settings-group">
+          <div class="section-label" id="susage-breakdown-label">توزيع الاستهلاك التجريبي</div>
+          <div class="list-card glass-surface">
+            <div class="list-row list-row--static">
+              <span class="list-row__content">
+                <span class="list-row__title" id="susage-row-local-title">النماذج المحلية على الجهاز</span>
+                <span class="list-row__subtitle" id="susage-row-local-sub">بدون استهلاك باقة إنترنت أو تكلفة</span>
+              </span>
+              <span class="pill-tag pill-tag--green" dir="ltr">$0.00</span>
+            </div>
+
+            <div class="list-row list-row--static">
+              <span class="list-row__content">
+                <span class="list-row__title" id="susage-row-cloud-title">النماذج السحابية (تقديري)</span>
+                <span class="list-row__subtitle" id="susage-row-cloud-sub">محاكاة تقديرية للعرض في الواجهة</span>
+              </span>
+              <span class="pill-tag pill-tag--blue" id="susage-row-cloud-val" dir="ltr">$0.14</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="provider-note" id="susage-demo-note">
+          ملحوظة: هذه أرقام استخدام وتكلفة تجريبية محفوظة في هذا المتصفح للعرض فقط ولا تمثّل فاتورة أو استهلاكًا حقيقيًا.
+        </div>
+      </main>
+    </section>
+
+    <!-- شاشة الاشتراك (تجريبية — بدون دفع حقيقي أو بطاقة) -->
+    <section class="screen" id="screen-settings-subscription" hidden aria-labelledby="ssub-top-title">
+      <header class="top-bar glass-surface">
+        <button type="button" class="icon-btn agents-back-btn" id="btn-ssub-back" data-nav="settings" aria-label="رجوع">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </button>
+        <div class="top-bar__center">
+          <h1 class="top-bar__title" id="ssub-top-title">الاشتراك</h1>
+        </div>
+        <span class="top-bar__spacer" aria-hidden="true"></span>
+      </header>
+
+      <main class="screen-body">
+        <div class="hero-card glass-surface">
+          <span class="pill-tag pill-tag--green" id="ssub-badge">باقة تجريبية • لا يوجد دفع حقيقي</span>
+          <h2 class="hero-card__title" id="ssub-current-plan-title">الباقة الحالية: تجريبية مجانية</h2>
+          <p class="hero-card__desc" id="ssub-current-plan-desc">
+            لا يوجد دفع حقيقي ولا يتم إدخال أو خصم أي بطاقة بنكية. تبديل الباقات هنا عرض تجريبي محفوظ في المتصفح فقط.
+          </p>
+        </div>
+
+        <div class="settings-group">
+          <div class="section-label" id="ssub-plans-label">الباقات التجريبية المتاحة</div>
+          <div class="policy-options" role="radiogroup" aria-label="الباقات التجريبية">
+            <button type="button" class="policy-option is-selected" data-ssub-plan="free_demo" aria-checked="true">
+              <span class="policy-option__radio" aria-hidden="true"></span>
+              <span class="policy-option__body">
+                <span class="policy-option__top">
+                  <strong class="policy-option__title" id="ssub-plan-free-title">تجريبية مجانية</strong>
+                  <span class="pill-tag pill-tag--green" dir="ltr">$0 / demo</span>
+                </span>
+                <span class="policy-option__desc" id="ssub-plan-free-desc">استعراض المحادثة والنماذج المحلية والأدوات الأساسية بدون أي رسوم.</span>
+              </span>
+            </button>
+
+            <button type="button" class="policy-option" data-ssub-plan="plus_demo" aria-checked="false">
+              <span class="policy-option__radio" aria-hidden="true"></span>
+              <span class="policy-option__body">
+                <span class="policy-option__top">
+                  <strong class="policy-option__title" id="ssub-plan-plus-title">معاينة متقدمة (تجريبية)</strong>
+                  <span class="pill-tag pill-tag--blue" id="ssub-plan-plus-tag">معاينة فقط • بدون بطاقة</span>
+                </span>
+                <span class="policy-option__desc" id="ssub-plan-plus-desc">معاينة خيارات النماذج الإضافية والوكلاء والجدولة دون أي دفع حقيقي.</span>
+              </span>
+            </button>
+          </div>
+        </div>
+
+        <div class="provider-note" id="ssub-no-payment-note">
+          تنبيه صريح: هذه شاشة اشتراك تجريبية فقط؛ لا يوجد دفع حقيقي ولا بطاقة بنكية أو بوابة دفع مفعّلة في التطبيق، ويُحفظ اختيارك محليًا في هذا المتصفح فقط.
+        </div>
+      </main>
+    </section>
+
     <section class="screen" id="screen-coming-soon" hidden aria-labelledby="coming-soon-top-title">
       <header class="top-bar glass-surface">
         <button type="button" class="icon-btn coming-soon-back-btn" id="btn-coming-soon-back" data-action="coming-soon-back" aria-label="رجوع">
@@ -1141,169 +1334,111 @@
       </header>
 
       <main class="screen-body">
-        <!-- المجموعة 1: الذكاء والقدرات (روابط التنقل تعمل) -->
-        <div class="settings-group">
-          <div class="section-label">الذكاء والقدرات</div>
+<main class="screen-body" id="settings-grouped-body">
+        <!-- 1. الحساب -->
+        <div class="settings-group" data-settings-group="account">
+          <div class="section-label" id="sg-label-account">الحساب</div>
+          <div class="list-card glass-surface">
+            <button type="button" class="list-row" id="btn-settings-account" data-action="open-account">
+              <span class="list-row__content">
+                <span class="list-row__title" id="settings-account-title">حساب المستخدم والوضع</span>
+                <span class="list-row__subtitle" id="settings-account-sub">الوضع: محلي + سحابي • إعداد المزوّد</span>
+              </span>
+              <span class="pill-tag pill-tag--blue" id="settings-account-badge">إدارة</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 2. النماذج والمزوّدون -->
+        <div class="settings-group" data-settings-group="models">
+          <div class="section-label" id="sg-label-models">النماذج والمزوّدون</div>
           <div class="list-card glass-surface">
             <button type="button" class="list-row" data-nav="models">
-              <span class="list-row__icon list-row__icon--blue">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                  <rect x="4" y="4" width="16" height="16" rx="2"></rect>
-                  <rect x="9" y="9" width="6" height="6"></rect>
-                </svg>
-              </span>
               <span class="list-row__content">
-                <span class="list-row__title">النماذج</span>
-                <span class="list-row__subtitle" id="settings-active-model-sub">نموذج برو 2.5 • تفكير متوسط</span>
+                <span class="list-row__title">النماذج والمزوّدون</span>
+                <span class="list-row__subtitle">النماذج المحلية، السحابية، البوابة الإضافية، وخيارات الرد</span>
               </span>
-              <svg class="list-row__chevron" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-                <polyline points="15 18 9 12 15 6"></polyline>
-              </svg>
+              <span class="pill-tag pill-tag--blue">4 نماذج</span>
             </button>
 
-            <button type="button" class="list-row" data-nav="phone-control">
-              <span class="list-row__icon list-row__icon--amber">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                  <rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect>
-                  <line x1="12" y1="18" x2="12.01" y2="18"></line>
-                </svg>
-              </span>
+            <button type="button" class="list-row" id="btn-settings-model-picker" data-action="open-model-picker">
               <span class="list-row__content">
-                <span class="list-row__title">التحكم بالهاتف</span>
-                <span class="list-row__subtitle" id="settings-policy-sub">التأكيد: دايمًا اسأل</span>
+                <span class="list-row__title" id="settings-mp-row-title">اختيار النموذج والبديل الاحتياطي</span>
+                <span class="list-row__subtitle" id="settings-mp-row-sub">الحرارة، الحد الأقصى، وقواعد النموذج الاحتياطي</span>
               </span>
-              <svg class="list-row__chevron" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-                <polyline points="15 18 9 12 15 6"></polyline>
-              </svg>
+              <span class="pill-tag" id="settings-mp-row-badge" dir="ltr">0.7</span>
             </button>
+          </div>
+        </div>
 
-            <button type="button" class="list-row" data-nav="permissions">
-              <span class="list-row__icon list-row__icon--green">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
-                </svg>
-              </span>
+        <!-- 3. الوكيل والأدوات -->
+        <div class="settings-group" data-settings-group="agent-tools">
+          <div class="section-label" id="sg-label-agent-tools">الوكيل والأدوات</div>
+          <div class="list-card glass-surface">
+            <button type="button" class="list-row" data-nav="agents">
               <span class="list-row__content">
-                <span class="list-row__title">الأذونات</span>
-                <span class="list-row__subtitle">الوصول، الإشعارات، الميكروفون، الملفات</span>
+                <span class="list-row__title" id="settings-agents-row-title">الوكلاء وإنشاء وكيل</span>
+                <span class="list-row__subtitle" id="settings-agents-row-sub">إدارة الوكلاء والقوالب الجاهزة وتحديد النموذج</span>
               </span>
-              <svg class="list-row__chevron" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-                <polyline points="15 18 9 12 15 6"></polyline>
-              </svg>
-            </button>
-
-            <button type="button" class="list-row" data-nav="web-search">
-              <span class="list-row__icon list-row__icon--cyan">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                  <circle cx="12" cy="12" r="10"></circle>
-                  <line x1="2" y1="12" x2="22" y2="12"></line>
-                  <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
-                </svg>
-              </span>
-              <span class="list-row__content">
-                <span class="list-row__title">بحث الويب</span>
-                <span class="list-row__subtitle">مصادر حديثة وملخصات مباشرة</span>
-              </span>
-              <svg class="list-row__chevron" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-                <polyline points="15 18 9 12 15 6"></polyline>
-              </svg>
+              <span class="pill-tag pill-tag--purple" id="settings-agents-row-badge">3</span>
             </button>
 
             <button type="button" class="list-row" data-nav="extensions">
-              <span class="list-row__icon list-row__icon--purple">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path>
-                </svg>
-              </span>
               <span class="list-row__content">
-                <span class="list-row__title">الإضافات</span>
-                <span class="list-row__subtitle">أدوات متصلة وخدمات مخصصة</span>
+                <span class="list-row__title" id="settings-tools-row-title">الأدوات والإضافات</span>
+                <span class="list-row__subtitle" id="settings-tools-row-sub">4 مجموعات أدوات ومتجر الإضافات والأذونات الفردية</span>
               </span>
-              <svg class="list-row__chevron" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-                <polyline points="15 18 9 12 15 6"></polyline>
-              </svg>
-            </button>
-          </div>
-        </div>
-
-        <!-- المجموعة 2: الصوت والمهام المتقدمة -->
-        <div class="settings-group">
-          <div class="section-label">الصوت والمهام</div>
-          <div class="list-card glass-surface">
-            <button type="button" class="list-row" data-nav="call-settings">
-              <span class="list-row__icon list-row__icon--blue">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
-                  <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
-                </svg>
-              </span>
-              <span class="list-row__content">
-                <span class="list-row__title">إعدادات المكالمة الصوتية</span>
-                <span class="list-row__subtitle">الصوت، السرعة، والنص المكتوب</span>
-              </span>
-              <svg class="list-row__chevron" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-                <polyline points="15 18 9 12 15 6"></polyline>
-              </svg>
+              <span class="pill-tag pill-tag--cyan">14</span>
             </button>
 
-            <button type="button" class="list-row" data-nav="task-run">
-              <span class="list-row__icon list-row__icon--cyan">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                  <polyline points="9 11 12 14 22 4"></polyline>
-                  <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
-                </svg>
-              </span>
+            <button type="button" class="list-row" data-nav="web-search">
               <span class="list-row__content">
-                <span class="list-row__title">تنفيذ المهام وتفاصيلها</span>
-                <span class="list-row__subtitle">معاينة خطوات التنفيذ وسجل الملفات</span>
+                <span class="list-row__title">بحث الويب</span>
+                <span class="list-row__subtitle">محرك البحث، حد النتائج، والمصادر</span>
               </span>
-              <svg class="list-row__chevron" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-                <polyline points="15 18 9 12 15 6"></polyline>
-              </svg>
+              <span class="pill-tag pill-tag--cyan">نشط</span>
             </button>
 
             <button type="button" class="list-row" data-nav="terminal">
-              <span class="list-row__icon list-row__icon--neutral">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                  <polyline points="4 17 10 11 4 5"></polyline>
-                  <line x1="12" y1="19" x2="20" y2="19"></line>
-                </svg>
-              </span>
               <span class="list-row__content">
-                <span class="list-row__title">شاشة الطرفية</span>
-                <span class="list-row__subtitle">سجل الأوامر والمخرجات المباشرة</span>
+                <span class="list-row__title">الطرفية</span>
+                <span class="list-row__subtitle">جلسة أوامر تجريبية واختبار المخرجات</span>
               </span>
-              <svg class="list-row__chevron" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-                <polyline points="15 18 9 12 15 6"></polyline>
-              </svg>
+              <span class="pill-tag">تجريبي</span>
             </button>
           </div>
         </div>
 
-        <!-- المجموعة 3: التفضيلات العامة (شكلية فقط) -->
-        <div class="settings-group">
-          <div class="section-label">عام والمظهر</div>
+        <!-- 4. الأمان والخصوصية -->
+        <div class="settings-group" data-settings-group="security">
+          <div class="section-label" id="sg-label-security">الأمان والخصوصية</div>
           <div class="list-card glass-surface">
-            <button type="button" class="list-row" id="btn-toggle-theme" data-action="toggle-theme" aria-pressed="false">
+            <button type="button" class="list-row" data-nav="phone-control">
               <span class="list-row__content">
-                <span class="list-row__title">المظهر</span>
-                <span class="list-row__subtitle" id="theme-subtitle">داكن زجاجي (افتراضي)</span>
+                <span class="list-row__title">الأجهزة والتحكم بالهاتف</span>
+                <span class="list-row__subtitle">المحرك المحلي، الأجهزة البعيدة، الجلسات، وسياسة التأكيد</span>
               </span>
-              <span class="pill-tag" id="theme-badge">داكن</span>
+              <span class="pill-tag pill-tag--amber">مفعّل</span>
             </button>
 
-            <button type="button" class="list-row" id="btn-toggle-lang" data-action="toggle-lang" aria-pressed="false">
+            <button type="button" class="list-row" data-nav="permissions">
               <span class="list-row__content">
-                <span class="list-row__title" id="lang-title">اللغة</span>
-                <span class="list-row__subtitle" id="lang-subtitle">العربية (من اليمين إلى اليسار)</span>
+                <span class="list-row__title">الأذونات</span>
+                <span class="list-row__subtitle">إدارة أذونات الوصول، الميكروفون، الإشعارات، والملفات</span>
               </span>
-              <span class="pill-tag" id="lang-badge">العربية</span>
+              <span class="pill-tag pill-tag--green">إدارة</span>
             </button>
+          </div>
+        </div>
 
+        <!-- 5. الذاكرة والملفات -->
+        <div class="settings-group" data-settings-group="memory">
+          <div class="section-label" id="sg-label-memory">الذاكرة والملفات</div>
+          <div class="list-card glass-surface">
             <div class="list-row list-row--static">
               <span class="list-row__content">
                 <span class="list-row__title">حفظ المحادثات محليًا</span>
-                <span class="list-row__subtitle">الاحتفاظ بالسجل على الهاتف فقط</span>
+                <span class="list-row__subtitle">الاحتفاظ بالسجل على هذا الجهاز فقط</span>
               </span>
               <label class="switch" aria-label="حفظ المحادثات محليًا">
                 <input type="checkbox" checked data-setting-toggle="saveChatsLocally" />
@@ -1311,21 +1446,113 @@
               </label>
             </div>
 
-            <button type="button" class="list-row" id="btn-open-about" data-action="open-about">
+            <button type="button" class="list-row" id="btn-settings-memory-screen" data-coming-soon="memory">
               <span class="list-row__content">
-                <span class="list-row__title">حول التطبيق</span>
-                <span class="list-row__subtitle">الإصدار 4.1 • واجهة عربية منظمة</span>
+                <span class="list-row__title" id="settings-memory-row-title">الذاكرة والملفات</span>
+                <span class="list-row__subtitle" id="settings-memory-row-sub">استعراض الذاكرة المحفوظة وملفات مساحة العمل</span>
               </span>
-              <svg class="list-row__chevron" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-                <polyline points="15 18 9 12 15 6"></polyline>
-              </svg>
+              <span class="pill-tag" id="settings-memory-row-badge">معاينة</span>
             </button>
           </div>
         </div>
-                <div class="provider-note" id="settings-toggles-demo-note">
-          ملحوظة: هذه إعدادات واجهة تجريبية فقط؛ تُحفظ حالات المفاتيح محليًا في هذا المتصفح فقط دون أي تغيير فعلي على الجهاز.
+
+        <!-- 6. المظهر -->
+        <div class="settings-group" data-settings-group="appearance">
+          <div class="section-label" id="sg-label-appearance">المظهر</div>
+          <div class="list-card glass-surface">
+            <button type="button" class="list-row" id="btn-settings-theme" id="btn-toggle-theme" data-action="toggle-theme">
+              <span class="list-row__content">
+                <span class="list-row__title">المظهر</span>
+                <span class="list-row__subtitle" id="settings-theme-sub">الوضع الداكن الزجاجي نشط حاليًا</span>
+              </span>
+              <span class="pill-tag" id="settings-theme-badge">داكن</span>
+            </button>
+          </div>
         </div>
-        </main>
+
+        <!-- 7. اللغة وإمكانية الوصول -->
+        <div class="settings-group" data-settings-group="language">
+          <div class="section-label" id="sg-label-language">اللغة وإمكانية الوصول</div>
+          <div class="list-card glass-surface">
+            <button type="button" class="list-row" id="btn-settings-lang" id="btn-toggle-lang" data-action="toggle-lang">
+              <span class="list-row__content">
+                <span class="list-row__title">اللغة وإمكانية الوصول</span>
+                <span class="list-row__subtitle" id="settings-lang-sub">العربية (RTL) • دعم القراءة والتنقل</span>
+              </span>
+              <span class="pill-tag" id="settings-lang-badge">العربية</span>
+            </button>
+
+            <button type="button" class="list-row" data-nav="call-settings">
+              <span class="list-row__content">
+                <span class="list-row__title">إعدادات المكالمة والصوت</span>
+                <span class="list-row__subtitle">نبرة الصوت، سرعة التحدث، ولغة الاستماع</span>
+              </span>
+              <span class="pill-tag pill-tag--cyan">1.0x</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 8. الإشعارات والأتمتة -->
+        <div class="settings-group" data-settings-group="notifications">
+          <div class="section-label" id="sg-label-notifications">الإشعارات والأتمتة</div>
+          <div class="list-card glass-surface">
+            <button type="button" class="list-row" id="btn-open-sub-notifications" data-open-settings-sub="notifications">
+              <span class="list-row__content">
+                <span class="list-row__title" id="settings-notif-row-title">الإشعارات والأتمتة</span>
+                <span class="list-row__subtitle" id="settings-notif-row-sub">تنبيهات الموافقات، ملخصات المهام، وقواعد الأتمتة التجريبية</span>
+              </span>
+              <span class="pill-tag pill-tag--cyan" id="settings-notif-row-badge">تجريبي</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 9. الاستخدام والتكلفة -->
+        <div class="settings-group" data-settings-group="usage">
+          <div class="section-label" id="sg-label-usage">الاستخدام والتكلفة</div>
+          <div class="list-card glass-surface">
+            <button type="button" class="list-row" id="btn-open-sub-usage" data-open-settings-sub="usage">
+              <span class="list-row__content">
+                <span class="list-row__title" id="settings-usage-row-title">الاستخدام والتكلفة</span>
+                <span class="list-row__subtitle" id="settings-usage-row-sub">عداد الرسائل والرموز والتكلفة التقديرية التجريبية</span>
+              </span>
+              <span class="pill-tag pill-tag--blue" id="settings-usage-row-badge" dir="ltr">$0.14</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 10. الاشتراك -->
+        <div class="settings-group" data-settings-group="subscription">
+          <div class="section-label" id="sg-label-subscription">الاشتراك</div>
+          <div class="list-card glass-surface">
+            <button type="button" class="list-row" id="btn-open-sub-subscription" data-open-settings-sub="subscription">
+              <span class="list-row__content">
+                <span class="list-row__title" id="settings-sub-row-title">الاشتراك والخطة</span>
+                <span class="list-row__subtitle" id="settings-sub-row-sub">باقة تجريبية مجانية • بدون دفع حقيقي أو بطاقة</span>
+              </span>
+              <span class="pill-tag pill-tag--green" id="settings-sub-row-badge">تجريبي</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 11. حول التطبيق -->
+        <div class="settings-group" data-settings-group="about">
+          <div class="section-label" id="sg-label-about">حول التطبيق</div>
+          <div class="list-card glass-surface">
+            <button type="button" class="list-row" id="btn-settings-about" id="btn-open-about" data-action="open-about">
+              <span class="list-row__content">
+                <span class="list-row__title">حول mooni</span>
+                <span class="list-row__subtitle">الإصدار، الخصوصية، وملحوظات الواجهة التجريبية</span>
+              </span>
+              <span class="pill-tag">v1.0</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="provider-note" id="settings-toggles-demo-note">
+          ملحوظة: هذه إعدادات واجهة تجريبية فقط؛ تُحفظ حالات المفاتيح والاختيارات محليًا في هذا المتصفح فقط دون أي تغيير فعلي على الجهاز.
+        </div>
+      </main>
+      </main>
     </section>
 
     <!-- =========================================================

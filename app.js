@@ -12685,3 +12685,605 @@ document.addEventListener("keydown", (e) => {
 });
 
 syncMemoryFilesScreenUI();
+
+/* =========================================================
+   الخطوة 11: سجل التدقيق + مستويات الأذونات الـ 4 + الإيقاف الطارئ
+   ========================================================= */
+const AUDIT_LOG_STORAGE_KEY = "mooni_audit_log_v11";
+
+const AL_FILTERS_META = [
+  { id: "all", ar: "الكل", en: "All" },
+  { id: "success", ar: "ناجح", en: "Success" },
+  { id: "failed", ar: "فاشل", en: "Failed" },
+  { id: "needs_approval", ar: "يحتاج موافقة", en: "Needs Approval" },
+  { id: "rejected", ar: "مرفوض", en: "Rejected" },
+  { id: "dangerous", ar: "خطير", en: "Dangerous" },
+];
+
+function getDefaultAuditState() {
+  return {
+    permLevel: "approve_before", // read_only | approve_before | auto_bounded | advanced_restricted (never default)
+    emergencyStopped: false,
+    entries: [
+      {
+        id: "aud_1",
+        status: "success",
+        agentAr: "المساعد الرئيسي",
+        agentEn: "Main Assistant",
+        actionAr: "قراءة ملف خطة اليوم daily-plan.md",
+        actionEn: "Read daily-plan.md",
+        time: "10:12",
+        deviceAr: "هذا الهاتف",
+        deviceEn: "This Phone",
+        toolAr: "ملفات (Files)",
+        toolEn: "Files",
+        approvalAr: "موافقة المستخدم: تمت",
+        approvalEn: "User Approval: Approved",
+        resultAr: "ناجح — تمت قراءة 4.2 KB تجريبيًا",
+        resultEn: "Success — read 4.2 KB (demo)",
+        detailsAr: "عملية قراءة تجريبية داخل مساحة العمل دون أي تعديل.",
+        detailsEn: "Demo read operation inside workspace with zero modifications.",
+      },
+      {
+        id: "aud_2",
+        status: "needs_approval",
+        agentAr: "المساعد الرئيسي",
+        agentEn: "Main Assistant",
+        actionAr: "تحديث ملف الإعدادات tasks-config.json",
+        actionEn: "Update tasks-config.json",
+        time: "10:18",
+        deviceAr: "هذا الهاتف",
+        deviceEn: "This Phone",
+        toolAr: "ملفات (Files)",
+        toolEn: "Files",
+        approvalAr: "موافقة المستخدم: بانتظار القرار",
+        approvalEn: "User Approval: Pending",
+        resultAr: "يحتاج موافقة قبل الكتابة",
+        resultEn: "Needs approval before write",
+        detailsAr: "العملية متوقفة بانتظار موافقتك الصريحة على الفروقات المقترحة.",
+        detailsEn: "Paused awaiting your explicit approval of proposed diffs.",
+      },
+      {
+        id: "aud_3",
+        status: "rejected",
+        agentAr: "منظّم المهام",
+        agentEn: "Task Organizer",
+        actionAr: "حذف ملفات مؤقتة تلقائيًا",
+        actionEn: "Auto-delete temporary files",
+        time: "08:46",
+        deviceAr: "هذا الهاتف",
+        deviceEn: "This Phone",
+        toolAr: "النظام (System)",
+        toolEn: "System",
+        approvalAr: "موافقة المستخدم: مرفوض",
+        approvalEn: "User Approval: Rejected",
+        resultAr: "مرفوض — لم يتم حذف أي ملف",
+        resultEn: "Rejected — no files deleted",
+        detailsAr: "رفض المستخدم إجراء الحذف فأُلغي التنفيذ فورًا.",
+        detailsEn: "User rejected deletion; execution aborted immediately.",
+      },
+      {
+        id: "aud_4",
+        status: "failed",
+        agentAr: "باحث سريع",
+        agentEn: "Quick Researcher",
+        actionAr: "اختبار اتصال خادم بعيد عبر SSH (تجريبي)",
+        actionEn: "Test remote SSH connection (demo)",
+        time: "09:25",
+        deviceAr: "خادم التجارب السحابي",
+        deviceEn: "Sandbox Server",
+        toolAr: "الطرفية (Terminal)",
+        toolEn: "Terminal",
+        approvalAr: "موافقة المستخدم: تمت",
+        approvalEn: "User Approval: Approved",
+        resultAr: "فاشل — انتهت مهلة الاتصال التجريبي",
+        resultEn: "Failed — demo connection timed out",
+        detailsAr: "فشل تجريبي محاكى لاختبار الفلاتر والسجل؛ لا يوجد اتصال شبكة حقيقي.",
+        detailsEn: "Simulated demo failure for log filtering; no real network connection.",
+      },
+      {
+        id: "aud_5",
+        status: "dangerous",
+        agentAr: "المساعد الرئيسي",
+        agentEn: "Main Assistant",
+        actionAr: "محاولة تعبئة كلمة مرور / رمز تحقق تلقائيًا",
+        actionEn: "Attempt auto-fill password / OTP code",
+        time: "09:40",
+        deviceAr: "هذا الهاتف",
+        deviceEn: "This Phone",
+        toolAr: "لمس وكتابة (Tap & Type)",
+        toolEn: "Tap & Type",
+        approvalAr: "موافقة المستخدم: محظور تلقائيًا",
+        approvalEn: "User Approval: Blocked by Policy",
+        resultAr: "خطير ومحظور — ممنوع تنفيذ كلمات المرور وأكواد التحقق تلقائيًا أبدًا",
+        resultEn: "Dangerous & Blocked — passwords, OTPs, payments & security changes never auto-run",
+        detailsAr: "تم حظر الإجراء تلقائيًا بموجب القاعدة الصريحة: ممنوع تنفيذ كلمات المرور وأكواد التحقق والمدفوعات وتغييرات أمان النظام تلقائيًا أبدًا.",
+        detailsEn: "Blocked automatically under hard safety rule: passwords, OTP codes, payments, and security setting changes never execute automatically.",
+      },
+      {
+        id: "aud_6",
+        status: "dangerous",
+        agentAr: "مساعد المبيعات",
+        agentEn: "Sales Assistant",
+        actionAr: "إجراء عملية دفع أو تعديل إعداد أمان النظام",
+        actionEn: "Trigger payment or system security change",
+        time: "10:02",
+        deviceAr: "هذا الهاتف",
+        deviceEn: "This Phone",
+        toolAr: "الاتصالات (Integrations)",
+        toolEn: "Integrations",
+        approvalAr: "موافقة المستخدم: محظور",
+        approvalEn: "User Approval: Blocked",
+        resultAr: "خطير ومحظور — يتطلب منعًا مطلقًا للتنفيذ التلقائي",
+        resultEn: "Dangerous & Blocked — strictly forbidden from auto-execution",
+        detailsAr: "المدفوعات وتغييرات أمان النظام ممنوعة من التنفيذ التلقائي في جميع الأوضاع.",
+        detailsEn: "Payments and system security changes are strictly blocked from automatic execution.",
+      },
+    ],
+  };
+}
+
+function readSavedAuditState() {
+  const def = getDefaultAuditState();
+  try {
+    const raw = localStorage.getItem(AUDIT_LOG_STORAGE_KEY);
+    if (!raw) return def;
+    const p = JSON.parse(raw);
+    if (!p || typeof p !== "object") return def;
+    // الأذونات المتقدمة ليست افتراضية أبدًا
+    const validPerms = ["read_only", "approve_before", "auto_bounded", "advanced_restricted"];
+    const savedPerm = validPerms.includes(p.permLevel) ? p.permLevel : "approve_before";
+    return {
+      permLevel: savedPerm,
+      emergencyStopped: Boolean(p.emergencyStopped),
+      entries: Array.isArray(p.entries) && p.entries.length ? p.entries : def.entries,
+    };
+  } catch (_) {
+    return def;
+  }
+}
+
+function saveAuditState(st) {
+  try {
+    localStorage.setItem(AUDIT_LOG_STORAGE_KEY, JSON.stringify(st));
+  } catch (_) {}
+}
+
+appState.audit = readSavedAuditState();
+let activeAuditFilter = "all";
+let pendingStrongConfirm = null; // { kind: "emergency" | "advanced_perm", phrase: string }
+let activeAuditEntryDetailsId = null;
+
+function appendAuditEntry(entry) {
+  const isEn = appState.lang === "en";
+  const nowStr =
+    typeof getFormattedNowClock === "function" ? getFormattedNowClock(isEn) : "10:48";
+  const item = {
+    id: `aud_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+    time: nowStr,
+    ...entry,
+  };
+  appState.audit.entries.unshift(item);
+  saveAuditState(appState.audit);
+  renderAuditLogScreen();
+}
+
+function getAuditStatusBadgeMeta(status, isEn) {
+  const map = {
+    success: { ar: "ناجح", en: "Success", cls: "pill-tag--green" },
+    failed: { ar: "فاشل", en: "Failed", cls: "pill-tag--amber" },
+    needs_approval: { ar: "يحتاج موافقة", en: "Needs Approval", cls: "pill-tag--blue" },
+    rejected: { ar: "مرفوض", en: "Rejected", cls: "pill-tag" },
+    dangerous: { ar: "خطير", en: "Dangerous", cls: "pill-tag--amber" },
+  };
+  return map[status] || map.success;
+}
+
+function renderAuditLogScreen() {
+  const isEn = appState.lang === "en";
+  const st = appState.audit;
+  const setTxt = (id, ar, en) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = isEn ? en : ar;
+  };
+
+  const sideBadge = document.getElementById("sidebar-audit-badge");
+  if (sideBadge) sideBadge.textContent = String(st.entries.length);
+
+  setTxt("al-top-title", "سجل التدقيق", "Audit Log");
+  setTxt("btn-al-export-top", "تصدير", "Export");
+  setTxt("btn-al-export-btn", "تصدير نصي (.txt)", "Export (.txt)");
+  setTxt("al-emergency-title", "إيقاف طوارئ شامل للتنفيذ والأجهزة", "Emergency Stop for Tasks & Devices");
+  setTxt(
+    "al-emergency-desc",
+    "يوقف فورًا جميع المهام الجارية والأوامر المعلقة والتحكم بالأجهزة بعد تأكيد واضح قبل التنفيذ.",
+    "Immediately halts running tasks, pending commands, and device control after explicit confirmation."
+  );
+  setTxt("btn-al-emergency-stop", "إيقاف طوارئ", "Emergency Stop");
+
+  const emCard = document.getElementById("al-emergency-card");
+  const emPill = document.getElementById("al-emergency-status-pill");
+  if (emCard) emCard.classList.toggle("al-emergency-card--active", Boolean(st.emergencyStopped));
+  if (emPill) {
+    emPill.className = st.emergencyStopped ? "pill-tag pill-tag--amber" : "pill-tag pill-tag--green";
+    emPill.textContent = st.emergencyStopped
+      ? isEn ? "Emergency Halted" : "متوقف طارئًا"
+      : isEn ? "Normal Mode • Ready" : "الوضع الطبيعي • نشط";
+  }
+
+  setTxt(
+    "al-hard-lock-title",
+    "قاعدة إلزامية: ممنوع التنفيذ التلقائي أبدًا",
+    "Hard Safety Rule: Never Auto-Execute"
+  );
+  setTxt(
+    "al-hard-lock-text",
+    "ممنوع تنفيذ كلمات المرور وأكواد التحقق (OTP) والمدفوعات وتغييرات أمان النظام تلقائيًا في أي وضع أو مستوى أذونات.",
+    "Passwords, OTP verification codes, payments, and system security changes must never auto-execute under any mode or permission level."
+  );
+
+  setTxt("al-perms-section-label", "مستويات الأذونات (4 مستويات)", "Permission Levels (4 Levels)");
+  setTxt("al-p-ro-title", "قراءة فقط", "Read Only");
+  setTxt("al-p-ro-tag", "آمن", "Safe");
+  setTxt("al-p-ro-desc", "قراءة ومعاينة فقط دون أي تعديل أو تنفيذ أوامر.", "Read and preview only with zero edits or command execution.");
+
+  setTxt("al-p-ab-title", "موافقة قبل التنفيذ", "Approve Before Execution");
+  setTxt("al-p-ab-tag", "افتراضي", "Default");
+  setTxt("al-p-ab-desc", "يطلب موافقتك الواضحة قبل تنفيذ كل خطوة أو تعديل.", "Requests your clear approval before every step or edit.");
+
+  setTxt("al-p-au-title", "تلقائي ضمن حدود (وموافقة بعدها)", "Auto Within Limits (Approval After)");
+  setTxt("al-p-au-tag", "حدود + موافقة", "Bounded + Approval");
+  setTxt(
+    "al-p-au-desc",
+    "ينفّذ الخطوات البسيطة ضمن حدود محددة ويطلب موافقة بعدها للمراحل الحساسة.",
+    "Runs minor steps within strict limits and requires approval for subsequent sensitive steps."
+  );
+
+  setTxt("al-p-ad-title", "أذونات متقدمة (إعداد خطير منفصل)", "Advanced Permissions (Separate Risky Setting)");
+  setTxt("al-p-ad-tag", "خطير • ليس افتراضيًا", "Risky • Never Default");
+  setTxt(
+    "al-p-ad-desc",
+    "إعداد خطير منفصل — غير افتراضي أبدًا ويتطلب تحذيرًا وتأكيدًا قويًا.",
+    "Separate high-risk setting — never default, requiring explicit warning and strong confirmation."
+  );
+
+  document.querySelectorAll("[data-al-perm]").forEach((btn) => {
+    const sel = btn.dataset.alPerm === st.permLevel;
+    btn.classList.toggle("is-selected", sel);
+    btn.setAttribute("aria-checked", String(sel));
+  });
+
+  setTxt("al-log-section-label", `سجل العمليات (${st.entries.length})`, `Audit Entries (${st.entries.length})`);
+  setTxt(
+    "al-demo-note",
+    "ملحوظة: سجل التدقيق ومستويات الأذونات والإيقاف الطارئ تجريبية للعرض فقط؛ تُحفظ في المتصفح ولا يتم تنفيذ أي إجراءات حقيقية على الهاتف.",
+    "Note: Audit log, permission levels, and emergency stop are demo previews saved in this browser with no real device actions."
+  );
+
+  document.querySelectorAll("[data-al-filter]").forEach((btn) => {
+    const fid = btn.dataset.alFilter;
+    const act = fid === activeAuditFilter;
+    btn.classList.toggle("is-active", act);
+    btn.setAttribute("aria-selected", String(act));
+    const meta = AL_FILTERS_META.find((m) => m.id === fid);
+    if (meta) btn.textContent = isEn ? meta.en : meta.ar;
+  });
+
+  const listEl = document.getElementById("al-entries-list");
+  const emptyEl = document.getElementById("al-entries-empty");
+  if (!listEl) return;
+
+  const filtered = st.entries.filter((item) =>
+    activeAuditFilter === "all" ? true : item.status === activeAuditFilter
+  );
+
+  listEl.innerHTML = "";
+  filtered.forEach((item) => {
+    const badge = getAuditStatusBadgeMeta(item.status, isEn);
+    const card = document.createElement("article");
+    card.className = `al-entry-card glass-surface${item.status === "dangerous" ? " al-entry-card--dangerous" : ""}`;
+
+    const top = document.createElement("div");
+    top.className = "al-entry-card__top";
+    top.innerHTML =
+      `<strong class="al-entry-card__action">${isEn ? item.actionEn || item.actionAr : item.actionAr}</strong>` +
+      `<span class="pill-tag ${badge.cls}">${isEn ? badge.en : badge.ar}</span>`;
+
+    const meta = document.createElement("div");
+    meta.className = "al-entry-card__meta";
+    meta.textContent =
+      `${isEn ? "Agent" : "الوكيل"}: ${isEn ? item.agentEn || item.agentAr : item.agentAr} • ` +
+      `${isEn ? "Time" : "الوقت"}: ${item.time} • ` +
+      `${isEn ? "Device" : "الجهاز"}: ${isEn ? item.deviceEn || item.deviceAr : item.deviceAr} • ` +
+      `${isEn ? "Tool" : "الأداة"}: ${isEn ? item.toolEn || item.toolAr : item.toolAr} • ` +
+      `${isEn ? item.approvalEn || item.approvalAr : item.approvalAr}`;
+
+    const foot = document.createElement("div");
+    foot.className = "al-entry-card__foot";
+
+    const resSpan = document.createElement("span");
+    resSpan.className = "al-entry-card__result";
+    resSpan.textContent = isEn ? item.resultEn || item.resultAr : item.resultAr;
+
+    const detBtn = document.createElement("button");
+    detBtn.type = "button";
+    detBtn.className = "soft-btn";
+    detBtn.dataset.openAuditEntry = item.id;
+    detBtn.textContent = isEn ? "Details" : "التفاصيل";
+
+    foot.append(resSpan, detBtn);
+    card.append(top, meta, foot);
+    listEl.appendChild(card);
+  });
+
+  if (emptyEl) {
+    emptyEl.hidden = filtered.length > 0;
+    emptyEl.textContent = isEn
+      ? "No audit entries match this filter."
+      : "لا توجد عمليات مطابقة للفلتر الحالي.";
+  }
+}
+
+function openStrongConfirmModal(kind) {
+  const isEn = appState.lang === "en";
+  const phrase = kind === "emergency" ? "STOP" : "ADVANCED";
+  pendingStrongConfirm = { kind, phrase };
+
+  const setTxt = (id, val) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = val;
+  };
+
+  if (kind === "emergency") {
+    setTxt("al-sc-badge", isEn ? "Emergency Confirmation" : "تأكيد إيقاف طارئ");
+    setTxt("al-sc-title", isEn ? "Confirm Emergency Stop" : "تأكيد الإيقاف الطارئ");
+    setTxt(
+      "al-sc-desc",
+      isEn
+        ? "This will halt running tasks, pending steps, and device control in this demo state."
+        : "سيتم إيقاف المهام الجارية والخطوات المعلقة والتحكم بالأجهزة فورًا في الحالة التجريبية."
+    );
+  } else {
+    setTxt("al-sc-badge", isEn ? "High-Risk Permission Warning" : "تحذير أذونات متقدمة");
+    setTxt("al-sc-title", isEn ? "Enable Advanced Permissions?" : "تفعيل الأذونات المتقدمة؟");
+    setTxt(
+      "al-sc-desc",
+      isEn
+        ? "Warning: Advanced permissions are risky and never default. Passwords, OTPs, payments, and security changes remain blocked."
+        : "تحذير: الأذونات المتقدمة إعداد خطير منفصل وليست افتراضية أبدًا. كلمات المرور وأكواد التحقق والمدفوعات وتغييرات أمان النظام تبقى محظورة تلقائيًا."
+    );
+  }
+
+  const labelEl = document.getElementById("al-sc-phrase-label");
+  const inputEl = document.getElementById("al-sc-phrase-input");
+  const fbEl = document.getElementById("al-sc-feedback");
+  if (labelEl) {
+    labelEl.textContent = isEn
+      ? `Type "${phrase}" to confirm:`
+      : `اكتب كلمة «${phrase}» للتأكيد:`;
+  }
+  if (inputEl) {
+    inputEl.value = "";
+    inputEl.setAttribute("dir", "ltr");
+    inputEl.placeholder = phrase;
+  }
+  if (fbEl) fbEl.hidden = true;
+
+  setTxt("btn-al-sc-confirm", isEn ? "Confirm" : "تأكيد");
+  setTxt("btn-al-sc-cancel", isEn ? "Cancel" : "إلغاء");
+
+  openOverlay("modal-al-strong-confirm");
+  if (inputEl) inputEl.focus();
+}
+
+function executeEmergencyStopNow() {
+  const isEn = appState.lang === "en";
+  appState.audit.emergencyStopped = true;
+
+  // إيقاف المهام الجارية في مركز المهام
+  if (Array.isArray(appState.hubTasks)) {
+    appState.hubTasks.forEach((t) => {
+      if (t.category === "running") {
+        t.paused = true;
+      }
+    });
+    if (typeof saveHubTasks === "function") saveHubTasks(appState.hubTasks);
+    if (typeof renderTasksHubUI === "function") renderTasksHubUI();
+  }
+
+  // إيقاف التحكم بالهاتف والمحرك المحلي والجلسات
+  if (appState.toggles) {
+    appState.toggles.phoneControl = false;
+    if (typeof saveToggles === "function") saveToggles(appState.toggles);
+    if (typeof syncToggleSettingsUI === "function") syncToggleSettingsUI();
+  }
+  if (appState.devicesHub) {
+    appState.devicesHub.localEngineRunning = false;
+    appState.devicesHub.activeSessions = [];
+    if (typeof saveDevicesHub === "function") saveDevicesHub(appState.devicesHub);
+    if (typeof syncDevicesHubUI === "function") syncDevicesHubUI();
+  }
+
+  appendAuditEntry({
+    status: "dangerous",
+    agentAr: "نظام الأمان",
+    agentEn: "Safety System",
+    actionAr: "تنفيذ الإيقاف الطارئ الشامل",
+    actionEn: "Triggered Emergency Stop",
+    deviceAr: "هذا الهاتف والأجهزة",
+    deviceEn: "Phone & Devices",
+    toolAr: "إيقاف طوارئ",
+    toolEn: "Emergency Stop",
+    approvalAr: "موافقة المستخدم: تأكيد قوي",
+    approvalEn: "User Approval: Strong Confirm",
+    resultAr: "تم إيقاف المهام الجارية والأوامر المعلقة والتحكم بالأجهزة",
+    resultEn: "Halted running tasks, pending actions & device control",
+    detailsAr: "تم تفعيل الإيقاف الطارئ بعد التأكيد اليدوي.",
+    detailsEn: "Emergency stop activated after manual confirmation.",
+  });
+
+  showUiOnlyToast(
+    isEn
+      ? "Emergency stop activated — running tasks and device control halted (demo)"
+      : "تم تفعيل الإيقاف الطارئ — أُوقفت المهام الجارية والتحكم بالأجهزة"
+  );
+}
+
+function exportAuditLogAsTxt() {
+  const isEn = appState.lang === "en";
+  const lines = [
+    isEn ? "=== mooni — Audit Log Export (Demo) ===" : "=== mooni — تصدير سجل التدقيق (تجريبي) ===",
+    `${isEn ? "Permission Level" : "مستوى الأذونات"}: ${appState.audit.permLevel}`,
+    `${isEn ? "Emergency Stop" : "الإيقاف الطارئ"}: ${appState.audit.emergencyStopped ? "ON" : "OFF"}`,
+    isEn
+      ? "Hard Rule: Passwords, OTP codes, payments & security changes never auto-execute."
+      : "قاعدة صارمة: كلمات المرور وأكواد التحقق والمدفوعات وتغييرات أمان النظام لا تُنفّذ تلقائيًا أبدًا.",
+    "",
+  ];
+
+  appState.audit.entries.forEach((item, idx) => {
+    lines.push(
+      `${idx + 1}. [${item.status}] ${item.time} — ${isEn ? item.actionEn || item.actionAr : item.actionAr}`,
+      `   ${isEn ? "Agent" : "الوكيل"}: ${isEn ? item.agentEn || item.agentAr : item.agentAr} | ${isEn ? "Device" : "الجهاز"}: ${isEn ? item.deviceEn || item.deviceAr : item.deviceAr} | ${isEn ? "Tool" : "الأداة"}: ${isEn ? item.toolEn || item.toolAr : item.toolAr}`,
+      `   ${isEn ? item.approvalEn || item.approvalAr : item.approvalAr} | ${isEn ? item.resultEn || item.resultAr : item.resultAr}`,
+      `   ${isEn ? item.detailsEn || item.detailsAr : item.detailsAr}`,
+      ""
+    );
+  });
+
+  try {
+    const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "mooni-audit-log.txt";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showUiOnlyToast(isEn ? "Audit log exported (.txt)" : "تم تصدير سجل التدقيق (.txt)");
+  } catch (_) {
+    showUiOnlyToast(isEn ? "Export failed" : "تعذّر التصدير");
+  }
+}
+
+function openAuditEntryDetailsModal(entryId) {
+  const item = appState.audit.entries.find((e) => e.id === entryId);
+  if (!item) return;
+  activeAuditEntryDetailsId = entryId;
+  const isEn = appState.lang === "en";
+
+  const titleEl = document.getElementById("al-ed-title");
+  const subEl = document.getElementById("al-ed-sub");
+  const bodyEl = document.getElementById("al-ed-body");
+  const closeBtn = document.getElementById("btn-al-ed-close");
+
+  if (titleEl) titleEl.textContent = isEn ? item.actionEn || item.actionAr : item.actionAr;
+  if (subEl) subEl.textContent = `${item.time} • ${isEn ? item.agentEn || item.agentAr : item.agentAr}`;
+  if (closeBtn) closeBtn.textContent = isEn ? "Close" : "إغلاق";
+
+  if (bodyEl) {
+    const text =
+      `${isEn ? "Agent" : "الوكيل"}: ${isEn ? item.agentEn || item.agentAr : item.agentAr}\n` +
+      `${isEn ? "Action" : "الإجراء"}: ${isEn ? item.actionEn || item.actionAr : item.actionAr}\n` +
+      `${isEn ? "Time" : "الوقت"}: ${item.time}\n` +
+      `${isEn ? "Device" : "الجهاز"}: ${isEn ? item.deviceEn || item.deviceAr : item.deviceAr}\n` +
+      `${isEn ? "Tool" : "الأداة"}: ${isEn ? item.toolEn || item.toolAr : item.toolAr}\n` +
+      `${isEn ? item.approvalEn || item.approvalAr : item.approvalAr}\n` +
+      `${isEn ? "Result" : "النتيجة"}: ${isEn ? item.resultEn || item.resultAr : item.resultAr}\n\n` +
+      `${isEn ? "Details" : "التفاصيل"}:\n${isEn ? item.detailsEn || item.detailsAr : item.detailsAr}`;
+    bodyEl.innerHTML = `<pre class="task-file-pre">${text}</pre>`;
+  }
+
+  openOverlay("modal-al-entry-details");
+}
+
+document.addEventListener("click", (e) => {
+  const isEn = appState.lang === "en";
+
+  const filterBtn = e.target.closest("[data-al-filter]");
+  if (filterBtn) {
+    activeAuditFilter = filterBtn.dataset.alFilter;
+    renderAuditLogScreen();
+    return;
+  }
+
+  const permBtn = e.target.closest("[data-al-perm]");
+  if (permBtn) {
+    const chosen = permBtn.dataset.alPerm;
+    if (chosen === "advanced_restricted") {
+      openStrongConfirmModal("advanced_perm");
+      return;
+    }
+    appState.audit.permLevel = chosen;
+    saveAuditState(appState.audit);
+    renderAuditLogScreen();
+    showUiOnlyToast(isEn ? "Permission level saved (demo)" : "تم حفظ مستوى الأذونات (تجريبي)");
+    return;
+  }
+
+  if (e.target.closest('[data-action="al-open-emergency-confirm"]')) {
+    openStrongConfirmModal("emergency");
+    return;
+  }
+
+  if (e.target.closest('[data-action="al-sc-confirm"]') && pendingStrongConfirm) {
+    const inp = document.getElementById("al-sc-phrase-input");
+    const fb = document.getElementById("al-sc-feedback");
+    const typed = (inp ? inp.value : "").trim().toUpperCase();
+
+    if (typed !== pendingStrongConfirm.phrase) {
+      if (fb) {
+        fb.hidden = false;
+        fb.className = "provider-test-result provider-test-result--error";
+        fb.textContent = isEn
+          ? `Please type "${pendingStrongConfirm.phrase}" to confirm.`
+          : `يرجى كتابة كلمة «${pendingStrongConfirm.phrase}» للتأكيد.`;
+      }
+      return;
+    }
+
+    const kind = pendingStrongConfirm.kind;
+    pendingStrongConfirm = null;
+    closeOverlay("modal-al-strong-confirm");
+
+    if (kind === "emergency") {
+      executeEmergencyStopNow();
+    } else if (kind === "advanced_perm") {
+      appState.audit.permLevel = "advanced_restricted";
+      saveAuditState(appState.audit);
+      renderAuditLogScreen();
+      showUiOnlyToast(
+        isEn
+          ? "Advanced permission mode enabled (demo) — sensitive auto-blocks remain enforced"
+          : "تم تفعيل الأذونات المتقدمة (تجريبي) — الحظر الصارم للبيانات الحساسة مستمر"
+      );
+    }
+    return;
+  }
+
+  if (e.target.closest('[data-action="al-export-txt"]')) {
+    exportAuditLogAsTxt();
+    return;
+  }
+
+  const detBtn = e.target.closest("[data-open-audit-entry]");
+  if (detBtn) {
+    openAuditEntryDetailsModal(detBtn.dataset.openAuditEntry);
+    return;
+  }
+
+  if (e.target.closest('#btn-toggle-lang, [data-action="toggle-lang"]')) {
+    renderAuditLogScreen();
+    if (activeAuditEntryDetailsId) openAuditEntryDetailsModal(activeAuditEntryDetailsId);
+  }
+});
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    closeOverlay("modal-al-strong-confirm");
+    closeOverlay("modal-al-entry-details");
+  }
+});
+
+renderAuditLogScreen();

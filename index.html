@@ -1120,6 +1120,123 @@
       </main>
     </section>
 
+    <!-- شاشة سجل التدقيق والأمان (سجل العمليات + فلاتر + تصدير + مستويات الأذونات + إيقاف طوارئ) -->
+    <section class="screen" id="screen-audit-log" hidden aria-labelledby="al-top-title">
+      <header class="top-bar glass-surface">
+        <button type="button" class="icon-btn agents-back-btn" id="btn-al-back" data-nav="home" aria-label="رجوع">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </button>
+        <div class="top-bar__center">
+          <h1 class="top-bar__title" id="al-top-title">سجل التدقيق</h1>
+        </div>
+        <button type="button" class="soft-btn" id="btn-al-export-top" data-action="al-export-txt">تصدير</button>
+      </header>
+
+      <main class="screen-body">
+        <!-- زر الإيقاف الطارئ الواضح -->
+        <div class="al-emergency-card glass-surface" id="al-emergency-card">
+          <div class="al-emergency-card__head">
+            <div>
+              <span class="pill-tag pill-tag--amber" id="al-emergency-status-pill">الوضع الطبيعي • نشط</span>
+              <h2 class="hero-card__title al-emergency-card__title" id="al-emergency-title">إيقاف طوارئ شامل للتنفيذ والأجهزة</h2>
+            </div>
+            <button type="button" class="soft-btn soft-btn--danger al-emergency-btn" id="btn-al-emergency-stop" data-action="al-open-emergency-confirm">
+              إيقاف طوارئ
+            </button>
+          </div>
+          <p class="hero-card__desc" id="al-emergency-desc">
+            يوقف فورًا جميع المهام الجارية والأوامر المعلقة والتحكم بالأجهزة بعد تأكيد واضح قبل التنفيذ.
+          </p>
+        </div>
+
+        <!-- القاعدة الصريحة الممنوعة تلقائيًا أبدًا -->
+        <div class="al-hard-lock-banner" id="al-hard-lock-banner" role="alert">
+          <strong class="al-hard-lock-banner__title" id="al-hard-lock-title">قاعدة إلزامية: ممنوع التنفيذ التلقائي أبدًا</strong>
+          <p class="al-hard-lock-banner__text" id="al-hard-lock-text">
+            ممنوع تنفيذ كلمات المرور وأكواد التحقق (OTP) والمدفوعات وتغييرات أمان النظام تلقائيًا في أي وضع أو مستوى أذونات.
+          </p>
+        </div>
+
+        <!-- مستويات الأذونات الأربعة -->
+        <div class="settings-group">
+          <div class="section-label" id="al-perms-section-label">مستويات الأذونات (4 مستويات)</div>
+          <div class="policy-options" id="al-perm-levels-group" role="radiogroup" aria-label="مستويات الأذونات">
+            <button type="button" class="policy-option" data-al-perm="read_only" aria-checked="false">
+              <span class="policy-option__radio" aria-hidden="true"></span>
+              <span class="policy-option__body">
+                <span class="policy-option__top">
+                  <strong class="policy-option__title" id="al-p-ro-title">قراءة فقط</strong>
+                  <span class="pill-tag pill-tag--green" id="al-p-ro-tag">آمن</span>
+                </span>
+                <span class="policy-option__desc" id="al-p-ro-desc">قراءة ومعاينة فقط دون أي تعديل أو تنفيذ أوامر.</span>
+              </span>
+            </button>
+
+            <button type="button" class="policy-option is-selected" data-al-perm="approve_before" aria-checked="true">
+              <span class="policy-option__radio" aria-hidden="true"></span>
+              <span class="policy-option__body">
+                <span class="policy-option__top">
+                  <strong class="policy-option__title" id="al-p-ab-title">موافقة قبل التنفيذ</strong>
+                  <span class="pill-tag pill-tag--blue" id="al-p-ab-tag">افتراضي</span>
+                </span>
+                <span class="policy-option__desc" id="al-p-ab-desc">يطلب موافقتك الواضحة قبل تنفيذ كل خطوة أو تعديل.</span>
+              </span>
+            </button>
+
+            <button type="button" class="policy-option" data-al-perm="auto_bounded" aria-checked="false">
+              <span class="policy-option__radio" aria-hidden="true"></span>
+              <span class="policy-option__body">
+                <span class="policy-option__top">
+                  <strong class="policy-option__title" id="al-p-au-title">تلقائي ضمن حدود (وموافقة بعدها)</strong>
+                  <span class="pill-tag pill-tag--cyan" id="al-p-au-tag">حدود + موافقة</span>
+                </span>
+                <span class="policy-option__desc" id="al-p-au-desc">ينفّذ الخطوات البسيطة ضمن حدود محددة ويطلب موافقة بعدها للمراحل الحساسة.</span>
+              </span>
+            </button>
+
+            <button type="button" class="policy-option" data-al-perm="advanced_restricted" aria-checked="false">
+              <span class="policy-option__radio" aria-hidden="true"></span>
+              <span class="policy-option__body">
+                <span class="policy-option__top">
+                  <strong class="policy-option__title" id="al-p-ad-title">أذونات متقدمة (إعداد خطير منفصل)</strong>
+                  <span class="pill-tag pill-tag--amber" id="al-p-ad-tag">خطير • ليس افتراضيًا</span>
+                </span>
+                <span class="policy-option__desc" id="al-p-ad-desc">إعداد خطير منفصل — غير افتراضي أبدًا ويتطلب تحذيرًا وتأكيدًا قويًا.</span>
+              </span>
+            </button>
+          </div>
+        </div>
+
+        <!-- سجل التدقيق والفلاتر الستة -->
+        <div class="settings-group">
+          <div class="al-log-header">
+            <div class="section-label" id="al-log-section-label">سجل العمليات</div>
+            <button type="button" class="soft-btn" id="btn-al-export-btn" data-action="al-export-txt">تصدير نصي (.txt)</button>
+          </div>
+
+          <div class="al-filters-row" role="tablist" aria-label="فلاتر سجل التدقيق">
+            <button type="button" class="agents-filter-chip is-active" data-al-filter="all" aria-selected="true">الكل</button>
+            <button type="button" class="agents-filter-chip" data-al-filter="success" aria-selected="false">ناجح</button>
+            <button type="button" class="agents-filter-chip" data-al-filter="failed" aria-selected="false">فاشل</button>
+            <button type="button" class="agents-filter-chip" data-al-filter="needs_approval" aria-selected="false">يحتاج موافقة</button>
+            <button type="button" class="agents-filter-chip" data-al-filter="rejected" aria-selected="false">مرفوض</button>
+            <button type="button" class="agents-filter-chip" data-al-filter="dangerous" aria-selected="false">خطير</button>
+          </div>
+
+          <div class="al-entries-list" id="al-entries-list"></div>
+          <div class="history-empty" id="al-entries-empty" role="status" aria-live="polite" hidden>
+            لا توجد عمليات مطابقة للفلتر الحالي.
+          </div>
+        </div>
+
+        <div class="provider-note" id="al-demo-note">
+          ملحوظة: سجل التدقيق ومستويات الأذونات والإيقاف الطارئ تجريبية للعرض فقط؛ تُحفظ في المتصفح ولا يتم تنفيذ أي إجراءات حقيقية على الهاتف.
+        </div>
+      </main>
+    </section>
+
     <section class="screen" id="screen-coming-soon" hidden aria-labelledby="coming-soon-top-title">
       <header class="top-bar glass-surface">
         <button type="button" class="icon-btn coming-soon-back-btn" id="btn-coming-soon-back" data-action="coming-soon-back" aria-label="رجوع">
@@ -1392,7 +1509,7 @@
                 <span class="drawer-nav__text">الأذونات</span>
               </button>
 
-              <button type="button" class="drawer-nav__item" id="drawer-item-audit" data-coming-soon="audit">
+              <button type="button" class="drawer-nav__item" id="drawer-item-audit" data-nav="audit-log" data-close-overlay="drawer-sidebar">
                 <span class="drawer-nav__icon" aria-hidden="true">
                   <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
@@ -1402,7 +1519,7 @@
                   </svg>
                 </span>
                 <span class="drawer-nav__text">سجل التدقيق</span>
-                <span class="drawer-nav__soon" data-soon-pill>قريبًا</span>
+                <span class="drawer-nav__badge" id="sidebar-audit-badge">6</span>
               </button>
             </nav>
           </div>
@@ -4466,6 +4583,60 @@
 
         <div class="sheet-footer task-file-modal__footer">
           <button type="button" class="soft-btn primary-btn--full" id="btn-mf-prev-close" data-close-overlay="modal-mf-preview">إغلاق</button>
+        </div>
+      </div>
+    </div>
+    <!-- نافذة تأكيد قوي (إيقاف طوارئ أو تفعيل الأذونات المتقدمة الخطيرة) -->
+    <div class="sheet-backdrop sheet-backdrop--center" id="modal-al-strong-confirm" role="dialog" aria-modal="true" aria-labelledby="al-sc-title" hidden>
+      <div class="confirm-modal provider-modal glass-surface--elevated">
+        <div class="confirm-modal__header">
+          <div class="confirm-modal__titles">
+            <span class="pill-tag pill-tag--amber" id="al-sc-badge">تأكيد قوي مطلوب</span>
+            <h2 class="sheet-title" id="al-sc-title">تأكيد الإيقاف الطارئ</h2>
+            <p class="confirm-modal__subtitle" id="al-sc-desc"></p>
+          </div>
+          <button type="button" class="icon-btn icon-btn--sm" data-close-overlay="modal-al-strong-confirm" aria-label="إغلاق">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <div class="provider-field">
+          <label class="provider-label" id="al-sc-phrase-label" for="al-sc-phrase-input"></label>
+          <input type="text" id="al-sc-phrase-input" class="provider-input" autocomplete="off" />
+        </div>
+
+        <div class="provider-test-result" id="al-sc-feedback" role="status" aria-live="polite" hidden></div>
+
+        <div class="add-ext-modal__actions">
+          <button type="button" class="primary-btn" id="btn-al-sc-confirm" data-action="al-sc-confirm">تأكيد التنفيذ</button>
+          <button type="button" class="soft-btn" id="btn-al-sc-cancel" data-close-overlay="modal-al-strong-confirm">إلغاء</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- نافذة تفاصيل عملية في سجل التدقيق -->
+    <div class="sheet-backdrop sheet-backdrop--center" id="modal-al-entry-details" role="dialog" aria-modal="true" aria-labelledby="al-ed-title" hidden>
+      <div class="confirm-modal task-file-modal glass-surface--elevated">
+        <div class="confirm-modal__header">
+          <div class="confirm-modal__titles">
+            <h2 class="sheet-title" id="al-ed-title">تفاصيل العملية</h2>
+            <p class="confirm-modal__subtitle" id="al-ed-sub"></p>
+          </div>
+          <button type="button" class="icon-btn icon-btn--sm" data-close-overlay="modal-al-entry-details" aria-label="إغلاق">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <div class="task-file-viewer" id="al-ed-body" tabindex="0"></div>
+
+        <div class="sheet-footer task-file-modal__footer">
+          <button type="button" class="soft-btn primary-btn--full" id="btn-al-ed-close" data-close-overlay="modal-al-entry-details">إغلاق</button>
         </div>
       </div>
     </div>

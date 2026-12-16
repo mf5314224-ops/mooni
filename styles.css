@@ -6130,3 +6130,147 @@ input:focus-visible {
 [data-theme="light"] .mf-kb-card__entries {
   background: rgba(15, 23, 42, 0.03);
 }
+
+/* =========================================================
+   الخطوة 11: سجل التدقيق + مستويات الأذونات الـ 4 + الإيقاف الطارئ (داكن/فاتح)
+   ========================================================= */
+.al-emergency-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 13px 14px;
+  border-radius: var(--radius-lg);
+  border-color: rgba(242, 95, 108, 0.35);
+  background: linear-gradient(135deg, rgba(242, 95, 108, 0.1), var(--glass-bg));
+}
+
+.al-emergency-card--active {
+  border-color: var(--accent-danger);
+  background: rgba(242, 95, 108, 0.16);
+}
+
+.al-emergency-card__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.al-emergency-card__title {
+  margin-top: 6px;
+}
+
+.al-emergency-btn {
+  flex-shrink: 0;
+  font-weight: 700;
+}
+
+.al-hard-lock-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: rgba(242, 95, 108, 0.11);
+  border: 1px solid rgba(242, 95, 108, 0.36);
+}
+
+.al-hard-lock-banner__title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent-danger);
+}
+
+.al-hard-lock-banner__text {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.al-log-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.al-filters-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+
+.al-filters-row::-webkit-scrollbar {
+  display: none;
+}
+
+.al-filters-row .agents-filter-chip {
+  flex-shrink: 0;
+}
+
+.al-entries-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.al-entry-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 13px;
+  border-radius: var(--radius-lg);
+}
+
+.al-entry-card--dangerous {
+  border-color: rgba(242, 95, 108, 0.36);
+}
+
+.al-entry-card__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.al-entry-card__action {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.al-entry-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--text-secondary);
+}
+
+.al-entry-card__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.al-entry-card__result {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+[data-theme="light"] .al-emergency-card {
+  background: linear-gradient(135deg, rgba(220, 38, 38, 0.08), rgba(255, 255, 255, 0.88));
+  border-color: rgba(220, 38, 38, 0.28);
+}
+
+[data-theme="light"] .al-hard-lock-banner {
+  background: rgba(220, 38, 38, 0.08);
+  border-color: rgba(220, 38, 38, 0.28);
+}

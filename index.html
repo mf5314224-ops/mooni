@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <div class="app-shell" id="app-shell">
+  <div class="app-shell chat-first" id="app-shell">
     <!-- خلفية زجاجية محيطية خفيفة -->
     <div class="ambient-bg" aria-hidden="true">
       <span class="ambient-orb orb-primary"></span>
@@ -24,13 +24,17 @@
     <section class="screen screen--active" id="screen-home" data-screen="home" aria-label="الشاشة الرئيسية">
       <!-- الشريط العلوي -->
       <header class="top-bar glass-surface">
-        <button type="button" class="icon-btn" id="btn-open-sidebar" aria-label="فتح الشريط الجانبي" data-action="open-sidebar">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <button type="button" class="icon-btn chat-first-menu-btn" id="btn-open-sidebar" aria-label="فتح القائمة: كل الحاجات هنا" data-action="open-sidebar">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
             <line x1="4" y1="7" x2="20" y2="7"></line>
             <line x1="4" y1="12" x2="15" y2="12"></line>
             <line x1="4" y1="17" x2="18" y2="17"></line>
           </svg>
+          <span>القائمة</span>
         </button>
+
+        <div class="chat-first-title" aria-label="mooni">mooni</div>
+        <div class="chat-first-top-spacer" aria-hidden="true"></div>
 
         <!-- زر اختيار النموذج النشط ومستوى التفكير -->
         <button type="button" class="model-pill" id="btn-open-model-picker" data-action="open-model-picker" aria-label="تغيير النموذج">
@@ -90,7 +94,7 @@
           </div>
           <h1 class="welcome-title">كيف أساعدك الآن؟</h1>
           <p class="welcome-subtitle">
-            اسألني أي سؤال، أو افتح قائمة الإضافات والمهام، مع تحكم آمن وواضح في كل خطوة.
+            اكتب رسالتك تحت. كل حاجة تانية ورا زر «القائمة».
           </p>
 
           <!-- اقتراحات سريعة (تملأ حقل الإدخال وتبدأ محادثة تجريبية) -->
@@ -1577,6 +1581,20 @@
                 <span class="drawer-nav__text">النماذج</span>
               </button>
 
+              <button type="button" class="drawer-nav__item" id="drawer-item-model-picker" data-action="open-model-picker" data-close-overlay="drawer-sidebar">
+                <span class="drawer-nav__icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M4 7h10"></path>
+                    <path d="M18 7h2"></path>
+                    <circle cx="16" cy="7" r="2"></circle>
+                    <path d="M4 17h4"></path>
+                    <path d="M12 17h8"></path>
+                    <circle cx="10" cy="17" r="2"></circle>
+                  </svg>
+                </span>
+                <span class="drawer-nav__text">اختيار النموذج</span>
+              </button>
+
               <button type="button" class="drawer-nav__item" data-nav="task-run" data-close-overlay="drawer-sidebar">
                 <span class="drawer-nav__icon" aria-hidden="true">
                   <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
@@ -1655,6 +1673,16 @@
                 </span>
                 <span class="drawer-nav__text">التحكم بالهاتف</span>
                 <span class="drawer-nav__pill">مفعّل</span>
+              </button>
+
+              <button type="button" class="drawer-nav__item" id="drawer-item-confirm-policy" data-action="open-confirm-policy" data-close-overlay="drawer-sidebar">
+                <span class="drawer-nav__icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                    <polyline points="9 12 11 14 15 10"></polyline>
+                  </svg>
+                </span>
+                <span class="drawer-nav__text">سياسة التأكيد قبل التنفيذ</span>
               </button>
 
               <button type="button" class="drawer-nav__item" id="drawer-item-permissions" data-nav="permissions" data-close-overlay="drawer-sidebar">

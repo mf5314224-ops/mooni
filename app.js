@@ -4784,7 +4784,8 @@ function syncBottomNavUI() {
 
   const isEn = appState.lang === "en";
   const currentId = getCurrentVisibleScreenId();
-  const shouldShow = BOTTOM_NAV_MAIN_SCREENS.includes(currentId);
+  // تصميم «شات أولًا»: لا شريط تنقل سفلي؛ كل الشاشات خلف زر القائمة.
+  const shouldShow = false;
 
   bottomNavEl.hidden = !shouldShow;
   bottomNavEl.setAttribute("aria-label", isEn ? "Main Navigation" : "التنقل الرئيسي");

@@ -23,8 +23,20 @@ android {
         applicationId = "com.mooni.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "0.2.0-chatfirst"
+        versionCode = 3
+        versionName = "0.2.1-chatfirst"
+    }
+
+    // Persistent debug signing so every CI build installs over the last.
+    // Debug-only key, same approach as Musa AI's musa-debug.keystore.
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("mooni-debug.keystore")
+            storePassword = "mooni-debug"
+            keyAlias = "mooni-debug"
+            keyPassword = "mooni-debug"
+            storeType = "PKCS12"
+        }
     }
 
     buildTypes {
